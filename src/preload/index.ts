@@ -3,10 +3,13 @@ import type {
   AppSettings,
   AppStateSnapshot,
   ConnectionTestResult,
+  EventTag,
   FileCategory,
   FileIngestResult,
   LocalTemplate,
+  NoticeImageInput,
   NoticeIngestResult,
+  OcrResult,
   ProfileField,
   TaskItem,
   UndoArchiveResult,
@@ -16,12 +19,16 @@ export interface BayDeskApi {
   getState: () => Promise<AppStateSnapshot>;
   onStateChanged: (cb: (snapshot: AppStateSnapshot) => void) => () => void;
   onLauncherOpened: (cb: () => void) => () => void;
+  onLauncherClosing: (cb: () => void) => () => void;
   readClipboard: () => Promise<string>;
+  readClipboardImage: () => Promise<NoticeImageInput | null>;
   writeClipboard: (text: string) => Promise<{ ok: boolean }>;
   getPathForFile: (file: File) => string;
 
-  // Chain A
-  analyzeNotice: (text: string) => Promise<NoticeIngestResult>;
+  // Chain A (Text + Image OCR)
+  analyzeNotice: (text: string, image?: NoticeImageInput) => Promise<NoticeIngestResult>;
+  ocrImage: (dataUrl: string) => Promise<OcrResult>;
+  pickNoticeImage: () => Promise<NoticeImageInput | null>;
   updateTask: (id: string, patch: Partial<TaskItem>) => Promise<TaskItem | null>;
   deleteTask: (id: string) => Promise<{ ok: boolean }>;
   exportIcs: (
@@ -53,6 +60,7 @@ export interface BayDeskApi {
   }) => Promise<AppSettings>;
   testAiConnection: () => Promise<ConnectionTestResult>;
   updateCourses: (courses: string[]) => Promise<AppSettings>;
+  updateEventTags: (tags: EventTag[]) => Promise<AppSettings>;
   pickArchiveRoot: () => Promise<{ ok: boolean; archiveRoot?: string; canceled?: boolean }>;
   updateShortcut: (accelerator: string) => Promise<{ ok: boolean; message?: string }>;
   resetDemoData: () => Promise<AppStateSnapshot>;
@@ -80,11 +88,19 @@ const api: BayDeskApi = {
     ipcRenderer.on("baydesk:launcher-opened", handler);
     return () => ipcRenderer.removeListener("baydesk:launcher-opened", handler);
   },
+  onLauncherClosing: (cb) => {
+    const handler = () => cb();
+    ipcRenderer.on("baydesk:launcher-closing", handler);
+    return () => ipcRenderer.removeListener("baydesk:launcher-closing", handler);
+  },
   readClipboard: () => ipcRenderer.invoke("clipboard:read"),
+  readClipboardImage: () => ipcRenderer.invoke("clipboard:readImage"),
   writeClipboard: (text) => ipcRenderer.invoke("clipboard:write", text),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
 
-  analyzeNotice: (text) => ipcRenderer.invoke("notice:analyze", text),
+  analyzeNotice: (text, image) => ipcRenderer.invoke("notice:analyze", text, image),
+  ocrImage: (dataUrl) => ipcRenderer.invoke("notice:ocrImage", dataUrl),
+  pickNoticeImage: () => ipcRenderer.invoke("notice:pickImage"),
   updateTask: (id, patch) => ipcRenderer.invoke("task:update", id, patch),
   deleteTask: (id) => ipcRenderer.invoke("task:delete", id),
   exportIcs: (taskId) => ipcRenderer.invoke("task:exportIcs", taskId),
@@ -102,6 +118,7 @@ const api: BayDeskApi = {
   updateAiSettings: (patch) => ipcRenderer.invoke("settings:updateAi", patch),
   testAiConnection: () => ipcRenderer.invoke("settings:testAi"),
   updateCourses: (courses) => ipcRenderer.invoke("settings:updateCourses", courses),
+  updateEventTags: (tags) => ipcRenderer.invoke("settings:updateEventTags", tags),
   pickArchiveRoot: () => ipcRenderer.invoke("settings:pickArchiveRoot"),
   updateShortcut: (accelerator) => ipcRenderer.invoke("settings:updateShortcut", accelerator),
   resetDemoData: () => ipcRenderer.invoke("settings:resetDemo"),

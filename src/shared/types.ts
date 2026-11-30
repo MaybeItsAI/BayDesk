@@ -3,9 +3,26 @@ export type FileCategory = "Slides" | "Assignment" | "Ref" | "Unknown";
 export type TaskStatus = "active" | "needs_review" | "completed";
 export type ArchiveStatus = "archived" | "needs_review" | "undone";
 
+export type TagColorKey =
+  | "blue"
+  | "purple"
+  | "emerald"
+  | "amber"
+  | "cyan"
+  | "rose"
+  | "slate";
+
+export interface EventTag {
+  id: string;
+  name: string;
+  examples: string;
+  color: TagColorKey;
+}
+
 export interface TaskItem {
   id: string;
   intent: NoticeIntent;
+  tags: string[];
   title: string;
   courseOrOrg: string | null;
   dueDatetime: string | null; // "YYYY-MM-DD HH:mm" or "YYYY-MM-DD"
@@ -64,6 +81,7 @@ export interface AiSettings {
 export interface AppSettings {
   ai: AiSettings;
   courses: string[];
+  eventTags: EventTag[];
   archiveRoot: string;
   shortcut: string;
   shortcutRegistered: boolean;
@@ -81,6 +99,18 @@ export interface AppStateSnapshot {
   latestUndoableArchive: ArchiveRecord | null;
 }
 
+export interface NoticeImageInput {
+  dataUrl: string; // data:image/png;base64,...
+  name?: string;
+}
+
+export interface OcrResult {
+  ok: boolean;
+  text?: string;
+  engine?: "windows-ocr" | "macos-vision" | "tesseract";
+  error?: string;
+}
+
 export interface NoticeIngestResult {
   ok: boolean;
   blockedByPrivacy?: boolean;
@@ -88,6 +118,7 @@ export interface NoticeIngestResult {
   ignored?: boolean;
   ignoreReason?: string;
   task?: TaskItem;
+  ocrText?: string;
   latencyMs?: number;
   error?: string;
 }

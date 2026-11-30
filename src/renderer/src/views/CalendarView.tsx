@@ -5,18 +5,19 @@ import {
   ChevronRight,
   X,
 } from "lucide-react";
-import type { TaskItem } from "../../../shared/types";
+import type { EventTag, TaskItem } from "../../../shared/types";
 import {
   formatYmd,
   getMonthGridDays,
   getWeekDays,
   splitDueDatetime,
 } from "../lib/datetime";
-import { getCourseTone } from "../lib/palette";
+import { getCourseTone, getTagTone } from "../lib/palette";
 
 interface CalendarViewProps {
   tasks: TaskItem[];
   courses: string[];
+  eventTags: EventTag[];
   selectedCourse: string | null;
   searchQuery: string;
   selectedTaskId: string | null;
@@ -32,6 +33,7 @@ const WEEKDAY_LABELS = ["周一", "周二", "周三", "周四", "周五", "周�
 export const CalendarView: React.FC<CalendarViewProps> = ({
   tasks,
   courses,
+  eventTags,
   selectedCourse,
   searchQuery,
   selectedTaskId,
@@ -54,7 +56,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       if (
         q &&
         !t.title.toLowerCase().includes(q) &&
-        !(t.courseOrOrg ?? "").toLowerCase().includes(q)
+        !(t.courseOrOrg ?? "").toLowerCase().includes(q) &&
+        !(t.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
       ) {
         continue;
       }
@@ -324,9 +327,28 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         } ${active ? "ring-[1.5px] ring-[var(--accent)]" : ""}`}
                         style={{ backgroundColor: tone.bg, color: tone.ink }}
                       >
-                        {time && (
-                          <div className="tabular-nums text-[11px] font-medium opacity-80">
-                            {time}
+                        {(time || (t.tags ?? []).length > 0) && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {time && (
+                              <span className="tabular-nums text-[11px] font-medium opacity-80">
+                                {time}
+                              </span>
+                            )}
+                            {(t.tags ?? []).slice(0, 1).map((tagName) => {
+                              const tagTone = getTagTone(tagName, eventTags);
+                              return (
+                                <span
+                                  key={tagName}
+                                  className="rounded-[4px] px-1 py-[1px] text-[10px] font-[540]"
+                                  style={{
+                                    backgroundColor: tagTone.bg,
+                                    color: tagTone.ink,
+                                  }}
+                                >
+                                  {tagName}
+                                </span>
+                              );
+                            })}
                           </div>
                         )}
                         <div

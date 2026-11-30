@@ -6,13 +6,14 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { TaskItem } from "../../../shared/types";
-import { getCourseTone } from "../lib/palette";
+import type { EventTag, TaskItem } from "../../../shared/types";
+import { getCourseTone, getTagToneByColor } from "../lib/palette";
 import { DateTimePicker } from "./DateTimePicker";
 
 interface TaskInspectorProps {
   task: TaskItem | null;
   courses: string[];
+  eventTags: EventTag[];
   onClose: () => void;
   onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
 }
@@ -26,10 +27,12 @@ const INTENT_LABELS: Record<string, string> = {
 export const TaskInspector: React.FC<TaskInspectorProps> = ({
   task,
   courses,
+  eventTags,
   onClose,
   onToast,
 }) => {
   const [title, setTitle] = useState("");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [courseOrOrg, setCourseOrOrg] = useState("");
   const [dueDatetime, setDueDatetime] = useState<string | null>(null);
   const [locationOrLink, setLocationOrLink] = useState("");
@@ -40,6 +43,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
   useEffect(() => {
     if (!task) return;
     setTitle(task.title);
+    setSelectedTags(Array.isArray(task.tags) ? task.tags : []);
     setCourseOrOrg(task.courseOrOrg ?? "");
     setDueDatetime(task.dueDatetime);
     setLocationOrLink(task.locationOrLink ?? "");
@@ -66,11 +70,23 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
   const isReview = task.status === "needs_review";
   const courseTone = getCourseTone(courseOrOrg || null, courses);
 
+  const originalTags = Array.isArray(task.tags) ? task.tags : [];
+  const tagsChanged =
+    selectedTags.length !== originalTags.length ||
+    selectedTags.some((t, i) => t !== originalTags[i]);
+
   const isDirty =
     title.trim() !== task.title ||
+    tagsChanged ||
     (courseOrOrg.trim() || null) !== task.courseOrOrg ||
     dueDatetime !== task.dueDatetime ||
     (locationOrLink.trim() || null) !== task.locationOrLink;
+
+  function toggleTag(tagName: string) {
+    setSelectedTags((prev) =>
+      prev.includes(tagName) ? prev.filter((t) => t !== tagName) : [...prev, tagName]
+    );
+  }
 
   async function handleSave(approveReview = false) {
     if (!task) return;
@@ -78,6 +94,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
     try {
       await window.baydesk.updateTask(task.id, {
         title: title.trim() || task.title,
+        tags: selectedTags,
         courseOrOrg: courseOrOrg.trim() || null,
         dueDatetime,
         locationOrLink: locationOrLink.trim() || null,
@@ -177,6 +194,45 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               className="ui-input w-full !h-10 !text-[14.5px] font-[550]"
             />
           </div>
+
+          {eventTags.length > 0 && (
+            <div>
+              <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
+                标签
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {eventTags.map((tag) => {
+                  const active = selectedTags.includes(tag.name);
+                  const tone = getTagToneByColor(tag.color);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => toggleTag(tag.name)}
+                      className={`inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] transition-all cursor-pointer ${
+                        active
+                          ? "border-transparent font-[550]"
+                          : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] font-[480] text-[var(--ink-muted)] hover:border-[var(--border-default)] hover:text-[var(--ink-primary)]"
+                      }`}
+                      style={
+                        active
+                          ? { backgroundColor: tone.bg, color: tone.ink }
+                          : undefined
+                      }
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{
+                          backgroundColor: active ? tone.ink : "var(--ink-faint)",
+                        }}
+                      />
+                      <span>{tag.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">

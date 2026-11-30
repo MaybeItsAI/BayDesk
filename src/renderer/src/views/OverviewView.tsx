@@ -9,15 +9,21 @@ import {
   Inbox,
   X,
 } from "lucide-react";
-import type { ArchiveRecord, FileCategory, TaskItem } from "../../../shared/types";
+import type {
+  ArchiveRecord,
+  EventTag,
+  FileCategory,
+  TaskItem,
+} from "../../../shared/types";
 import { getCountdownSummary } from "../lib/datetime";
-import { getCourseTone } from "../lib/palette";
+import { getCourseTone, getTagTone } from "../lib/palette";
 import { DateTimePicker } from "../components/DateTimePicker";
 
 interface OverviewViewProps {
   tasks: TaskItem[];
   archives: ArchiveRecord[];
   courses: string[];
+  eventTags: EventTag[];
   selectedCourse: string | null;
   searchQuery: string;
   selectedTaskId: string | null;
@@ -36,6 +42,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   tasks,
   archives,
   courses,
+  eventTags,
   selectedCourse,
   searchQuery,
   selectedTaskId,
@@ -58,7 +65,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       return (
         t.title.toLowerCase().includes(q) ||
         (t.courseOrOrg ?? "").toLowerCase().includes(q) ||
-        (t.locationOrLink ?? "").toLowerCase().includes(q)
+        (t.locationOrLink ?? "").toLowerCase().includes(q) ||
+        (t.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
       );
     });
 
@@ -206,6 +214,26 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         >
           {done && <Check className="h-3 w-3" strokeWidth={2.7} />}
         </button>
+
+        {/* Event Tags */}
+        {(task.tags ?? []).length > 0 && (
+          <span className="flex shrink-0 items-center gap-1">
+            {task.tags.map((tagName) => {
+              const tagTone = getTagTone(tagName, eventTags);
+              return (
+                <span
+                  key={tagName}
+                  className={`rounded-[5px] px-1.5 py-[2px] text-[11px] leading-tight font-[540] ${
+                    done ? "opacity-55" : ""
+                  }`}
+                  style={{ backgroundColor: tagTone.bg, color: tagTone.ink }}
+                >
+                  {tagName}
+                </span>
+              );
+            })}
+          </span>
+        )}
 
         {/* Title */}
         <span
@@ -419,17 +447,36 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           onClick={() => onSelectTask(task.id)}
                           className="min-w-0 flex-1 text-left cursor-pointer"
                         >
-                          {task.courseOrOrg && (
-                            <span
-                              className="mb-1 inline-flex items-center gap-1.5 text-[11.5px] font-[520]"
-                              style={{ color: tone.ink }}
-                            >
-                              <span
-                                className="h-1.5 w-1.5 rounded-full"
-                                style={{ backgroundColor: tone.ink }}
-                              />
-                              <span className="truncate">{task.courseOrOrg}</span>
-                            </span>
+                          {((task.tags ?? []).length > 0 || task.courseOrOrg) && (
+                            <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                              {(task.tags ?? []).map((tagName) => {
+                                const tagTone = getTagTone(tagName, eventTags);
+                                return (
+                                  <span
+                                    key={tagName}
+                                    className="rounded-[5px] px-1.5 py-[1px] text-[10.5px] font-[540]"
+                                    style={{
+                                      backgroundColor: tagTone.bg,
+                                      color: tagTone.ink,
+                                    }}
+                                  >
+                                    {tagName}
+                                  </span>
+                                );
+                              })}
+                              {task.courseOrOrg && (
+                                <span
+                                  className="inline-flex items-center gap-1 text-[11.5px] font-[520]"
+                                  style={{ color: tone.ink }}
+                                >
+                                  <span
+                                    className="h-1.5 w-1.5 rounded-full"
+                                    style={{ backgroundColor: tone.ink }}
+                                  />
+                                  <span className="truncate">{task.courseOrOrg}</span>
+                                </span>
+                              )}
+                            </div>
                           )}
                           <div className="text-[13.5px] leading-snug font-[520] text-[var(--ink-primary)]">
                             {task.title}

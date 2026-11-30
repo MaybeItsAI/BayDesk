@@ -495,6 +495,7 @@ export default function App() {
               tasks={state.tasks}
               archives={state.archives}
               courses={state.settings.courses}
+              eventTags={state.settings.eventTags}
               selectedCourse={selectedCourse}
               searchQuery={searchQuery}
               selectedTaskId={selectedTaskId}
@@ -508,6 +509,7 @@ export default function App() {
             <CalendarView
               tasks={state.tasks}
               courses={state.settings.courses}
+              eventTags={state.settings.eventTags}
               selectedCourse={selectedCourse}
               searchQuery={searchQuery}
               selectedTaskId={selectedTaskId}
@@ -543,6 +545,7 @@ export default function App() {
       <TaskInspector
         task={inspectedTask}
         courses={state.settings.courses}
+        eventTags={state.settings.eventTags}
         onClose={() => setSelectedTaskId(null)}
         onToast={showToast}
       />

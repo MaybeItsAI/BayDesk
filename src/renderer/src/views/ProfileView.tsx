@@ -99,13 +99,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }
 
   function addTemplate() {
+    const base = editingTpl ? tplDrafts : templates.map((t) => ({ ...t }));
     const created: LocalTemplate = {
       id: `tpl-${Date.now()}`,
       name: "新模板",
       category: "自定义",
       body: "",
     };
-    const next = [...tplDrafts, created];
+    const next = [...base, created];
     setTplDrafts(next);
     setSelectedTplId(created.id);
     setEditingTpl(true);
@@ -217,35 +218,44 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {visibleFields.map((f) => {
               const copied = copiedId === f.id;
+              const hasValue = f.value.trim().length > 0;
               return (
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => handleCopy(f.id, f.value, f.label)}
+                  onClick={() => {
+                    if (hasValue) {
+                      handleCopy(f.id, f.value, f.label);
+                    } else {
+                      startEditFields();
+                    }
+                  }}
                   className="group flex items-center justify-between gap-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-4 py-3 text-left shadow-[var(--shadow-xs)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60 cursor-pointer"
                 >
                   <div className="min-w-0">
                     <div className="text-[11.5px] font-[500] text-[var(--ink-muted)]">
                       {f.label}
                     </div>
-                    <div className="tabular-nums mt-0.5 truncate text-[13.5px] font-[520] text-[var(--ink-primary)]">
-                      {f.value || "未填写"}
+                    <div className="tabular-nums mt-0.5 min-h-[20px] truncate text-[13.5px] font-[520] text-[var(--ink-primary)]">
+                      {f.value}
                     </div>
                   </div>
 
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border transition-colors ${
-                      copied
-                        ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]"
-                    }`}
-                  >
-                    {copied ? (
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" strokeWidth={1.85} />
-                    )}
-                  </span>
+                  {hasValue && (
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border transition-colors ${
+                        copied
+                          ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                          : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]"
+                      }`}
+                    >
+                      {copied ? (
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.85} />
+                      )}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -296,6 +306,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           )}
         </div>
 
+        {!editingTpl && templates.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/40 py-10 text-center">
+            <div className="text-[13px] text-[var(--ink-muted)]">暂无模板</div>
+            <button
+              type="button"
+              onClick={addTemplate}
+              className="btn-secondary btn-sm mt-3"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+              <span>新建模板</span>
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Template Selector */}
           <div className="space-y-1.5 lg:col-span-4">
@@ -328,7 +351,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </div>
                   </div>
 
-                  {editingTpl && tplDrafts.length > 1 && (
+                  {editingTpl && (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -348,8 +371,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {/* Preview / Editor */}
           <div className="flex flex-col justify-between rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 lg:col-span-8">
-            {activeTemplate &&
-              (editingTpl ? (
+            {activeTemplate ? (
+              editingTpl ? (
                 <div className="space-y-3">
                   <input
                     value={activeTemplate.name}
@@ -425,9 +448,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </button>
                   </div>
                 </>
-              ))}
+              )
+            ) : (
+              <div className="flex min-h-[160px] items-center justify-center text-[13px] text-[var(--ink-muted)]">
+                点击「新建」添加模板
+              </div>
+            )}
           </div>
         </div>
+        )}
       </section>
     </div>
   );
