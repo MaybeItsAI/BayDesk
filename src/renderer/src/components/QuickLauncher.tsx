@@ -109,7 +109,7 @@ export const QuickLauncher: React.FC = () => {
   }
 
   return (
-    <div className="h-full w-full p-3">
+    <div className="h-full w-full p-2.5">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -121,17 +121,17 @@ export const QuickLauncher: React.FC = () => {
           }
         }}
         onDrop={handleDrop}
-        className="m3-dialog relative flex h-full flex-col overflow-hidden rounded-[24px]"
+        className="ui-dialog relative flex h-full flex-col overflow-hidden rounded-[14px]"
       >
-        <div className="drag-region flex h-12 shrink-0 items-center justify-between px-5 select-none">
+        <div className="drag-region flex h-11 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4 select-none">
           <div className="flex items-center gap-2">
             <img
               src={appIcon}
               alt="BayDesk"
               draggable={false}
-              className="h-5 w-5 shrink-0 object-contain drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.12)]"
+              className="h-5 w-5 shrink-0 object-contain drop-shadow-[0_1px_1.5px_rgba(15,23,42,0.12)]"
             />
-            <span className="text-[14px] font-medium text-[var(--m3-on-surface)]">
+            <span className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
               BayDesk
             </span>
           </div>
@@ -143,23 +143,23 @@ export const QuickLauncher: React.FC = () => {
                 window.baydesk.openMainWindow();
                 window.baydesk.hideLauncher();
               }}
-              className="m3-btn-tonal m3-btn-sm"
+              className="btn-secondary !h-7 !rounded-[7px] !px-2.5 !text-[12px]"
             >
-              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.8} />
+              <ExternalLink className="h-3 w-3 text-[var(--ink-muted)]" strokeWidth={1.9} />
               <span>主窗口</span>
             </button>
             <button
               type="button"
               onClick={() => window.baydesk.hideLauncher()}
               aria-label="关闭"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-hover)] cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
             >
-              <X className="h-4 w-4" strokeWidth={1.8} />
+              <X className="h-3.5 w-3.5" strokeWidth={1.9} />
             </button>
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 px-5 pb-3">
+        <div className="min-h-0 flex-1 p-3.5 pb-2.5">
           <textarea
             ref={textareaRef}
             value={text}
@@ -170,50 +170,52 @@ export const QuickLauncher: React.FC = () => {
                 submitNotice(text);
               }
             }}
-            placeholder="粘贴通知或拖入文件"
-            className="h-full w-full resize-none rounded-2xl bg-[var(--m3-surface-subtle)] p-4 text-[14px] leading-relaxed text-[var(--m3-on-surface)] placeholder:text-[var(--m3-on-surface-muted)] focus:outline-none"
+            placeholder="粘贴通知或拖入文件…"
+            className="h-full w-full resize-none rounded-[9px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none"
           />
         </div>
 
         {status && (
           <div
-            className={`mx-5 mb-3 rounded-xl px-4 py-2 text-[12px] font-medium ${
+            className={`mx-3.5 mb-2.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-[500] ${
               status.tone === "ok"
-                ? "bg-[var(--m3-success-bg)] text-[var(--m3-success-ink)]"
+                ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
                 : status.tone === "warn"
-                  ? "bg-[var(--m3-review-bg)] text-[var(--m3-review-ink)]"
-                  : "bg-[var(--m3-urgent-bg)] text-[var(--m3-urgent-ink)]"
+                  ? "border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
+                  : "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
             }`}
           >
             {status.message}
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 px-5 pb-4 select-none">
+        <div className="flex items-center justify-end gap-2 px-3.5 pb-3.5 select-none">
           <button
             type="button"
             disabled={busy}
             onClick={handleReadClipboard}
-            className="m3-btn-tonal m3-btn-sm"
+            className="btn-secondary btn-sm"
           >
-            <ClipboardPaste className="h-4 w-4" strokeWidth={1.8} />
+            <ClipboardPaste className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
             <span>剪贴板</span>
           </button>
           <button
             type="button"
             disabled={busy || !text.trim()}
             onClick={() => submitNotice(text)}
-            className="m3-btn-filled m3-btn-sm"
+            className="btn-primary btn-sm"
           >
-            <Sparkles className="h-4 w-4" strokeWidth={1.8} />
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
             <span>{busy ? "处理中…" : "解析"}</span>
           </button>
         </div>
 
         {dragging && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[24px] bg-[var(--m3-primary-soft)]/90">
-            <FileUp className="h-8 w-8 text-[var(--m3-primary)]" strokeWidth={1.8} />
-            <div className="mt-3 text-[16px] font-medium text-[var(--m3-primary-on-soft)]">
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[14px] bg-[var(--surface-canvas)]/92 backdrop-blur-[2px]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent)]">
+              <FileUp className="h-5 w-5" strokeWidth={1.9} />
+            </div>
+            <div className="mt-2.5 text-[14.5px] font-semibold text-[var(--ink-primary)]">
               松开归档文件
             </div>
           </div>

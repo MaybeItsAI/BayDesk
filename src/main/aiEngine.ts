@@ -136,7 +136,7 @@ async function callLlm(
 
   try {
     if (!config.apiKey.trim()) {
-      throw new Error("尚未配置 API Key，请先在「设置」中填写 DeepSeek API Key。");
+      throw new Error("尚未配置 API Key，请先在「设置 → 接口」中填写 API Key。");
     }
 
     const url = `${config.baseUrl.replace(/\/$/, "")}/chat/completions`;
@@ -161,10 +161,10 @@ async function callLlm(
     if (!res.ok) {
       const errText = await res.text();
       if (res.status === 401) {
-        throw new Error("API Key 无效或已过期（HTTP 401），请在「设置」中检查 DeepSeek Key。");
+        throw new Error("API Key 无效或已过期（HTTP 401），请在「设置 → 接口」中检查密钥。");
       }
       if (res.status === 402) {
-        throw new Error("API 账户余额不足（HTTP 402），请检查 DeepSeek 控制台额度。");
+        throw new Error("API 账户余额不足（HTTP 402），请检查对应服务商控制台额度。");
       }
       throw new Error(`API 返回 HTTP ${res.status}: ${errText.slice(0, 200)}`);
     }

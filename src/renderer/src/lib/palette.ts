@@ -4,18 +4,18 @@ export interface CourseTone {
 }
 
 const COURSE_TONES: CourseTone[] = [
-  { bg: "var(--m3-course-blue-bg)", ink: "var(--m3-course-blue-ink)" },
-  { bg: "var(--m3-course-green-bg)", ink: "var(--m3-course-green-ink)" },
-  { bg: "var(--m3-course-orange-bg)", ink: "var(--m3-course-orange-ink)" },
-  { bg: "var(--m3-course-purple-bg)", ink: "var(--m3-course-purple-ink)" },
-  { bg: "var(--m3-course-cyan-bg)", ink: "var(--m3-course-cyan-ink)" },
+  { bg: "var(--course-blue-bg)", ink: "var(--course-blue-ink)" },
+  { bg: "var(--course-green-bg)", ink: "var(--course-green-ink)" },
+  { bg: "var(--course-orange-bg)", ink: "var(--course-orange-ink)" },
+  { bg: "var(--course-purple-bg)", ink: "var(--course-purple-ink)" },
+  { bg: "var(--course-cyan-bg)", ink: "var(--course-cyan-ink)" },
 ];
 
 export function getCourseTone(courseName: string | null, courses: string[]): CourseTone {
   if (!courseName) {
     return {
-      bg: "var(--m3-surface-container)",
-      ink: "var(--m3-on-surface-variant)",
+      bg: "var(--surface-muted)",
+      ink: "var(--ink-secondary)",
     };
   }
   const idx = courses.indexOf(courseName);

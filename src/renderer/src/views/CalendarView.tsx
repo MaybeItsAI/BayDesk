@@ -106,46 +106,45 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         }月${weekDays[6].getDate()}日`;
 
   return (
-    <div className="mx-auto flex h-full max-w-[1200px] flex-col p-6 lg:p-7">
+    <div className="mx-auto flex h-full max-w-[1160px] flex-col px-6 py-5 lg:px-7 lg:py-6">
       {/* Top Toolbar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={jumpToday}
-            className="m3-btn-tonal m3-btn-sm"
-          >
-            今天
-          </button>
+          <h1 className="mr-1 text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] tabular-nums">
+            {headerTitle}
+          </h1>
 
-          <div className="flex items-center">
+          <div className="inline-flex h-8 items-center overflow-hidden rounded-[8px] border border-[var(--border-default)] bg-[var(--surface-canvas)] divide-x divide-[var(--border-subtle)] shadow-[var(--shadow-xs)]">
             <button
               type="button"
               onClick={() => stepCursor(-1)}
               aria-label="上一周期"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--m3-on-surface-variant)] transition-colors hover:bg-[var(--m3-hover)] cursor-pointer"
+              className="flex h-full w-8 items-center justify-center text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] cursor-pointer"
             >
-              <ChevronLeft className="h-5 w-5" strokeWidth={1.8} />
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.9} />
+            </button>
+            <button
+              type="button"
+              onClick={jumpToday}
+              className="flex h-full items-center px-2.5 text-[12.5px] font-[500] text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
+            >
+              今天
             </button>
             <button
               type="button"
               onClick={() => stepCursor(1)}
               aria-label="下一周期"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--m3-on-surface-variant)] transition-colors hover:bg-[var(--m3-hover)] cursor-pointer"
+              className="flex h-full w-8 items-center justify-center text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] cursor-pointer"
             >
-              <ChevronRight className="h-5 w-5" strokeWidth={1.8} />
+              <ChevronRight className="h-4 w-4" strokeWidth={1.9} />
             </button>
           </div>
-
-          <h1 className="text-[22px] font-medium tracking-[-0.01em] text-[var(--m3-on-surface)] tabular-nums">
-            {headerTitle}
-          </h1>
 
           {selectedCourse && (
             <button
               type="button"
               onClick={onClearCourseFilter}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium cursor-pointer"
+              className="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12px] font-[500] transition-opacity hover:opacity-85 cursor-pointer"
               style={{
                 backgroundColor: getCourseTone(selectedCourse, courses).bg,
                 color: getCourseTone(selectedCourse, courses).ink,
@@ -157,17 +156,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="inline-flex rounded-full bg-[var(--m3-surface-container)] p-1">
+        <div className="flex items-center gap-2">
+          <div className="ui-segmented">
             {(["month", "week"] as CalendarMode[]).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
-                className={`h-8 rounded-full px-4 text-[12px] font-medium transition-colors cursor-pointer ${
+                className={`h-[26px] rounded-[6px] px-3 text-[12px] font-[520] transition-all cursor-pointer ${
                   mode === m
-                    ? "bg-[var(--m3-surface-canvas)] text-[var(--m3-on-surface)] shadow-xs"
-                    : "text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)]"
+                    ? "bg-[var(--surface-canvas)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 {m === "month" ? "月" : "周"}
@@ -178,9 +177,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <button
             type="button"
             onClick={handleExportIcs}
-            className="m3-btn-tonal m3-btn-sm"
+            className="btn-secondary btn-sm"
           >
-            <CalendarPlus className="h-4 w-4" strokeWidth={1.8} />
+            <CalendarPlus className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
             <span>导出 .ics</span>
           </button>
         </div>
@@ -188,13 +187,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
       {/* Calendar Grid */}
       {mode === "month" ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] border border-[var(--m3-outline-subtle)]">
-          {/* Weekday Row */}
-          <div className="grid grid-cols-7 bg-[var(--m3-surface-subtle)] border-b border-[var(--m3-outline-subtle)]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] shadow-[var(--shadow-xs)]">
+          {/* Weekday Header */}
+          <div className="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
             {WEEKDAY_LABELS.map((day) => (
               <div
                 key={day}
-                className="py-2.5 text-center text-[12px] font-medium text-[var(--m3-on-surface-muted)]"
+                className="py-2 text-center text-[12px] font-[520] text-[var(--ink-muted)]"
               >
                 {day}
               </div>
@@ -215,22 +214,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               return (
                 <div
                   key={key}
-                  className={`flex min-h-[104px] flex-col p-2 ${
-                    idx % 7 !== 6 ? "border-r border-[var(--m3-outline-subtle)]" : ""
-                  } ${idx < 35 ? "border-b border-[var(--m3-outline-subtle)]" : ""} ${
+                  className={`flex min-h-[100px] flex-col p-1.5 ${
+                    idx % 7 !== 6 ? "border-r border-[var(--border-subtle)]" : ""
+                  } ${idx < 35 ? "border-b border-[var(--border-subtle)]" : ""} ${
                     inMonth
-                      ? "bg-[var(--m3-surface-canvas)]"
-                      : "bg-[var(--m3-surface-subtle)]/55"
+                      ? "bg-[var(--surface-canvas)]"
+                      : "bg-[var(--surface-subtle)]/55"
                   }`}
                 >
-                  <div className="mb-1.5 flex items-center justify-center">
+                  <div className="mb-1 flex items-center justify-end px-0.5">
                     <span
-                      className={`tabular-nums flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-medium ${
+                      className={`tabular-nums flex h-6 w-6 items-center justify-center rounded-full text-[12px] ${
                         isToday
-                          ? "bg-[var(--m3-primary)] text-white dark:text-[#062e6f]"
+                          ? "bg-[var(--accent)] font-semibold text-white"
                           : inMonth
-                            ? "text-[var(--m3-on-surface)]"
-                            : "text-[var(--m3-on-surface-muted)]"
+                            ? "font-[500] text-[var(--ink-primary)]"
+                            : "font-[450] text-[var(--ink-faint)]"
                       }`}
                     >
                       {day.getDate()}
@@ -249,13 +248,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           key={t.id}
                           type="button"
                           onClick={() => onSelectTask(t.id)}
-                          className={`flex w-full items-center gap-1 rounded-lg px-2 py-1 text-left text-[12px] font-medium transition-opacity cursor-pointer ${
-                            done ? "opacity-55 line-through" : ""
-                          } ${active ? "ring-2 ring-[var(--m3-primary)]" : ""}`}
+                          className={`flex w-full items-center gap-1 rounded-[6px] px-1.5 py-[3px] text-left text-[11.5px] font-[520] transition-opacity hover:opacity-90 cursor-pointer ${
+                            done ? "opacity-50 line-through" : ""
+                          } ${active ? "ring-[1.5px] ring-[var(--accent)]" : ""}`}
                           style={{ backgroundColor: tone.bg, color: tone.ink }}
                         >
                           {time && (
-                            <span className="tabular-nums shrink-0 opacity-80">
+                            <span className="tabular-nums shrink-0 opacity-75">
                               {time}
                             </span>
                           )}
@@ -268,7 +267,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setExpandedDay(key)}
-                        className="w-full rounded-lg px-2 py-0.5 text-left text-[12px] font-medium text-[var(--m3-on-surface-muted)] hover:bg-[var(--m3-hover)] cursor-pointer"
+                        className="w-full rounded-[6px] px-1.5 py-0.5 text-left text-[11.5px] font-[500] text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] cursor-pointer"
                       >
                         +{hiddenCount} 项
                       </button>
@@ -280,7 +279,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-7 overflow-hidden rounded-[20px] border border-[var(--m3-outline-subtle)]">
+        <div className="grid min-h-0 flex-1 grid-cols-7 overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] shadow-[var(--shadow-xs)]">
           {weekDays.map((day, idx) => {
             const key = formatYmd(day);
             const isToday = key === todayKey;
@@ -290,25 +289,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <div
                 key={key}
                 className={`flex min-h-[460px] flex-col ${
-                  idx < 6 ? "border-r border-[var(--m3-outline-subtle)]" : ""
+                  idx < 6 ? "border-r border-[var(--border-subtle)]" : ""
                 }`}
               >
-                <div className="flex flex-col items-center gap-1 border-b border-[var(--m3-outline-subtle)] bg-[var(--m3-surface-subtle)] py-3">
-                  <span className="text-[12px] font-medium text-[var(--m3-on-surface-muted)]">
+                <div className="flex flex-col items-center gap-1 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] py-2.5">
+                  <span className="text-[11.5px] font-[500] text-[var(--ink-muted)]">
                     {WEEKDAY_LABELS[idx]}
                   </span>
                   <span
-                    className={`tabular-nums flex h-9 w-9 items-center justify-center rounded-full text-[16px] font-medium ${
+                    className={`tabular-nums flex h-8 w-8 items-center justify-center rounded-full text-[15px] ${
                       isToday
-                        ? "bg-[var(--m3-primary)] text-white dark:text-[#062e6f]"
-                        : "text-[var(--m3-on-surface)]"
+                        ? "bg-[var(--accent)] font-semibold text-white"
+                        : "font-[550] text-[var(--ink-primary)]"
                     }`}
                   >
                     {day.getDate()}
                   </span>
                 </div>
 
-                <div className="flex-1 space-y-2 overflow-y-auto p-2.5">
+                <div className="flex-1 space-y-2 overflow-y-auto p-2">
                   {dayTasks.map((t) => {
                     const tone = getCourseTone(t.courseOrOrg, courses);
                     const { time } = splitDueDatetime(t.dueDatetime);
@@ -320,25 +319,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         key={t.id}
                         type="button"
                         onClick={() => onSelectTask(t.id)}
-                        className={`w-full rounded-2xl p-3 text-left transition-opacity cursor-pointer ${
-                          done ? "opacity-55" : ""
-                        } ${active ? "ring-2 ring-[var(--m3-primary)]" : ""}`}
+                        className={`w-full rounded-[9px] p-2.5 text-left transition-opacity hover:opacity-90 cursor-pointer ${
+                          done ? "opacity-50" : ""
+                        } ${active ? "ring-[1.5px] ring-[var(--accent)]" : ""}`}
                         style={{ backgroundColor: tone.bg, color: tone.ink }}
                       >
                         {time && (
-                          <div className="tabular-nums text-[12px] opacity-85">
+                          <div className="tabular-nums text-[11px] font-medium opacity-80">
                             {time}
                           </div>
                         )}
                         <div
-                          className={`mt-0.5 text-[14px] font-medium leading-snug ${
+                          className={`mt-0.5 text-[13px] font-[550] leading-snug ${
                             done ? "line-through" : ""
                           }`}
                         >
                           {t.title}
                         </div>
                         {t.courseOrOrg && (
-                          <div className="mt-1.5 truncate text-[12px] opacity-80">
+                          <div className="mt-1 truncate text-[11px] opacity-75">
                             {t.courseOrOrg}
                           </div>
                         )}
