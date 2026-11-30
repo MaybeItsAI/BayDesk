@@ -198,7 +198,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
       {/* Header */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[24px] font-medium tracking-[-0.01em] text-[var(--m3-on-surface)]">
-          课程文件
+          文件
         </h1>
 
         <button

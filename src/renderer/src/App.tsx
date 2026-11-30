@@ -1,25 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
-  CalendarDays,
   CheckCircle2,
-  Folder,
-  ListTodo,
   Minus,
   Moon,
   Plus,
   RotateCcw,
   Search,
-  Settings,
   Square,
   Sun,
-  UserRound,
   X,
 } from "lucide-react";
 import type { AppStateSnapshot } from "../../shared/types";
 import appIcon from "./assets/app-icon.png";
 import { CreateModal } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
+import {
+  CalendarNavIcon,
+  DashboardNavIcon,
+  FilesNavIcon,
+  ProfileNavIcon,
+  SettingsNavIcon,
+} from "./components/SidebarIcons";
 import { TaskInspector } from "./components/TaskInspector";
 import { getCourseTone } from "./lib/palette";
 import {
@@ -158,47 +160,47 @@ export default function App() {
   const navItems: Array<{
     key: NavKey;
     label: string;
-    icon: React.ReactNode;
+    renderIcon: (active: boolean) => React.ReactNode;
     badge?: number;
     dot?: boolean;
   }> = [
     {
       key: "overview",
-      label: "总览 / 日程",
-      icon: <ListTodo className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      label: "仪表盘",
+      renderIcon: (active) => <DashboardNavIcon active={active} />,
       badge: pendingReviewCount > 0 ? pendingReviewCount : undefined,
     },
     {
       key: "calendar",
       label: "日历",
-      icon: <CalendarDays className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      renderIcon: (active) => <CalendarNavIcon active={active} />,
     },
     {
       key: "files",
-      label: "课程文件",
-      icon: <Folder className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      label: "文件",
+      renderIcon: (active) => <FilesNavIcon active={active} />,
     },
     {
       key: "profile",
-      label: "个人资料",
-      icon: <UserRound className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      label: "我的",
+      renderIcon: (active) => <ProfileNavIcon active={active} />,
     },
     {
       key: "settings",
       label: "设置",
-      icon: <Settings className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      renderIcon: (active) => <SettingsNavIcon active={active} />,
       dot: !state.settings.ai.hasApiKey,
     },
   ];
 
   return (
     <div className="flex h-full overflow-hidden bg-[var(--m3-surface-low)] text-[var(--m3-on-surface)]">
-      {/* Left Navigation Rail (240px, #F0F4F9) */}
-      <aside className="flex w-[240px] shrink-0 flex-col bg-[var(--m3-surface-low)] px-3 pb-4 select-none">
+      {/* Left Navigation Sidebar (Native Desktop Style, 220px) */}
+      <aside className="flex w-[220px] shrink-0 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] px-3 pb-4 select-none">
         {/* Brand / Safe Drag Area */}
         <div
           onDoubleClick={() => window.baydesk.toggleMaximizeWindow()}
-          className={`drag-region flex h-16 shrink-0 items-center px-3 ${
+          className={`drag-region flex h-14 shrink-0 items-center px-2.5 ${
             isMac ? "justify-end" : "justify-start"
           }`}
         >
@@ -207,27 +209,31 @@ export default function App() {
               src={appIcon}
               alt="BayDesk"
               draggable={false}
-              className="h-8 w-8 shrink-0 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+              className="h-7 w-7 shrink-0 object-contain drop-shadow-[0_1px_2px_rgba(15,23,42,0.12)]"
             />
-            <span className="text-[16px] font-medium tracking-[-0.01em] text-[var(--m3-on-surface)]">
+            <span className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--sidebar-ink-active)]">
               BayDesk
             </span>
           </div>
         </div>
 
-        {/* Google Extended FAB */}
-        <div className="mb-5 px-1">
+        {/* Compact Primary Action */}
+        <div className="mb-3.5">
           <button
             type="button"
             onClick={() => setCreateModalOpen(true)}
-            className="m3-fab flex h-12 w-full items-center gap-3 rounded-2xl px-4 text-[14px] font-medium cursor-pointer"
+            title="新建日程或归档文件"
+            className="flex h-9 w-full items-center gap-3 rounded-[10px] border border-[var(--sidebar-action-border)] bg-[var(--sidebar-action-bg)] px-[11px] text-[13.5px] font-[520] text-[var(--sidebar-ink-active)] shadow-[var(--sidebar-action-shadow)] transition-colors hover:bg-[var(--sidebar-action-hover)] active:scale-[0.99] cursor-pointer"
           >
-            <Plus className="h-5 w-5 text-[var(--m3-primary)]" strokeWidth={2.2} />
-            <span className="truncate">新建 / 解析通知</span>
+            <Plus
+              className="h-[18px] w-[18px] shrink-0 text-[var(--sidebar-accent)]"
+              strokeWidth={2.1}
+            />
+            <span className="leading-none">新建</span>
           </button>
         </div>
 
-        {/* Primary Capsule Navigation (40px height) */}
+        {/* Primary Navigation */}
         <nav className="space-y-1">
           {navItems.map((item) => {
             const active = nav === item.key;
@@ -236,48 +242,62 @@ export default function App() {
                 key={item.key}
                 type="button"
                 onClick={() => setNav(item.key)}
-                className={`flex h-10 w-full items-center justify-between rounded-full px-4 text-[14px] transition-colors cursor-pointer ${
+                className={`group flex h-[38px] w-full items-center justify-between rounded-[10px] px-3 text-[14px] tracking-[-0.005em] transition-colors cursor-pointer ${
                   active
-                    ? "bg-[var(--m3-nav-active-bg)] font-medium text-[var(--m3-nav-active-ink)]"
-                    : "text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-hover)]"
+                    ? "bg-[var(--sidebar-active-bg)] font-[550] text-[var(--sidebar-ink-active)]"
+                    : "font-[460] text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)]"
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-3">
-                  <span className="shrink-0">{item.icon}</span>
-                  <span className="truncate">{item.label}</span>
+                  <span
+                    className={`shrink-0 transition-colors ${
+                      active
+                        ? "text-[var(--sidebar-accent)]"
+                        : "text-[var(--sidebar-icon)] group-hover:text-[var(--sidebar-ink-active)]"
+                    }`}
+                  >
+                    {item.renderIcon(active)}
+                  </span>
+                  <span className="truncate leading-none">{item.label}</span>
                 </span>
 
                 {item.badge !== undefined && (
-                  <span className="tabular-nums rounded-full bg-[var(--m3-review-bg)] px-2 py-0.5 text-[12px] font-medium text-[var(--m3-review-ink)]">
+                  <span
+                    className={`tabular-nums rounded-md px-1.5 py-0.5 text-[11.5px] leading-none font-medium ${
+                      active
+                        ? "bg-[var(--sidebar-badge-active-bg)] text-[var(--sidebar-badge-active-ink)]"
+                        : "bg-[var(--sidebar-badge-bg)] text-[var(--sidebar-badge-ink)]"
+                    }`}
+                  >
                     {item.badge}
                   </span>
                 )}
                 {item.dot && (
-                  <span className="h-2 w-2 rounded-full bg-[var(--m3-review-ink)]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                 )}
               </button>
             );
           })}
         </nav>
 
-        {/* Current Semester Courses Filter List */}
-        <div className="mt-6 flex min-h-0 flex-1 flex-col">
-          <div className="mb-2 flex items-center justify-between px-4">
-            <span className="text-[12px] font-medium text-[var(--m3-on-surface-muted)]">
-              本学期课程
+        {/* Courses Filter Section */}
+        <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-[var(--sidebar-divider)] pt-4">
+          <div className="mb-1.5 flex items-center justify-between px-3">
+            <span className="text-[11.5px] font-medium tracking-[0.03em] text-[var(--sidebar-muted)]">
+              课程
             </span>
             {selectedCourse && (
               <button
                 type="button"
                 onClick={() => setSelectedCourse(null)}
-                className="text-[12px] font-medium text-[var(--m3-primary)] hover:underline cursor-pointer"
+                className="text-[11.5px] font-medium text-[var(--sidebar-accent)] hover:underline cursor-pointer"
               >
                 全部
               </button>
             )}
           </div>
 
-          <div className="flex-1 space-y-1 overflow-y-auto pr-0.5">
+          <div className="flex-1 space-y-0.5 overflow-y-auto pr-0.5">
             {state.settings.courses.map((course) => {
               const active = selectedCourse === course;
               const tone = getCourseTone(course, state.settings.courses);
@@ -287,10 +307,10 @@ export default function App() {
                   key={course}
                   type="button"
                   onClick={() => handleToggleCourse(course)}
-                  className={`flex h-9 w-full items-center gap-3 rounded-full px-4 text-left text-[14px] transition-colors cursor-pointer ${
+                  className={`flex h-[34px] w-full items-center gap-3 rounded-[9px] px-3 text-left text-[13.5px] transition-colors cursor-pointer ${
                     active
-                      ? "font-medium"
-                      : "text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-hover)]"
+                      ? "font-[550]"
+                      : "font-[450] text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)]"
                   }`}
                   style={
                     active
@@ -298,10 +318,12 @@ export default function App() {
                       : undefined
                   }
                 >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: tone.ink }}
-                  />
+                  <span className="flex w-[18px] shrink-0 items-center justify-center">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: tone.ink }}
+                    />
+                  </span>
                   <span className="truncate">{course}</span>
                 </button>
               );
@@ -311,7 +333,7 @@ export default function App() {
       </aside>
 
       {/* Right Frame: Minimal Top Bar + Pure White Rounded-[24px] Canvas */}
-      <div className="flex min-w-0 flex-1 flex-col pr-4 pb-4">
+      <div className="flex min-w-0 flex-1 flex-col px-4 pb-4">
         {/* Top Minimal Header (Blends seamlessly into #F0F4F9, no bottom border) */}
         <header
           onDoubleClick={() => window.baydesk.toggleMaximizeWindow()}

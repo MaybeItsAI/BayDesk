@@ -256,7 +256,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h1 className="text-[24px] font-medium tracking-[-0.01em] text-[var(--m3-on-surface)]">
-            日程
+            仪表盘
           </h1>
           {selectedCourse && (
             <button

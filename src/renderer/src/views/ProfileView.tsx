@@ -125,7 +125,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="mx-auto max-w-[960px] space-y-7 p-6 lg:p-7">
       <h1 className="text-[24px] font-medium tracking-[-0.01em] text-[var(--m3-on-surface)]">
-        个人资料
+        我的
       </h1>
 
       {/* Section 1: Quick Copy Info Cards */}
