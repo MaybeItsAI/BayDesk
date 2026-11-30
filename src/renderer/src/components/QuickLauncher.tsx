@@ -6,6 +6,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import appIcon from "../assets/app-icon.png";
 
 export const QuickLauncher: React.FC = () => {
   const [text, setText] = useState("");
@@ -123,9 +124,17 @@ export const QuickLauncher: React.FC = () => {
         className="m3-dialog relative flex h-full flex-col overflow-hidden rounded-[24px]"
       >
         <div className="drag-region flex h-12 shrink-0 items-center justify-between px-5 select-none">
-          <span className="text-[14px] font-medium text-[var(--m3-on-surface)]">
-            BayDesk
-          </span>
+          <div className="flex items-center gap-2">
+            <img
+              src={appIcon}
+              alt="BayDesk"
+              draggable={false}
+              className="h-5 w-5 shrink-0 object-contain drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.12)]"
+            />
+            <span className="text-[14px] font-medium text-[var(--m3-on-surface)]">
+              BayDesk
+            </span>
+          </div>
 
           <div className="no-drag flex items-center gap-1.5">
             <button

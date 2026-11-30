@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import appIconPath from "../../build/icon.png?asset";
 import {
   app,
   BrowserWindow,
@@ -40,24 +41,40 @@ let tray: Tray | null = null;
 let store: BayDeskStore;
 let isQuitting = false;
 
-function createAppIcon() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#38A3FF"/>
-        <stop offset="100%" stop-color="#007AFF"/>
-      </linearGradient>
-    </defs>
-    <rect width="64" height="64" rx="15" fill="url(#bg)"/>
-    <rect x="13" y="16" width="16" height="12" rx="3.5" fill="#ffffff" fill-opacity="0.95"/>
-    <rect x="33" y="17" width="18" height="4.5" rx="2.25" fill="#ffffff" fill-opacity="0.9"/>
-    <rect x="33" y="24" width="12" height="4" rx="2" fill="#ffffff" fill-opacity="0.6"/>
-    <rect x="13" y="34" width="38" height="5.5" rx="2.75" fill="#ffffff" fill-opacity="0.95"/>
-    <rect x="13" y="44" width="24" height="5.5" rx="2.75" fill="#ffffff" fill-opacity="0.72"/>
-  </svg>`;
-  return nativeImage.createFromDataURL(
-    `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`
-  );
+let cachedAppIcon: Electron.NativeImage | null = null;
+
+function createAppIcon(): Electron.NativeImage {
+  if (cachedAppIcon && !cachedAppIcon.isEmpty()) {
+    return cachedAppIcon;
+  }
+  let img = nativeImage.createFromPath(appIconPath);
+  if (img.isEmpty() && existsSync(appIconPath)) {
+    img = nativeImage.createFromBuffer(readFileSync(appIconPath));
+  }
+  cachedAppIcon = img;
+  return img;
+}
+
+function createTrayIcon(): Electron.NativeImage {
+  const base = createAppIcon();
+  if (base.isEmpty()) return base;
+  if (process.platform === "darwin") {
+    const trayImg = nativeImage.createEmpty();
+    trayImg.addRepresentation({
+      scaleFactor: 1,
+      width: 18,
+      height: 18,
+      buffer: base.resize({ width: 18, height: 18, quality: "best" }).toPNG(),
+    });
+    trayImg.addRepresentation({
+      scaleFactor: 2,
+      width: 36,
+      height: 36,
+      buffer: base.resize({ width: 36, height: 36, quality: "best" }).toPNG(),
+    });
+    return trayImg;
+  }
+  return base.resize({ width: 32, height: 32, quality: "best" });
 }
 
 function createSafeStorageCipher(): SecretCipher {
@@ -239,7 +256,7 @@ function registerAppShortcut(accelerator: string): { ok: boolean; message?: stri
 
 function setupTray(): void {
   try {
-    const icon = createAppIcon().resize({ width: 18, height: 18 });
+    const icon = createTrayIcon();
     tray = new Tray(icon);
     tray.setToolTip("BayDesk — 校园智能效率看板");
     const menu = Menu.buildFromTemplate([
@@ -689,6 +706,12 @@ function registerIpcHandlers(): void {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === "darwin") {
+    const dockIcon = createAppIcon();
+    if (!dockIcon.isEmpty()) {
+      app.dock?.setIcon(dockIcon);
+    }
+  }
   store = new BayDeskStore(app.getPath("userData"), createSafeStorageCipher());
   registerIpcHandlers();
   mainWindow = createMainWindow();

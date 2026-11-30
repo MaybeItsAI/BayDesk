@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import type { AppStateSnapshot } from "../../shared/types";
+import appIcon from "./assets/app-icon.png";
 import { CreateModal } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
 import { TaskInspector } from "./components/TaskInspector";
@@ -202,9 +203,12 @@ export default function App() {
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--m3-primary)] text-[14px] font-semibold text-white dark:text-[#062e6f]">
-              B
-            </span>
+            <img
+              src={appIcon}
+              alt="BayDesk"
+              draggable={false}
+              className="h-8 w-8 shrink-0 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+            />
             <span className="text-[16px] font-medium tracking-[-0.01em] text-[var(--m3-on-surface)]">
               BayDesk
             </span>
