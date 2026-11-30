@@ -1,0 +1,34 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+out/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local Models & Team-Agreed Local Test Areas
+*.gguf
+local/
+scratch/
+*.local.*
+benchmark/results/*
+!benchmark/results/.gitkeep
+
+# OS & Editor Personal Configs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
