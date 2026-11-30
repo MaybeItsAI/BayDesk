@@ -17,16 +17,9 @@ import type {
 } from "../shared/types";
 import type { AiRuntimeConfig } from "./aiEngine";
 import {
-  createDemoArchives,
-  createDemoTasks,
-  DEFAULT_COURSES,
   DEFAULT_EVENT_TAGS,
   DEFAULT_PROFILE_FIELDS,
-  DEFAULT_TEMPLATES,
-  LEGACY_DEMO_COURSE_SET,
-  LEGACY_DEMO_PROFILE_VALUES,
-  LEGACY_DEMO_TEMPLATE_IDS,
-} from "./demoData.ts";
+} from "./defaults.ts";
 
 export interface SecretCipher {
   isAvailable(): boolean;
@@ -86,11 +79,11 @@ export class BayDeskStore {
   private defaultData(): PersistedData {
     return {
       version: CURRENT_DATA_VERSION,
-      tasks: createDemoTasks(),
-      archives: createDemoArchives(),
+      tasks: [],
+      archives: [],
       profileFields: cloneDefaultProfileFields(),
-      templates: [...DEFAULT_TEMPLATES],
-      courses: [...DEFAULT_COURSES],
+      templates: [],
+      courses: [],
       eventTags: cloneDefaultEventTags(),
       archiveRoot: join(homedir(), "Documents", "BayDesk_Archive"),
       shortcut: "CommandOrControl+Shift+B",
@@ -112,50 +105,28 @@ export class BayDeskStore {
     try {
       const raw = JSON.parse(readFileSync(this.dataFile, "utf-8")) as Partial<PersistedData>;
       const defaults = this.defaultData();
-      const rawVersion = typeof raw.version === "number" ? raw.version : 1;
 
-      let tasks: TaskItem[] = (Array.isArray(raw.tasks) ? raw.tasks : defaults.tasks).map(
+      const tasks: TaskItem[] = (Array.isArray(raw.tasks) ? raw.tasks : defaults.tasks).map(
         (t) => ({
           ...t,
           tags: Array.isArray(t.tags) ? t.tags : [],
         })
       );
-      let archives: ArchiveRecord[] = Array.isArray(raw.archives)
+      const archives: ArchiveRecord[] = Array.isArray(raw.archives)
         ? raw.archives
         : defaults.archives;
-      let profileFields: ProfileField[] = Array.isArray(raw.profileFields)
+      const profileFields: ProfileField[] = Array.isArray(raw.profileFields)
         ? raw.profileFields
         : defaults.profileFields;
-      let templates: LocalTemplate[] = Array.isArray(raw.templates)
+      const templates: LocalTemplate[] = Array.isArray(raw.templates)
         ? raw.templates
         : defaults.templates;
-      let courses: string[] = Array.isArray(raw.courses) ? raw.courses : defaults.courses;
+      const courses: string[] = Array.isArray(raw.courses) ? raw.courses : defaults.courses;
       const eventTags: EventTag[] = Array.isArray(raw.eventTags)
         ? raw.eventTags
         : defaults.eventTags;
 
-      let needsWrite = false;
-
-      // One-time v1 -> v2 cleanup: strip seeded demo entries while preserving real user data
-      if (rawVersion < CURRENT_DATA_VERSION) {
-        tasks = tasks.filter((t) => !t.id.startsWith("demo-task-"));
-        archives = archives.filter((a) => !a.id.startsWith("demo-arc-"));
-        templates = templates.filter((t) => !LEGACY_DEMO_TEMPLATE_IDS.has(t.id));
-        profileFields = profileFields.map((f) =>
-          LEGACY_DEMO_PROFILE_VALUES[f.key] && f.value === LEGACY_DEMO_PROFILE_VALUES[f.key]
-            ? { ...f, value: "" }
-            : f
-        );
-        if (
-          courses.length === LEGACY_DEMO_COURSE_SET.length &&
-          courses.every((c, i) => c === LEGACY_DEMO_COURSE_SET[i])
-        ) {
-          courses = [];
-        }
-        needsWrite = true;
-      }
-
-      const merged: PersistedData = {
+      return {
         ...defaults,
         ...raw,
         version: CURRENT_DATA_VERSION,
@@ -170,11 +141,6 @@ export class BayDeskStore {
         courses,
         eventTags,
       };
-
-      if (needsWrite) {
-        this.writeAtomic(merged);
-      }
-      return merged;
     } catch {
       const fresh = this.defaultData();
       this.writeAtomic(fresh);
@@ -223,8 +189,6 @@ export class BayDeskStore {
       }
     } else if (this.data.ai.apiKeyPlainFallback) {
       apiKey = this.data.ai.apiKeyPlainFallback;
-    } else if (process.env.DEEPSEEK_API_KEY) {
-      apiKey = process.env.DEEPSEEK_API_KEY;
     }
 
     return {
@@ -402,7 +366,7 @@ export class BayDeskStore {
     this.save();
   }
 
-  resetDemoData(): void {
+  clearAllData(): void {
     this.data.tasks = [];
     this.data.archives = [];
     this.data.courses = [];

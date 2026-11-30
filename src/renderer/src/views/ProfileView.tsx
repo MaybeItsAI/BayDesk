@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import type { LocalTemplate, ProfileField } from "../../../shared/types";
-import { cleanTemplateTitle, renderLocalTemplate } from "../lib/templates";
+import { renderLocalTemplate } from "../lib/templates";
 
 interface ProfileViewProps {
   fields: ProfileField[];
@@ -344,7 +344,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="truncate text-[13.5px] font-[520]">
-                      {editingTpl ? t.name : cleanTemplateTitle(t.name)}
+                      {t.name}
                     </div>
                     <div className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
                       {t.category}
@@ -429,7 +429,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         handleCopy(
                           `tpl-${activeTemplate.id}`,
                           renderedPreview,
-                          cleanTemplateTitle(activeTemplate.name)
+                          activeTemplate.name
                         )
                       }
                       className="btn-primary btn-sm"

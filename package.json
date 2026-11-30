@@ -13,7 +13,6 @@
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "test:core": "node tests/core.test.ts",
-    "benchmark": "node benchmark/run.ts",
     "pack": "npm run build && electron-builder --dir",
     "dist:linux": "npm run build && electron-builder --linux",
     "dist:win": "npm run build && electron-builder --win",

@@ -63,7 +63,7 @@ export interface BayDeskApi {
   updateEventTags: (tags: EventTag[]) => Promise<AppSettings>;
   pickArchiveRoot: () => Promise<{ ok: boolean; archiveRoot?: string; canceled?: boolean }>;
   updateShortcut: (accelerator: string) => Promise<{ ok: boolean; message?: string }>;
-  resetDemoData: () => Promise<AppStateSnapshot>;
+  clearAllData: () => Promise<AppStateSnapshot>;
 
   // Window control
   openMainWindow: () => Promise<{ ok: boolean }>;
@@ -121,7 +121,7 @@ const api: BayDeskApi = {
   updateEventTags: (tags) => ipcRenderer.invoke("settings:updateEventTags", tags),
   pickArchiveRoot: () => ipcRenderer.invoke("settings:pickArchiveRoot"),
   updateShortcut: (accelerator) => ipcRenderer.invoke("settings:updateShortcut", accelerator),
-  resetDemoData: () => ipcRenderer.invoke("settings:resetDemo"),
+  clearAllData: () => ipcRenderer.invoke("settings:clearData"),
 
   openMainWindow: () => ipcRenderer.invoke("window:openMain"),
   toggleLauncher: () => ipcRenderer.invoke("window:toggleLauncher"),

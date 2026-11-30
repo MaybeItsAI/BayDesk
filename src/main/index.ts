@@ -715,7 +715,7 @@ function registerIpcHandlers(): void {
       if (!existsSync(existing.originalPath)) {
         return {
           ok: false,
-          error: `原文件路径不存在（若为演示占位记录，请拖入真实本地文件）：${existing.originalPath}`,
+          error: `原文件路径不存在：${existing.originalPath}`,
         };
       }
       try {
@@ -845,8 +845,8 @@ function registerIpcHandlers(): void {
     broadcastState();
     return res;
   });
-  ipcMain.handle("settings:resetDemo", () => {
-    store.resetDemoData();
+  ipcMain.handle("settings:clearData", () => {
+    store.clearAllData();
     broadcastState();
     return store.getSnapshot();
   });

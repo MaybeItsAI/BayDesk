@@ -234,7 +234,7 @@ test("Strict tag whitelist strips AI-invented tags outside configured list", () 
   assert.deepEqual(sample.tags, ["行政", "作业"]);
 });
 
-test("Fresh BayDeskStore starts blank without demo templates and provides default event tags", () => {
+test("Fresh BayDeskStore starts blank and provides default event tags", () => {
   const sandbox = mkdtempSync(join(tmpdir(), "baydesk-blank-"));
   const mockCipher: SecretCipher = {
     isAvailable: () => false,

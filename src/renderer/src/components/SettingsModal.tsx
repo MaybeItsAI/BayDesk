@@ -315,8 +315,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     else onToast("快捷键注册失败", "warn");
   }
 
-  async function handleResetDemo() {
-    await window.baydesk.resetDemoData();
+  async function handleClearData() {
+    await window.baydesk.clearAllData();
     onToast("已清空数据", "success");
   }
 
@@ -877,7 +877,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={handleResetDemo}
+                    onClick={handleClearData}
                     className="btn-secondary btn-sm shrink-0"
                   >
                     清空
