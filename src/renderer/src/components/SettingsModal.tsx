@@ -32,6 +32,8 @@ import type {
   FontPreference,
   UiPreferences,
 } from "../lib/preferences";
+import { APP_SHORTCUT_DEFS } from "../lib/appShortcuts";
+import { groupShortcutRows } from "../lib/shortcut";
 import type { ThemePreference } from "../lib/theme";
 import {
   AI_PROVIDER_PRESETS,
@@ -1225,18 +1227,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       本地优先存储
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
-                    <span className="text-[var(--ink-muted)]">快捷搜索</span>
-                    <kbd className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--ink-secondary)]">
-                      {isMac ? "⌘ K" : "Ctrl + K"}
-                    </kbd>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
-                    <span className="text-[var(--ink-muted)]">打开设置</span>
-                    <kbd className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--ink-secondary)]">
-                      {isMac ? "⌘ ," : "Ctrl + ,"}
-                    </kbd>
-                  </div>
+                  {groupShortcutRows(APP_SHORTCUT_DEFS, isMac).map((row) => (
+                    <div
+                      key={row.label}
+                      className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]"
+                    >
+                      <span className="text-[var(--ink-muted)]">{row.label}</span>
+                      <span className="flex shrink-0 items-center gap-1">
+                        {row.keys.map((key) => (
+                          <kbd
+                            key={key}
+                            className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] whitespace-nowrap text-[var(--ink-secondary)]"
+                          >
+                            {key}
+                          </kbd>
+                        ))}
+                      </span>
+                    </div>
+                  ))}
                   <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
                     <span className="text-[var(--ink-muted)]">快捷悬浮框</span>
                     <kbd className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--ink-secondary)]">

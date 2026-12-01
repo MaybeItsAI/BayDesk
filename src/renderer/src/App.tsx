@@ -16,6 +16,7 @@ import appIcon from "./assets/app-icon.png";
 import { CreateModal } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
+import { ShortcutHelpDialog } from "./components/ShortcutHelpDialog";
 import {
   CalendarNavIcon,
   DashboardNavIcon,
@@ -24,8 +25,13 @@ import {
   SettingsNavIcon,
 } from "./components/SidebarIcons";
 import { TaskInspector } from "./components/TaskInspector";
+import {
+  APP_SHORTCUT_DEFS,
+  APP_SHORTCUT_SPECS,
+  bindAppShortcuts,
+} from "./lib/appShortcuts";
 import { getCourseTone } from "./lib/palette";
-import { resolveSearchEscapeAction, type Shortcut } from "./lib/shortcut";
+import { formatShortcut, resolveSearchEscapeAction } from "./lib/shortcut";
 import {
   applyUiPreferencesToDocument,
   loadUiPreferences,
@@ -66,6 +72,7 @@ export default function App() {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] =
     useState<SettingsTab>("appearance");
   const [theme, setTheme] = useState<ThemePreference>(() => loadThemePreference());
@@ -77,7 +84,11 @@ export default function App() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchFocused, setSearchFocused] = useState(false);
 
-  const overlayOpen = createModalOpen || selectedTaskId !== null;
+  const overlayOpen =
+    createModalOpen ||
+    settingsOpen ||
+    shortcutsHelpOpen ||
+    selectedTaskId !== null;
 
   useEffect(() => {
     document.documentElement.dataset.platform = platform;
@@ -104,33 +115,28 @@ export default function App() {
     return unsub;
   }, [isLauncher]);
 
-  const shortcuts: Shortcut[] = [
-    {
-      id: "focus-search",
-      label: "聚焦搜索栏",
-      spec: { key: "k", mod: true },
-      inEditable: true,
-      whenOverlay: true,
-      run: () => searchInputRef.current?.focus(),
+  const shortcuts = bindAppShortcuts({
+    createNew: () => setCreateModalOpen(true),
+    openSettings: () => {
+      if (createModalOpen || shortcutsHelpOpen || selectedTaskId !== null) return;
+      if (settingsOpen) {
+        setSettingsOpen(false);
+      } else {
+        openSettings("appearance");
+      }
     },
-    {
-      id: "open-settings",
-      label: "打开设置",
-      spec: { key: ",", mod: true },
-      inEditable: true,
-      whenOverlay: true,
-      run: () => setNav("settings"),
+    focusSearch: () => searchInputRef.current?.focus(),
+    focusSearchSlash: () => {
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
     },
-    {
-      id: "focus-search-slash",
-      label: "聚焦搜索栏",
-      spec: { key: "/" },
-      run: () => {
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
-      },
+    prevCategory: () => cycleCategory(-1),
+    nextCategory: () => cycleCategory(1),
+    showShortcuts: () => {
+      if (createModalOpen || settingsOpen || selectedTaskId !== null) return;
+      setShortcutsHelpOpen((prev) => !prev);
     },
-  ];
+  });
 
   useShortcuts(shortcuts, { overlayOpen }, !isLauncher);
 
@@ -183,6 +189,23 @@ export default function App() {
     } else {
       showToast(res.error ?? "暂无可撤销记录", "warn");
     }
+  }
+
+  function cycleCategory(delta: 1 | -1) {
+    if (!uiPrefs.showCoursesInSidebar) return;
+    const categories: Array<string | null> = [
+      null,
+      ...(state?.settings.courses ?? []),
+    ];
+    if (categories.length <= 1) {
+      showToast("暂无课程分类，可在设置中添加", "warn");
+      return;
+    }
+    const current = categories.indexOf(selectedCourse);
+    const next =
+      categories[(current + delta + categories.length) % categories.length];
+    setSelectedCourse(next);
+    if (next && nav === "profile") setNav("overview");
   }
 
   function handleToggleCourse(course: string) {
@@ -264,7 +287,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => setCreateModalOpen(true)}
-            title="新建日程或归档文件"
+            title={`新建日程或归档文件（${formatShortcut(APP_SHORTCUT_SPECS.createNew, isMac)}）`}
+            aria-keyshortcuts="Control+N Meta+N"
             className="flex h-9 w-full items-center gap-3 rounded-[10px] border border-[var(--sidebar-action-border)] bg-[var(--sidebar-action-bg)] px-[11px] text-[13.5px] font-[520] text-[var(--sidebar-ink-active)] shadow-[var(--sidebar-action-shadow)] transition-colors hover:bg-[var(--sidebar-action-hover)] active:scale-[0.99] cursor-pointer"
           >
             <Plus
@@ -323,7 +347,10 @@ export default function App() {
         {uiPrefs.showCoursesInSidebar ? (
           <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-[var(--sidebar-divider)] pt-4">
             <div className="mb-1.5 flex items-center justify-between px-3">
-              <span className="text-[11.5px] font-medium tracking-[0.03em] text-[var(--sidebar-muted)]">
+              <span
+                title={`切换分类：${formatShortcut(APP_SHORTCUT_SPECS.prevCategory, isMac)} / ${formatShortcut(APP_SHORTCUT_SPECS.nextCategory, isMac)}`}
+                className="text-[11.5px] font-medium tracking-[0.03em] text-[var(--sidebar-muted)]"
+              >
                 课程
               </span>
               {selectedCourse && (
@@ -379,6 +406,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => openSettings("appearance")}
+            title={`设置（${formatShortcut(APP_SHORTCUT_SPECS.openSettings, isMac)}）`}
+            aria-keyshortcuts="Control+, Meta+,"
             className={`group flex h-[38px] w-full items-center justify-between rounded-[10px] px-3 text-[14px] tracking-[-0.005em] transition-colors cursor-pointer ${
               settingsOpen
                 ? "bg-[var(--sidebar-active-bg)] font-[550] text-[var(--sidebar-ink-active)]"
@@ -627,6 +656,14 @@ export default function App() {
         onChangeTheme={handleChangeTheme}
         onChangePrefs={handleChangePrefs}
         onToast={showToast}
+      />
+
+      {/* Keyboard Shortcut Reference (?) */}
+      <ShortcutHelpDialog
+        open={shortcutsHelpOpen}
+        shortcuts={APP_SHORTCUT_DEFS}
+        isMac={isMac}
+        onClose={() => setShortcutsHelpOpen(false)}
       />
 
       {/* Desktop Floating Toast */}

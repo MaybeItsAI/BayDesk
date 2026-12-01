@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  APP_SHORTCUT_DEFS,
+  bindAppShortcuts,
+} from "../src/renderer/src/lib/appShortcuts.ts";
+import {
   formatShortcut,
+  groupShortcutRows,
   isEditableTarget,
   matchesShortcut,
   resolveSearchEscapeAction,
@@ -149,11 +154,133 @@ test("adding a shortcut only requires a new registry entry", () => {
   assert.equal(newOne.hits, 1);
 });
 
+test("app registry: Ctrl+N creates and Ctrl+, opens settings, never stacking on an overlay", () => {
+  const createNew = makeShortcut({
+    id: "create-new",
+    spec: { key: "n", mod: true },
+    inEditable: true,
+  });
+  const openSettings = makeShortcut({
+    id: "open-settings",
+    spec: { key: ",", mod: true },
+    inEditable: true,
+  });
+  const registry = [createNew, openSettings];
+
+  assert.equal(
+    resolveShortcut({ key: "n", ctrlKey: true, target: BODY }, registry, { overlayOpen: false }),
+    createNew
+  );
+  assert.equal(
+    resolveShortcut({ key: "N", metaKey: true, target: INPUT }, registry, { overlayOpen: false }),
+    createNew
+  );
+  assert.equal(
+    resolveShortcut({ key: ",", ctrlKey: true, target: BODY }, registry, { overlayOpen: false }),
+    openSettings
+  );
+  assert.equal(
+    resolveShortcut({ key: ",", metaKey: true, target: INPUT }, registry, { overlayOpen: false }),
+    openSettings
+  );
+
+  // 裸 N / 裸逗号必须继续作为普通输入，不能被当成快捷键
+  assert.equal(resolveShortcut({ key: "n", target: BODY }, registry, { overlayOpen: false }), null);
+  assert.equal(resolveShortcut({ key: ",", target: BODY }, registry, { overlayOpen: false }), null);
+
+  // 已有弹窗时不叠加新弹窗
+  assert.equal(
+    resolveShortcut({ key: "n", ctrlKey: true, target: BODY }, registry, { overlayOpen: true }),
+    null
+  );
+  assert.equal(
+    resolveShortcut({ key: ",", ctrlKey: true, target: BODY }, registry, { overlayOpen: true }),
+    null
+  );
+});
+
+test("Alt+↑/↓ cycles categories and ? opens the shortcut list without stealing /", () => {
+  const prevCategory = makeShortcut({
+    id: "prev-category",
+    spec: { key: "ArrowUp", alt: true },
+    inEditable: true,
+  });
+  const nextCategory = makeShortcut({
+    id: "next-category",
+    spec: { key: "ArrowDown", alt: true },
+    inEditable: true,
+  });
+  const showHelp = makeShortcut({
+    id: "show-shortcuts",
+    spec: { key: "?", shift: true },
+    whenOverlay: true,
+  });
+  const focusSearch = makeShortcut({ id: "focus-search-slash", spec: { key: "/" } });
+  const registry = [prevCategory, nextCategory, focusSearch, showHelp];
+
+  assert.equal(
+    resolveShortcut({ key: "ArrowUp", altKey: true, target: BODY }, registry, {
+      overlayOpen: false,
+    }),
+    prevCategory
+  );
+  assert.equal(
+    resolveShortcut({ key: "ArrowDown", altKey: true, target: INPUT }, registry, {
+      overlayOpen: false,
+    }),
+    nextCategory
+  );
+  // 不带 Alt 的方向键仍归输入框自己（光标移动）
+  assert.equal(
+    resolveShortcut({ key: "ArrowDown", target: INPUT }, registry, { overlayOpen: false }),
+    null
+  );
+
+  // "?" 必须带 Shift 才算数；"?" 有自己的快捷键，"?" 状态下也不能落到 "/" 上
+  assert.equal(
+    resolveShortcut({ key: "?", shiftKey: true, target: BODY }, registry, {
+      overlayOpen: false,
+    }),
+    showHelp
+  );
+  assert.equal(
+    resolveShortcut({ key: "/", target: BODY }, registry, { overlayOpen: false }),
+    focusSearch
+  );
+  assert.equal(
+    resolveShortcut({ key: "?", target: BODY }, registry, { overlayOpen: false }),
+    null
+  );
+  // 在输入框里敲 "?" 是打字，不是快捷键
+  assert.equal(
+    resolveShortcut({ key: "?", shiftKey: true, target: INPUT }, registry, {
+      overlayOpen: false,
+    }),
+    null
+  );
+  // 命令行列表可以在自己打开时再次按下收起
+  assert.equal(
+    resolveShortcut({ key: "?", shiftKey: true, target: BODY }, registry, {
+      overlayOpen: true,
+    }),
+    showHelp
+  );
+});
+
 test("formatShortcut renders platform-appropriate labels", () => {
   assert.equal(formatShortcut({ key: "k", mod: true }, false), "Ctrl + K");
   assert.equal(formatShortcut({ key: "k", mod: true }, true), "⌘ + K");
   assert.equal(formatShortcut({ key: "/" }, false), "/");
-  assert.equal(formatShortcut({ key: "ArrowDown", alt: true }, false), "Alt + ArrowDown");
+  assert.equal(formatShortcut({ key: "ArrowDown", alt: true }, false), "Alt + ↓");
+  assert.equal(formatShortcut({ key: "ArrowUp", alt: true }, true), "⌥ + ↑");
+  assert.equal(formatShortcut({ key: "n", mod: true }, false), "Ctrl + N");
+  assert.equal(formatShortcut({ key: "n", mod: true }, true), "⌘ + N");
+  assert.equal(formatShortcut({ key: ",", mod: true }, false), "Ctrl + ,");
+  assert.equal(formatShortcut({ key: ",", mod: true }, true), "⌘ + ,");
+  // "?" 本身已隐含 Shift，不再重复标注；普通符号仍保留 Shift
+  assert.equal(formatShortcut({ key: "?", shift: true }, false), "?");
+  assert.equal(formatShortcut({ key: "?", shift: true }, true), "?");
+  assert.equal(formatShortcut({ key: "-", shift: true }, false), "Shift + -");
 });
 
 test("Esc clears a non-empty search box, and blurs once it is already empty", () => {
@@ -161,4 +288,38 @@ test("Esc clears a non-empty search box, and blurs once it is already empty", ()
   assert.equal(resolveSearchEscapeAction("/"), "clear");
   assert.equal(resolveSearchEscapeAction("  "), "clear");
   assert.equal(resolveSearchEscapeAction(""), "blur");
+});
+
+test("groupShortcutRows merges bindings with the same label and preserves order", () => {
+  const rows = groupShortcutRows(APP_SHORTCUT_DEFS, false);
+  const searchRow = rows.find((r) => r.label === "聚焦搜索栏");
+  assert.deepEqual(searchRow, { label: "聚焦搜索栏", keys: ["Ctrl + K", "/"] });
+});
+
+test("APP_SHORTCUT_DEFS blocks Ctrl+K when an overlay is open while allowing self-toggle modals", () => {
+  const noop = () => {};
+  const registry = bindAppShortcuts({
+    createNew: noop,
+    openSettings: noop,
+    focusSearch: noop,
+    focusSearchSlash: noop,
+    prevCategory: noop,
+    nextCategory: noop,
+    showShortcuts: noop,
+  });
+
+  // Ctrl+K 不穿透已打开的弹窗
+  assert.equal(
+    resolveShortcut({ key: "k", ctrlKey: true, target: BODY }, registry, { overlayOpen: true }),
+    null
+  );
+  // Ctrl+, 与 ? 在自身弹窗打开时可触发（由 handler 负责避免跨弹窗叠加）
+  assert.equal(
+    resolveShortcut({ key: ",", ctrlKey: true, target: BODY }, registry, { overlayOpen: true })?.id,
+    "openSettings"
+  );
+  assert.equal(
+    resolveShortcut({ key: "?", shiftKey: true, target: BODY }, registry, { overlayOpen: true })?.id,
+    "showShortcuts"
+  );
 });
