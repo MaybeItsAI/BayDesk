@@ -25,6 +25,7 @@ import {
 } from "./components/SidebarIcons";
 import { TaskInspector } from "./components/TaskInspector";
 import { getCourseTone } from "./lib/palette";
+import { resolveSearchEscapeAction, type Shortcut } from "./lib/shortcut";
 import {
   applyUiPreferencesToDocument,
   loadUiPreferences,
@@ -38,6 +39,7 @@ import {
   saveThemePreference,
   type ThemePreference,
 } from "./lib/theme";
+import { useShortcuts } from "./lib/useShortcuts";
 import { CalendarView } from "./views/CalendarView";
 import { FilesView } from "./views/FilesView";
 import { OverviewView } from "./views/OverviewView";
@@ -73,6 +75,9 @@ export default function App() {
   } | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  const overlayOpen = createModalOpen || selectedTaskId !== null;
 
   useEffect(() => {
     document.documentElement.dataset.platform = platform;
@@ -99,22 +104,35 @@ export default function App() {
     return unsub;
   }, [isLauncher]);
 
-  useEffect(() => {
-    if (isLauncher) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
+  const shortcuts: Shortcut[] = [
+    {
+      id: "focus-search",
+      label: "聚焦搜索栏",
+      spec: { key: "k", mod: true },
+      inEditable: true,
+      whenOverlay: true,
+      run: () => searchInputRef.current?.focus(),
+    },
+    {
+      id: "open-settings",
+      label: "打开设置",
+      spec: { key: ",", mod: true },
+      inEditable: true,
+      whenOverlay: true,
+      run: () => setNav("settings"),
+    },
+    {
+      id: "focus-search-slash",
+      label: "聚焦搜索栏",
+      spec: { key: "/" },
+      run: () => {
         searchInputRef.current?.focus();
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === ",") {
-        e.preventDefault();
-        setSettingsInitialTab("appearance");
-        setSettingsOpen((open) => !open);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isLauncher]);
+        searchInputRef.current?.select();
+      },
+    },
+  ];
+
+  useShortcuts(shortcuts, { overlayOpen }, !isLauncher);
 
   const inspectedTask = useMemo(() => {
     if (!state || !selectedTaskId) return null;
@@ -406,23 +424,60 @@ export default function App() {
               ref={searchInputRef}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                if (e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                const action = resolveSearchEscapeAction(searchQuery);
+                if (action === "clear") {
+                  setSearchQuery("");
+                } else {
+                  e.currentTarget.blur();
+                }
+              }}
               placeholder="搜索日程、课程或文件…"
-              className="h-[34px] w-full rounded-[8px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] pr-14 pl-9 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none"
+              aria-keyshortcuts="/ Escape"
+              aria-label="搜索日程、课程或文件（按 / 聚焦）"
+              className={`h-[34px] w-full rounded-[8px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] pl-9 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none ${
+                searchFocused
+                  ? searchQuery
+                    ? "pr-8"
+                    : "pr-3"
+                  : searchQuery
+                    ? "pr-14"
+                    : "pr-9"
+              }`}
             />
-            {searchQuery ? (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="清空搜索"
-                className="absolute right-1.5 flex h-6 w-6 items-center justify-center rounded-[6px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" strokeWidth={2} />
-              </button>
-            ) : (
-              <kbd className="pointer-events-none absolute right-2 rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-1.5 py-0.5 font-sans text-[10.5px] leading-none font-medium text-[var(--ink-faint)]">
-                {isMac ? "⌘K" : "Ctrl K"}
-              </kbd>
-            )}
+            <div className="absolute right-1.5 flex items-center gap-1">
+              {!searchFocused && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label="按斜杠键聚焦搜索栏"
+                  title="按 / 聚焦搜索栏"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    searchInputRef.current?.focus();
+                  }}
+                  className="flex h-5 min-w-5 cursor-pointer items-center justify-center rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-1.5 font-sans text-[10.5px] leading-none font-medium text-[var(--ink-faint)] transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  <kbd className="font-sans">/</kbd>
+                </button>
+              )}
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  onMouseDown={(e) => e.preventDefault()}
+                  aria-label="清空搜索"
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[6px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
+                >
+                  <X className="h-3.5 w-3.5" strokeWidth={2} />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Right Utilities + Native Caption Controls */}
