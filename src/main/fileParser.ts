@@ -122,13 +122,16 @@ const pdfExtractor: FileExtractor = {
     const { text, totalPages } = await extractText(new Uint8Array(buf), {
       mergePages: false,
     });
-    const snippet = (Array.isArray(text) ? text.slice(0, 2).join("\n") : String(text))
+    const maxPages = maxChars > MAX_SNIPPET_CHARS ? 6 : 2;
+    const snippet = (
+      Array.isArray(text) ? text.slice(0, maxPages).join("\n") : String(text)
+    )
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, maxChars);
     return {
       snippet,
-      extractorNote: `PDF 共 ${totalPages} 页，已本地提取前 ${Math.min(2, totalPages)} 页文本摘要`,
+      extractorNote: `PDF 共 ${totalPages} 页，已本地提取前 ${Math.min(maxPages, totalPages)} 页文本摘要`,
     };
   },
 };
@@ -171,6 +174,85 @@ const zipExtractor: FileExtractor = {
   },
 };
 
+function decodeXmlEntities(raw: string): string {
+  return raw
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+}
+
+function extractXlsxText(filePath: string, maxChars: number): string {
+  const zip = new AdmZip(filePath);
+  const chunks: string[] = [];
+
+  const sharedEntry = zip.getEntry("xl/sharedStrings.xml");
+  if (sharedEntry) {
+    const xml = sharedEntry.getData().toString("utf8");
+    const strings = [...xml.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)]
+      .map((m) => decodeXmlEntities(m[1]).trim())
+      .filter(Boolean);
+    if (strings.length > 0) chunks.push(strings.slice(0, 120).join(" "));
+  }
+
+  const sheetEntry = zip
+    .getEntries()
+    .find((e) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(e.entryName));
+  if (sheetEntry && chunks.join("\n").length < maxChars) {
+    const xml = sheetEntry.getData().toString("utf8");
+    const inlineStrings = [...xml.matchAll(/<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>[\s\S]*?<\/is>/g)]
+      .map((m) => decodeXmlEntities(m[1]).trim())
+      .filter(Boolean);
+    if (inlineStrings.length > 0) chunks.push(inlineStrings.slice(0, 80).join(" "));
+  }
+
+  return chunks.join("\n").slice(0, maxChars).trim();
+}
+
+function extractIpynbText(filePath: string, maxChars: number): string {
+  const parsed = JSON.parse(readFileSync(filePath, "utf-8")) as {
+    cells?: Array<{ cell_type?: string; source?: string | string[] }>;
+  };
+  const cells = Array.isArray(parsed.cells) ? parsed.cells.slice(0, 14) : [];
+  const chunks: string[] = [];
+  for (const cell of cells) {
+    const src = Array.isArray(cell.source)
+      ? cell.source.join("")
+      : typeof cell.source === "string"
+        ? cell.source
+        : "";
+    const trimmed = src.trim();
+    if (!trimmed) continue;
+    const prefix = cell.cell_type === "markdown" ? "[MD] " : "[CODE] ";
+    chunks.push(`${prefix}${trimmed.slice(0, 320)}`);
+    if (chunks.join("\n").length >= maxChars) break;
+  }
+  return chunks.join("\n").slice(0, maxChars).trim();
+}
+
+const xlsxExtractor: FileExtractor = {
+  id: "xlsx",
+  extensions: [".xlsx"],
+  extract({ filePath, maxChars }) {
+    return {
+      snippet: extractXlsxText(filePath, maxChars),
+      extractorNote: "已本地提取 Excel (.xlsx) 表格单元格文本摘要",
+    };
+  },
+};
+
+const ipynbExtractor: FileExtractor = {
+  id: "ipynb",
+  extensions: [".ipynb"],
+  extract({ filePath, maxChars }) {
+    return {
+      snippet: extractIpynbText(filePath, maxChars),
+      extractorNote: "已本地提取 Jupyter Notebook (.ipynb) 前部单元摘要",
+    };
+  },
+};
+
 const plainTextExtractor: FileExtractor = {
   id: "plain-text",
   extensions: PLAIN_TEXT_EXTENSIONS,
@@ -188,6 +270,8 @@ export const FILE_EXTRACTORS: readonly FileExtractor[] = [
   pdfExtractor,
   docxExtractor,
   pptxExtractor,
+  xlsxExtractor,
+  ipynbExtractor,
   zipExtractor,
   plainTextExtractor,
 ];
@@ -203,7 +287,8 @@ export function findFileExtractor(
 
 export async function extractLocalFileContext(
   filePath: string,
-  extractors: readonly FileExtractor[] = FILE_EXTRACTORS
+  extractors: readonly FileExtractor[] = FILE_EXTRACTORS,
+  maxChars = MAX_SNIPPET_CHARS
 ): Promise<ExtractedFileContext> {
   const stat = statSync(filePath);
   const originalName = basename(filePath);
@@ -230,7 +315,7 @@ export async function extractLocalFileContext(
       originalName,
       ext,
       sizeBytes: stat.size,
-      maxChars: MAX_SNIPPET_CHARS,
+      maxChars,
     });
     return {
       ...base,

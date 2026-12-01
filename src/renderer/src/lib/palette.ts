@@ -3,44 +3,115 @@ import type { EventTag, TagColorKey } from "../../../shared/types";
 export interface CourseTone {
   bg: string;
   ink: string;
+  border: string;
 }
 
-const COURSE_TONES: CourseTone[] = [
-  { bg: "var(--course-blue-bg)", ink: "var(--course-blue-ink)" },
-  { bg: "var(--course-green-bg)", ink: "var(--course-green-ink)" },
-  { bg: "var(--course-orange-bg)", ink: "var(--course-orange-ink)" },
-  { bg: "var(--course-purple-bg)", ink: "var(--course-purple-ink)" },
-  { bg: "var(--course-cyan-bg)", ink: "var(--course-cyan-ink)" },
-];
+export type TonalFamilyKey = "mist" | "sage" | "sand" | "mauve" | "clay";
+
+export interface TonalSurface {
+  key: TonalFamilyKey;
+  bg: string;
+  ink: string;
+  muted: string;
+  bar: string;
+}
+
+export const TONAL_FAMILIES: Record<TonalFamilyKey, TonalSurface> = {
+  mist: {
+    key: "mist",
+    bg: "var(--tonal-mist-bg)",
+    ink: "var(--tonal-mist-ink)",
+    muted: "var(--tonal-mist-muted)",
+    bar: "var(--tonal-mist-bar)",
+  },
+  sage: {
+    key: "sage",
+    bg: "var(--tonal-sage-bg)",
+    ink: "var(--tonal-sage-ink)",
+    muted: "var(--tonal-sage-muted)",
+    bar: "var(--tonal-sage-bar)",
+  },
+  sand: {
+    key: "sand",
+    bg: "var(--tonal-sand-bg)",
+    ink: "var(--tonal-sand-ink)",
+    muted: "var(--tonal-sand-muted)",
+    bar: "var(--tonal-sand-bar)",
+  },
+  mauve: {
+    key: "mauve",
+    bg: "var(--tonal-mauve-bg)",
+    ink: "var(--tonal-mauve-ink)",
+    muted: "var(--tonal-mauve-muted)",
+    bar: "var(--tonal-mauve-bar)",
+  },
+  clay: {
+    key: "clay",
+    bg: "var(--tonal-clay-bg)",
+    ink: "var(--tonal-clay-ink)",
+    muted: "var(--tonal-clay-muted)",
+    bar: "var(--tonal-clay-bar)",
+  },
+};
+
+const TONAL_ORDER: TonalFamilyKey[] = ["mist", "sage", "sand", "mauve", "clay"];
 
 export const TAG_COLOR_ORDER: TagColorKey[] = [
   "blue",
   "purple",
   "emerald",
-  "amber",
   "cyan",
-  "rose",
   "slate",
+  "amber",
+  "rose",
 ];
 
 export const TAG_COLOR_SWATCHES: Record<TagColorKey, string> = {
-  blue: "#2563eb",
-  purple: "#7c3aed",
-  emerald: "#059669",
-  amber: "#d97706",
-  cyan: "#0891b2",
-  rose: "#e11d48",
-  slate: "#475569",
+  blue: "#5b82c4",
+  purple: "#846cb5",
+  emerald: "#559472",
+  amber: "#b5844a",
+  cyan: "#5889a8",
+  rose: "#ba6e74",
+  slate: "#6b7382",
 };
 
 const TAG_TONES: Record<TagColorKey, CourseTone> = {
-  blue: { bg: "var(--course-blue-bg)", ink: "var(--course-blue-ink)" },
-  purple: { bg: "var(--course-purple-bg)", ink: "var(--course-purple-ink)" },
-  emerald: { bg: "var(--course-green-bg)", ink: "var(--course-green-ink)" },
-  amber: { bg: "var(--tone-amber-bg)", ink: "var(--tone-amber-ink)" },
-  cyan: { bg: "var(--course-cyan-bg)", ink: "var(--course-cyan-ink)" },
-  rose: { bg: "var(--tone-danger-bg)", ink: "var(--tone-danger-ink)" },
-  slate: { bg: "var(--surface-muted)", ink: "var(--ink-secondary)" },
+  blue: {
+    bg: "var(--tonal-mist-bg)",
+    ink: "var(--tonal-mist-ink)",
+    border: "transparent",
+  },
+  purple: {
+    bg: "var(--tonal-mauve-bg)",
+    ink: "var(--tonal-mauve-ink)",
+    border: "transparent",
+  },
+  emerald: {
+    bg: "var(--tonal-sage-bg)",
+    ink: "var(--tonal-sage-ink)",
+    border: "transparent",
+  },
+  amber: {
+    bg: "var(--tonal-sand-bg)",
+    ink: "var(--tonal-sand-ink)",
+    border: "transparent",
+  },
+  cyan: {
+    bg: "var(--tonal-mist-bg)",
+    ink: "var(--tonal-mist-ink)",
+    border: "transparent",
+  },
+  rose: {
+    bg: "var(--tonal-clay-bg)",
+    ink: "var(--tonal-clay-ink)",
+    border: "transparent",
+  },
+  slate: {
+    bg: "var(--surface-tonal)",
+    ink: "var(--ink-secondary)",
+    border: "transparent",
+  },
 };
 
 export function getTagToneByColor(color: TagColorKey): CourseTone {
@@ -53,20 +124,44 @@ export function getTagTone(tagName: string, eventTags: EventTag[]): CourseTone {
   return TAG_TONES.slate;
 }
 
-export function getCourseTone(courseName: string | null, courses: string[]): CourseTone {
-  if (!courseName) {
-    return {
-      bg: "var(--surface-muted)",
-      ink: "var(--ink-secondary)",
-    };
-  }
+function resolveCourseIndex(courseName: string, courses: string[]): number {
   const idx = courses.indexOf(courseName);
-  if (idx >= 0) {
-    return COURSE_TONES[idx % COURSE_TONES.length];
-  }
+  if (idx >= 0) return idx;
   let hash = 0;
   for (let i = 0; i < courseName.length; i++) {
     hash = (hash * 31 + courseName.charCodeAt(i)) >>> 0;
   }
-  return COURSE_TONES[hash % COURSE_TONES.length];
+  return hash;
+}
+
+export function getTonalSurface(
+  courseName: string | null,
+  courses: string[],
+  fallbackIndex = 0
+): TonalSurface {
+  if (!courseName) {
+    return TONAL_FAMILIES[TONAL_ORDER[Math.abs(fallbackIndex) % TONAL_ORDER.length]];
+  }
+  const idx = resolveCourseIndex(courseName, courses);
+  return TONAL_FAMILIES[TONAL_ORDER[idx % TONAL_ORDER.length]];
+}
+
+export function getTonalByIndex(index: number): TonalSurface {
+  return TONAL_FAMILIES[TONAL_ORDER[Math.abs(index) % TONAL_ORDER.length]];
+}
+
+export function getCourseTone(courseName: string | null, courses: string[]): CourseTone {
+  if (!courseName) {
+    return {
+      bg: "var(--surface-tonal)",
+      ink: "var(--ink-secondary)",
+      border: "transparent",
+    };
+  }
+  const t = getTonalSurface(courseName, courses);
+  return {
+    bg: t.bg,
+    ink: t.ink,
+    border: "transparent",
+  };
 }

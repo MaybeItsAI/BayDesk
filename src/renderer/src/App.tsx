@@ -1,23 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   Minus,
   Moon,
+  Plus,
   RotateCcw,
   Search,
+  Settings,
+  SlidersHorizontal,
   Square,
   Sun,
   X,
 } from "lucide-react";
-import type { AppStateSnapshot } from "../../shared/types";
-import { CreateModal } from "./components/CreateModal";
+import type { AppStateSnapshot, TaskItem } from "../../shared/types";
+import { CreateModal, type CreateModalTab } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
 import { ShortcutHelpDialog } from "./components/ShortcutHelpDialog";
 import { Sidebar, type NavKey } from "./components/Sidebar";
 import { TaskInspector } from "./components/TaskInspector";
 import { APP_SHORTCUT_DEFS, bindAppShortcuts } from "./lib/appShortcuts";
+import { getTonalSurface } from "./lib/palette";
 import {
   applyUiPreferencesToDocument,
   loadUiPreferences,
@@ -32,11 +37,19 @@ import {
   saveThemePreference,
   type ThemePreference,
 } from "./lib/theme";
+import { usePresence, useStickyValue } from "./lib/usePresence";
 import { useShortcuts } from "./lib/useShortcuts";
-import { CalendarView } from "./views/CalendarView";
+import { CourseHubView } from "./views/CourseHubView";
 import { FilesView } from "./views/FilesView";
 import { OverviewView } from "./views/OverviewView";
 import { ProfileView } from "./views/ProfileView";
+import { ScheduleView } from "./views/ScheduleView";
+
+interface ToastState {
+  msg: string;
+  tone: "success" | "warn" | "error";
+  action?: { label: string; onClick: () => void };
+}
 
 function RestoreWindowIcon() {
   return (
@@ -81,27 +94,36 @@ export default function App() {
   const [state, setState] = useState<AppStateSnapshot | null>(null);
   const [nav, setNav] = useState<NavKey>(() => loadUiPreferences().defaultNav);
   const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
+  const [scheduleFocusDay, setScheduleFocusDay] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createModalTab, setCreateModalTab] = useState<CreateModalTab>("notice");
+  const [createModalDate, setCreateModalDate] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] =
     useState<SettingsTab>("appearance");
   const [theme, setTheme] = useState<ThemePreference>(() => loadThemePreference());
   const [isMaximized, setIsMaximized] = useState(false);
-  const [toast, setToast] = useState<{
-    msg: string;
-    tone: "success" | "warn" | "error";
-  } | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  // Freeform 2D desktop controls
+  const [dashboardEditMode, setDashboardEditMode] = useState(false);
+  const [widgetDrawerOpen, setWidgetDrawerOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
+
+  const toastPresence = usePresence(toast !== null, 240);
+  const renderedToast = useStickyValue(toast, toastPresence.mounted);
 
   const overlayOpen =
     createModalOpen ||
     settingsOpen ||
     shortcutsHelpOpen ||
+    widgetDrawerOpen ||
     selectedTaskId !== null;
 
   useEffect(() => {
@@ -146,19 +168,41 @@ export default function App() {
     const unsubState = window.baydesk.onStateChanged(setState);
     const unsubMax = window.baydesk.onWindowMaximizedChanged(setIsMaximized);
     const unsubFocusTask = window.baydesk.onFocusTask((taskId) => {
-      setNav((cur) => (cur === "calendar" ? cur : "overview"));
+      setNav((cur) => (cur === "schedule" || cur === "courses" ? cur : "overview"));
       setSelectedCourse(null);
       setSelectedTaskId(taskId);
+    });
+    const unsubFocusNav = window.baydesk.onFocusNav((nextNav) => {
+      if (nextNav === "timeline" || nextNav === "calendar") {
+        setNav("schedule");
+        return;
+      }
+      if (
+        nextNav === "overview" ||
+        nextNav === "courses" ||
+        nextNav === "schedule" ||
+        nextNav === "files" ||
+        nextNav === "profile"
+      ) {
+        setNav(nextNav);
+      }
     });
     return () => {
       unsubState();
       unsubMax();
       unsubFocusTask();
+      unsubFocusNav();
     };
   }, [isLauncher]);
 
+  function openCreateModal(tab: CreateModalTab = "notice", dateYmd: string | null = null) {
+    setCreateModalTab(tab);
+    setCreateModalDate(dateYmd);
+    setCreateModalOpen(true);
+  }
+
   const shortcuts = bindAppShortcuts({
-    createNew: () => setCreateModalOpen(true),
+    createNew: () => openCreateModal("notice", null),
     openSettings: () => {
       if (createModalOpen || shortcutsHelpOpen || selectedTaskId !== null) return;
       if (settingsOpen) {
@@ -197,6 +241,18 @@ export default function App() {
     return counts;
   }, [state]);
 
+  const userDisplayName = useMemo(() => {
+    if (!state) return undefined;
+    const f =
+      state.profileFields.find(
+        (x) => x.key === "STUDENT_NAME" && x.value.trim().length > 0
+      ) ??
+      state.profileFields.find(
+        (x) => !x.sensitive && x.label.includes("姓名") && x.value.trim().length > 0
+      );
+    return f?.value.trim();
+  }, [state]);
+
   if (isLauncher) {
     return <QuickLauncher />;
   }
@@ -227,19 +283,39 @@ export default function App() {
     handleChangeTheme(currentlyDark ? "light" : "dark");
   }
 
-  function showToast(msg: string, tone: "success" | "warn" | "error" = "success") {
-    setToast({ msg, tone });
-    setTimeout(() => {
-      setToast((cur) => (cur?.msg === msg ? null : cur));
-    }, 2800);
+  function showToast(
+    msg: string,
+    tone: "success" | "warn" | "error" = "success",
+    action?: { label: string; onClick: () => void }
+  ) {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ msg, tone, action });
+    toastTimerRef.current = setTimeout(
+      () => {
+        toastTimerRef.current = null;
+        setToast(null);
+      },
+      action ? 5200 : 2400
+    );
+  }
+
+  async function handleDeleteTaskWithUndo(task: TaskItem) {
+    await window.baydesk.deleteTask(task.id);
+    showToast(`已删除 ${task.title}`, "warn", {
+      label: "撤销",
+      onClick: async () => {
+        await window.baydesk.restoreTask(task);
+        showToast("已恢复", "success");
+      },
+    });
   }
 
   async function handleTopUndo() {
     const res = await window.baydesk.undoArchive();
     if (res.ok) {
-      showToast("已撤销最近归档", "success");
+      showToast("已撤销归档", "success");
     } else {
-      showToast(res.error ?? "暂无可撤销记录", "warn");
+      showToast(res.error ?? "无法撤销", "warn");
     }
   }
 
@@ -249,15 +325,26 @@ export default function App() {
       null,
       ...(state?.settings.courses ?? []),
     ];
-    if (categories.length <= 1) {
-      showToast("暂无课程分类，可在设置中添加", "warn");
-      return;
-    }
+    if (categories.length <= 1) return;
     const current = categories.indexOf(selectedCourse);
     const next =
       categories[(current + delta + categories.length) % categories.length];
     setSelectedCourse(next);
     if (next && nav === "profile") setNav("overview");
+  }
+
+  function handleSelectNav(nextNav: NavKey) {
+    if (nextNav === "courses" && nav === "courses" && selectedCourse) {
+      setSelectedCourse(null);
+    }
+    if (nextNav !== "schedule") {
+      setScheduleFocusDay(null);
+    }
+    if (nextNav !== "overview") {
+      setDashboardEditMode(false);
+      setWidgetDrawerOpen(false);
+    }
+    setNav(nextNav);
   }
 
   function handleToggleCourse(course: string) {
@@ -270,8 +357,8 @@ export default function App() {
 
   if (!state) {
     return (
-      <div className="flex h-full items-center justify-center bg-[var(--surface-canvas)] text-[13.5px] text-[var(--ink-muted)] select-none">
-        正在载入…
+      <div className="flex h-full items-center justify-center bg-[var(--surface-app)] text-[13px] text-[var(--ink-faint)] select-none">
+        载入中…
       </div>
     );
   }
@@ -280,13 +367,60 @@ export default function App() {
   const pendingReviewTasksCount = state.tasks.filter(
     (t) => t.status === "needs_review"
   ).length;
-  const pendingReviewFilesCount = state.archives.filter(
-    (a) => a.status === "needs_review"
-  ).length;
+  const pendingReviewFilesCount =
+    state.archives.filter((a) => a.status === "needs_review").length +
+    (state.inboxItems?.length ?? 0);
+
+  const selectedCourseTonal = selectedCourse
+    ? getTonalSurface(selectedCourse, state.settings.courses)
+    : null;
+
+  const searchBar = (
+    <div className="no-drag relative flex w-[184px] items-center transition-all focus-within:w-[240px]">
+      <Search
+        className="pointer-events-none absolute left-3 h-[14px] w-[14px] text-[var(--ink-faint)]"
+        strokeWidth={2}
+      />
+      <input
+        ref={searchInputRef}
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        onFocus={() => setSearchFocused(true)}
+        onBlur={() => setSearchFocused(false)}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          if (e.nativeEvent.isComposing) return;
+          e.preventDefault();
+          const action = resolveSearchEscapeAction(searchQuery);
+          if (action === "clear") {
+            setSearchQuery("");
+          } else {
+            e.currentTarget.blur();
+          }
+        }}
+        placeholder="搜索"
+        aria-keyshortcuts="/ Escape"
+        aria-label="搜索"
+        className={`h-[34px] w-full rounded-full bg-[var(--surface-card)] pl-8.5 text-[12.5px] text-[var(--ink-primary)] shadow-[var(--shadow-pill)] placeholder:text-[var(--ink-faint)] transition-all focus:ring-2 focus:ring-[var(--accent-soft-strong)] focus:outline-none ${
+          searchFocused || searchQuery ? "pr-8" : "pr-3.5"
+        }`}
+      />
+      {searchQuery && (
+        <button
+          type="button"
+          onClick={() => setSearchQuery("")}
+          onMouseDown={(e) => e.preventDefault()}
+          aria-label="清空"
+          className="absolute right-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)]"
+        >
+          <X className="h-3.5 w-3.5" strokeWidth={2} />
+        </button>
+      )}
+    </div>
+  );
 
   return (
-    <div className="flex h-full overflow-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
-      {/* Left Navigation Sidebar */}
+    <div className="flex h-full overflow-hidden bg-[var(--surface-app)] text-[var(--ink-primary)] transition-colors duration-250">
       <Sidebar
         nav={nav}
         isMac={isMac}
@@ -299,139 +433,153 @@ export default function App() {
         hasApiKey={state.settings.ai.hasApiKey}
         settingsOpen={settingsOpen}
         launcherShortcut={state.settings.shortcut}
-        onSelectNav={setNav}
+        userDisplayName={userDisplayName}
+        onSelectNav={handleSelectNav}
         onToggleCourse={handleToggleCourse}
         onClearCourse={() => setSelectedCourse(null)}
-        onOpenCreate={() => setCreateModalOpen(true)}
+        onOpenCreate={() => openCreateModal("notice", null)}
         onOpenSettings={() => openSettings("appearance")}
         onOpenShortcutsHelp={() => setShortcutsHelpOpen(true)}
         onToggleLauncher={() => window.baydesk.toggleLauncher()}
         onToggleMaximize={() => window.baydesk.toggleMaximizeWindow()}
       />
 
-      {/* Right Full-Bleed Workspace */}
-      <div className="flex min-w-0 flex-1 flex-col bg-[var(--surface-canvas)]">
-        {/* Slim Native Desktop Top Header */}
+      {/* Right Calm Canvas */}
+      <div className="flex min-w-0 flex-1 flex-col bg-[var(--surface-app)]">
+        {/* Minimal Frameless Header */}
         <header
           onDoubleClick={() => window.baydesk.toggleMaximizeWindow()}
-          className={`drag-region flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] pl-6 select-none ${
-            isMac ? "pr-5" : "pr-0"
+          className={`drag-region flex h-[58px] shrink-0 items-center justify-between gap-4 bg-[var(--surface-app)] pl-6 select-none ${
+            isMac ? "pr-6" : "pr-1"
           }`}
         >
-          {/* Compact Search Bar */}
-          <div className="no-drag relative flex w-full max-w-[340px] items-center">
-            <Search
-              className="pointer-events-none absolute left-3 h-[15px] w-[15px] text-[var(--ink-faint)]"
-              strokeWidth={1.9}
-            />
-            <input
-              ref={searchInputRef}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              onKeyDown={(e) => {
-                if (e.key !== "Escape") return;
-                if (e.nativeEvent.isComposing) return;
-                e.preventDefault();
-                const action = resolveSearchEscapeAction(searchQuery);
-                if (action === "clear") {
-                  setSearchQuery("");
-                } else {
-                  e.currentTarget.blur();
-                }
-              }}
-              placeholder="搜索日程、课程或文件…"
-              aria-keyshortcuts="/ Escape"
-              aria-label="搜索日程、课程或文件（按 / 聚焦）"
-              className={`h-[34px] w-full rounded-[8px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] pl-9 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none ${
-                searchFocused
-                  ? searchQuery
-                    ? "pr-8"
-                    : "pr-3"
-                  : searchQuery
-                    ? "pr-14"
-                    : "pr-9"
-              }`}
-            />
-            <div className="absolute right-1.5 flex items-center gap-1">
-              {!searchFocused && (
+          {nav === "overview" ? (
+            <div className="no-drag flex min-w-0 items-center gap-2.5">
+              <h1 className="text-[20px] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">
+                看板
+              </h1>
+              {selectedCourse && selectedCourseTonal && (
                 <button
                   type="button"
-                  tabIndex={-1}
-                  aria-label="按斜杠键聚焦搜索栏"
-                  title="按 / 聚焦搜索栏"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    searchInputRef.current?.focus();
+                  onClick={() => setSelectedCourse(null)}
+                  style={{
+                    backgroundColor: selectedCourseTonal.bg,
+                    color: selectedCourseTonal.ink,
                   }}
-                  className="flex h-5 min-w-5 cursor-pointer items-center justify-center rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-1.5 font-sans text-[10.5px] leading-none font-medium text-[var(--ink-faint)] transition-colors hover:text-[var(--ink-primary)]"
+                  className="inline-flex h-6.5 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold transition-opacity hover:opacity-85 cursor-pointer"
                 >
-                  <kbd className="font-sans">/</kbd>
-                </button>
-              )}
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  onMouseDown={(e) => e.preventDefault()}
-                  aria-label="清空搜索"
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[6px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
-                >
-                  <X className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span className="max-w-[130px] truncate">{selectedCourse}</span>
+                  <X className="h-3 w-3" strokeWidth={2.4} />
                 </button>
               )}
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center">{searchBar}</div>
+          )}
 
-          {/* Right Utilities + Native Caption Controls */}
+          {/* Right Minimal Utilities */}
           <div className="no-drag flex h-full shrink-0 items-center">
             <div className="flex items-center gap-1.5 pr-2">
+              {nav === "overview" && (
+                <div className="hidden md:block">{searchBar}</div>
+              )}
+
               {state.canUndoArchive && (
                 <button
                   type="button"
                   onClick={handleTopUndo}
                   className="btn-secondary btn-sm"
                 >
-                  <RotateCcw
-                    className="h-3.5 w-3.5 text-[var(--accent)]"
-                    strokeWidth={2}
-                  />
-                  <span>撤销归档</span>
+                  <RotateCcw className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
+                  <span>撤销</span>
                 </button>
+              )}
+
+              {nav === "overview" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setWidgetDrawerOpen((v) => !v)}
+                    title="添加小组件"
+                    aria-label="添加小组件"
+                    className={`apple-press flex h-8.5 w-8.5 items-center justify-center rounded-full shadow-[var(--shadow-pill)] cursor-pointer ${
+                      widgetDrawerOpen
+                        ? "bg-[var(--accent)] text-white"
+                        : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    <Plus
+                      className={`h-4 w-4 transition-transform duration-250 ${
+                        widgetDrawerOpen ? "rotate-45" : "rotate-0"
+                      }`}
+                      strokeWidth={2.2}
+                    />
+                  </button>
+
+                  {dashboardEditMode ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDashboardEditMode(false);
+                        setWidgetDrawerOpen(false);
+                      }}
+                      className="btn-primary apple-press !h-8.5 !px-3.5 !text-[12.5px]"
+                    >
+                      <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+                      <span>完成</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setDashboardEditMode(true)}
+                      title="编辑布局"
+                      aria-label="编辑布局"
+                      className="apple-press flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
+                    </button>
+                  )}
+                </>
               )}
 
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label={isDark ? "切换浅色模式" : "切换深色模式"}
-                title={isDark ? "浅色模式" : "深色模式"}
-                className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                aria-label={isDark ? "浅色" : "深色"}
+                className="apple-press flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
               >
                 {isDark ? (
-                  <Sun className="h-[16px] w-[16px]" strokeWidth={1.85} />
+                  <Sun className="h-[15px] w-[15px]" strokeWidth={1.9} />
                 ) : (
-                  <Moon className="h-[16px] w-[16px]" strokeWidth={1.85} />
+                  <Moon className="h-[15px] w-[15px]" strokeWidth={1.9} />
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openSettings("appearance")}
+                aria-label="设置"
+                className="apple-press flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
+              >
+                <Settings className="h-[15px] w-[15px]" strokeWidth={1.9} />
               </button>
             </div>
 
             {!isMac && (
-              <div className="flex h-full items-stretch">
+              <div className="flex h-full items-start pt-1.5 pr-1">
                 <button
                   type="button"
                   onClick={() => window.baydesk.minimizeWindow()}
                   aria-label="最小化"
-                  className="flex w-[44px] items-center justify-center text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  className="flex h-8 w-9 items-center justify-center rounded-[8px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
                   <Minus className="h-4 w-4" strokeWidth={1.7} />
                 </button>
                 <button
                   type="button"
                   onClick={() => window.baydesk.toggleMaximizeWindow()}
-                  aria-label={isMaximized ? "还原窗口" : "最大化"}
-                  title={isMaximized ? "还原" : "最大化"}
-                  className="flex w-[44px] items-center justify-center text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  aria-label={isMaximized ? "还原" : "最大化"}
+                  className="flex h-8 w-9 items-center justify-center rounded-[8px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
                   {isMaximized ? (
                     <RestoreWindowIcon />
@@ -443,7 +591,7 @@ export default function App() {
                   type="button"
                   onClick={() => window.baydesk.closeWindow()}
                   aria-label="关闭"
-                  className="flex w-[44px] items-center justify-center text-[var(--ink-muted)] transition-colors hover:bg-[#e81123] hover:text-white cursor-pointer"
+                  className="flex h-8 w-9 items-center justify-center rounded-[8px] text-[var(--ink-muted)] transition-colors hover:bg-[#e81123] hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -452,79 +600,130 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Workspace Canvas */}
-        <main className="min-h-0 flex-1 overflow-y-auto bg-[var(--surface-canvas)]">
-          {nav === "overview" && (
-            <OverviewView
-              tasks={state.tasks}
-              archives={state.archives}
-              courses={state.settings.courses}
-              eventTags={state.settings.eventTags}
-              selectedCourse={selectedCourse}
-              searchQuery={searchQuery}
-              selectedTaskId={selectedTaskId}
-              onSelectTask={(id) => setSelectedTaskId(id)}
-              onClearCourseFilter={() => setSelectedCourse(null)}
-              onNavigateFiles={() => setNav("files")}
-              onToast={showToast}
-            />
-          )}
+        {/* Workspace with Smooth Apple View Cross-Fade */}
+        <main className="min-h-0 flex-1 overflow-y-auto bg-[var(--surface-app)]">
+          <div key={nav} className="ui-view-enter min-h-full">
+            {nav === "overview" && (
+              <OverviewView
+                tasks={state.tasks}
+                archives={state.archives}
+                inboxItems={state.inboxItems ?? []}
+                timetable={state.timetable ?? []}
+                notes={state.notes ?? []}
+                profileFields={state.profileFields}
+                templates={state.templates}
+                courses={state.settings.courses}
+                eventTags={state.settings.eventTags}
+                gridLayout={uiPrefs.gridLayout}
+                hasApiKey={state.settings.ai.hasApiKey}
+                selectedCourse={selectedCourse}
+                searchQuery={searchQuery}
+                selectedTaskId={selectedTaskId}
+                editMode={dashboardEditMode}
+                drawerOpen={widgetDrawerOpen}
+                onSetEditMode={setDashboardEditMode}
+                onSetDrawerOpen={setWidgetDrawerOpen}
+                onChangeGridLayout={(gridLayout) => handleChangePrefs({ gridLayout })}
+                onSelectCourse={handleToggleCourse}
+                onSelectTask={(id) => setSelectedTaskId(id)}
+                onDeleteTask={handleDeleteTaskWithUndo}
+                onOpenApiSettings={() => openSettings("api")}
+                onQuickCreateManual={(dateKey) => openCreateModal("manual", dateKey)}
+                onNavigateToCourses={() => setNav("courses")}
+                onNavigateToFiles={() => setNav("files")}
+                onNavigateToProfile={() => setNav("profile")}
+                onNavigateToSchedule={() => setNav("schedule")}
+                onNavigateToScheduleDay={(dateKey) => {
+                  setScheduleFocusDay(dateKey);
+                  setNav("schedule");
+                }}
+                onToast={showToast}
+              />
+            )}
 
-          {nav === "calendar" && (
-            <CalendarView
-              tasks={state.tasks}
-              courses={state.settings.courses}
-              eventTags={state.settings.eventTags}
-              selectedCourse={selectedCourse}
-              searchQuery={searchQuery}
-              selectedTaskId={selectedTaskId}
-              onSelectTask={(id) => setSelectedTaskId(id)}
-              onClearCourseFilter={() => setSelectedCourse(null)}
-              onToast={showToast}
-            />
-          )}
+            {nav === "courses" && (
+              <CourseHubView
+                courses={state.settings.courses}
+                tasks={state.tasks}
+                archives={state.archives}
+                timetable={state.timetable ?? []}
+                notes={state.notes ?? []}
+                eventTags={state.settings.eventTags}
+                selectedCourse={selectedCourse}
+                searchQuery={searchQuery}
+                selectedTaskId={selectedTaskId}
+                onSelectCourse={setSelectedCourse}
+                onSelectTask={(id) => setSelectedTaskId(id)}
+                onQuickCreateManual={() => openCreateModal("manual", null)}
+                onOpenSettingsCourses={() => openSettings("tags")}
+                onToast={showToast}
+              />
+            )}
 
-          {nav === "files" && (
-            <FilesView
-              archives={state.archives}
-              courses={state.settings.courses}
-              selectedCourse={selectedCourse}
-              searchQuery={searchQuery}
-              onSelectCourse={setSelectedCourse}
-              onToast={showToast}
-            />
-          )}
+            {nav === "schedule" && (
+              <ScheduleView
+                tasks={state.tasks}
+                timetable={state.timetable ?? []}
+                courses={state.settings.courses}
+                eventTags={state.settings.eventTags}
+                selectedCourse={selectedCourse}
+                searchQuery={searchQuery}
+                selectedTaskId={selectedTaskId}
+                initialDayKey={scheduleFocusDay}
+                onSelectTask={(id) => setSelectedTaskId(id)}
+                onQuickCreateForDate={(dateKey) => openCreateModal("manual", dateKey)}
+                onClearCourseFilter={() => setSelectedCourse(null)}
+                onToast={showToast}
+              />
+            )}
 
-          {nav === "profile" && (
-            <ProfileView
-              fields={state.profileFields}
-              templates={state.templates}
-              searchQuery={searchQuery}
-              onToast={showToast}
-            />
-          )}
+            {nav === "files" && (
+              <FilesView
+                archives={state.archives}
+                inboxItems={state.inboxItems ?? []}
+                courses={state.settings.courses}
+                selectedCourse={selectedCourse}
+                searchQuery={searchQuery}
+                onSelectCourse={setSelectedCourse}
+                onToast={showToast}
+              />
+            )}
+
+            {nav === "profile" && (
+              <ProfileView
+                fields={state.profileFields}
+                templates={state.templates}
+                searchQuery={searchQuery}
+                onToast={showToast}
+              />
+            )}
+          </div>
         </main>
       </div>
 
-      {/* Right Slide-Over Task Inspector */}
       <TaskInspector
         task={inspectedTask}
         courses={state.settings.courses}
         eventTags={state.settings.eventTags}
+        defaultRemindMinutes={state.settings.defaultRemindMinutes}
         onClose={() => setSelectedTaskId(null)}
+        onDeleteTask={handleDeleteTaskWithUndo}
         onToast={showToast}
       />
 
-      {/* Create Modal: Notice Analysis & File Archiving */}
       <CreateModal
         open={createModalOpen}
+        initialTab={createModalTab}
+        initialDate={createModalDate}
         hasApiKey={state.settings.ai.hasApiKey}
+        courses={state.settings.courses}
+        eventTags={state.settings.eventTags}
+        defaultRemindMinutes={state.settings.defaultRemindMinutes}
         onClose={() => setCreateModalOpen(false)}
         onOpenSettings={() => openSettings("api")}
         onToast={showToast}
       />
 
-      {/* Settings Dialog Modal */}
       <SettingsModal
         open={settingsOpen}
         initialTab={settingsInitialTab}
@@ -539,7 +738,6 @@ export default function App() {
         onToast={showToast}
       />
 
-      {/* Keyboard Shortcut Reference (?) */}
       <ShortcutHelpDialog
         open={shortcutsHelpOpen}
         shortcuts={APP_SHORTCUT_DEFS}
@@ -547,26 +745,41 @@ export default function App() {
         onClose={() => setShortcutsHelpOpen(false)}
       />
 
-      {/* Desktop Floating Toast */}
-      {toast && (
-        <div className="ui-dialog fixed bottom-5 left-1/2 z-50 flex max-w-md -translate-x-1/2 items-center gap-2 rounded-[10px] px-4 py-2.5 text-[13px] font-[500] text-[var(--ink-primary)] select-none">
-          {toast.tone === "success" ? (
+      {toastPresence.mounted && renderedToast && (
+        <div
+          data-visible={toastPresence.visible ? "true" : "false"}
+          className="ui-toast-pill fixed bottom-5 left-1/2 z-50 flex max-w-md items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] select-none"
+        >
+          {renderedToast.tone === "success" ? (
             <CheckCircle2
-              className="h-4 w-4 shrink-0 text-[var(--tone-success-ink)]"
+              className="h-3.5 w-3.5 shrink-0 text-[var(--tone-success-ink)]"
               strokeWidth={2}
             />
-          ) : toast.tone === "warn" ? (
+          ) : renderedToast.tone === "warn" ? (
             <AlertCircle
-              className="h-4 w-4 shrink-0 text-[var(--tone-amber-ink)]"
+              className="h-3.5 w-3.5 shrink-0 text-[var(--tone-amber-ink)]"
               strokeWidth={2}
             />
           ) : (
             <AlertCircle
-              className="h-4 w-4 shrink-0 text-[var(--tone-danger-ink)]"
+              className="h-3.5 w-3.5 shrink-0 text-[var(--tone-danger-ink)]"
               strokeWidth={2}
             />
           )}
-          <span className="truncate">{toast.msg}</span>
+          <span className="truncate">{renderedToast.msg}</span>
+          {renderedToast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                const fn = renderedToast.action?.onClick;
+                setToast(null);
+                fn?.();
+              }}
+              className="apple-press shrink-0 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--accent-ink)] cursor-pointer"
+            >
+              {renderedToast.action.label}
+            </button>
+          )}
         </div>
       )}
     </div>

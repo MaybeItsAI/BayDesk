@@ -46,12 +46,17 @@ function formatAllDayRange(year: number, month: number, day: number): {
   };
 }
 
-function formatIcsDateTime(dueDatetime: string): {
+function formatIcsDateTime(
+  dueDatetime: string,
+  startDatetime?: string | null,
+  endDatetime?: string | null
+): {
   dtStart: string;
   dtEnd: string;
   allDay: boolean;
 } {
-  const m = dueDatetime.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?$/);
+  const startSource = startDatetime?.trim() || dueDatetime;
+  const m = startSource.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?$/);
   if (!m) {
     const today = new Date();
     return formatAllDayRange(
@@ -68,7 +73,24 @@ function formatIcsDateTime(dueDatetime: string): {
   const startDt = new Date(
     Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(hh), Number(mm))
   );
-  const endDt = new Date(startDt.getTime() + 30 * 60 * 1000);
+
+  let endDt = new Date(startDt.getTime() + 30 * 60 * 1000);
+  const endSource = endDatetime?.trim() || (startDatetime ? dueDatetime : "");
+  const em = endSource.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})$/);
+  if (em) {
+    const candidateEnd = new Date(
+      Date.UTC(
+        Number(em[1]),
+        Number(em[2]) - 1,
+        Number(em[3]),
+        Number(em[4]),
+        Number(em[5])
+      )
+    );
+    if (candidateEnd.getTime() > startDt.getTime()) {
+      endDt = candidateEnd;
+    }
+  }
 
   return {
     dtStart: formatUtcDateTime(startDt),
@@ -97,7 +119,11 @@ export function generateIcsContent(tasks: TaskItem[]): string {
   ];
 
   for (const task of exportable) {
-    const { dtStart, dtEnd, allDay } = formatIcsDateTime(task.dueDatetime!);
+    const { dtStart, dtEnd, allDay } = formatIcsDateTime(
+      task.dueDatetime!,
+      task.startDatetime,
+      task.endDatetime
+    );
     const summary = task.courseOrOrg
       ? `[${task.courseOrOrg}] ${task.title}`
       : task.title;

@@ -1,8 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import { app, dialog, ipcMain, type OpenDialogOptions, type SaveDialogOptions } from "electron";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, extname, join } from "node:path";
+import {
+  app,
+  dialog,
+  ipcMain,
+  type OpenDialogOptions,
+  type SaveDialogOptions,
+} from "electron";
 import type {
+  CommitBatchResult,
+  CommitNoticeDecision,
+  CreateTaskPayload,
+  NoticeAttachmentPickResult,
+  NoticeCandidate,
   NoticeImageInput,
   NoticeIngestResult,
   OcrResult,
@@ -12,10 +23,16 @@ import {
   analyzeNoticeText,
   analyzeNoticeWithVision,
   isLikelyVisionModel,
+  type ValidatedNoticeItem,
 } from "../aiEngine";
+import { extractLocalFileContext } from "../fileParser";
 import { generateIcsContent } from "../icsExporter";
 import { extractTextFromImageDataUrl } from "../ocrEngine";
+import { matchExistingTask } from "../taskMatcher";
 import type { IpcContext } from "./context";
+
+const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".bmp"]);
+const NOTICE_DOC_MAX_CHARS = 6000;
 
 function detectImageMime(filePath: string): string {
   const lower = filePath.toLowerCase();
@@ -25,10 +42,38 @@ function detectImageMime(filePath: string): string {
   return "image/png";
 }
 
+function buildCandidateDraft(
+  item: ValidatedNoticeItem,
+  rawSourceText: string,
+  fallbackName?: string,
+  sourceLabel?: string
+): Omit<TaskItem, "id" | "createdAt" | "updatedAt"> {
+  const p = item.parsed;
+  const cleanSource = sourceLabel?.trim() || fallbackName?.trim() || undefined;
+  return {
+    intent: p.intent,
+    tags: Array.isArray(p.tags) ? p.tags : [],
+    title: p.title || "未命名校园事项",
+    courseOrOrg: p.course_or_org,
+    dueDatetime: p.due_datetime,
+    startDatetime: p.start_datetime ?? null,
+    endDatetime: p.end_datetime ?? null,
+    locationOrLink: p.location_or_link,
+    confidence: p.confidence,
+    status: p.needs_review ? "needs_review" : "active",
+    missingFields: p.missing_fields,
+    validationWarnings: item.validationWarnings,
+    reason: p.reason,
+    rawSourceText: rawSourceText || fallbackName || "图片通知",
+    ...(cleanSource ? { sourceLabel: cleanSource } : {}),
+  };
+}
+
 async function handleNoticeIngest(
   ctx: IpcContext,
   text: string,
-  image?: NoticeImageInput
+  image?: NoticeImageInput,
+  sourceLabel?: string
 ): Promise<NoticeIngestResult> {
   const trimmed = (text ?? "").trim();
   const hasImage = Boolean(image?.dataUrl);
@@ -53,11 +98,11 @@ async function handleNoticeIngest(
         courses,
         eventTags
       );
-      if (result.parsed?.ocr_text) {
-        ocrText = result.parsed.ocr_text.trim();
+      const visionOcr = result.ocrText ?? result.parsed?.ocr_text ?? undefined;
+      if (visionOcr) {
+        ocrText = visionOcr.trim();
         rawSourceText = [ocrText, trimmed].filter(Boolean).join("\n\n");
       }
-      // Graceful fallback to local OS OCR if provider/relay rejects multimodal payload
       if (!result.blockedByPrivacy && (!result.parsed || result.error)) {
         const ocr = await extractTextFromImageDataUrl(image.dataUrl);
         if (ocr.ok && ocr.text) {
@@ -93,7 +138,14 @@ async function handleNoticeIngest(
     };
   }
 
-  if (result.error || !result.parsed) {
+  const validatedItems =
+    result.parsedItems && result.parsedItems.length > 0
+      ? result.parsedItems
+      : result.parsed
+        ? [{ parsed: result.parsed, validationWarnings: result.validationWarnings }]
+        : [];
+
+  if (result.error || validatedItems.length === 0) {
     return {
       ok: false,
       error: result.error ?? "解析失败，请稍后重试。",
@@ -102,37 +154,51 @@ async function handleNoticeIngest(
     };
   }
 
-  const p = result.parsed;
-  if (p.intent === "ignore") {
+  const actionable = validatedItems.filter((it) => it.parsed.intent !== "ignore");
+  if (actionable.length === 0) {
     return {
       ok: true,
       ignored: true,
-      ignoreReason: p.reason || "识别为日常闲聊或非校园事务消息，已自动忽略。",
+      ignoreReason:
+        validatedItems[0].parsed.reason ||
+        "识别为日常闲聊或非校园事务消息，已自动忽略。",
       ocrText,
       latencyMs: result.latencyMs,
     };
   }
 
+  const existingTasks = ctx.store.getTasks();
+  const candidates: NoticeCandidate[] = actionable.map((item) => {
+    const draft = buildCandidateDraft(item, rawSourceText, image?.name, sourceLabel);
+    const matchedExisting = matchExistingTask(draft, existingTasks);
+    return {
+      tempId: randomUUID(),
+      draft,
+      matchedExisting,
+    };
+  });
+
+  // Multi-item OR duplicate/rescheduled match -> let user confirm batch or merge
+  if (candidates.length > 1 || candidates.some((c) => Boolean(c.matchedExisting))) {
+    return {
+      ok: true,
+      pendingConfirmation: true,
+      candidates,
+      ocrText,
+      latencyMs: result.latencyMs,
+    };
+  }
+
+  // Fast path: single fresh task -> persist directly
   const nowIso = new Date().toISOString();
   const task: TaskItem = {
     id: randomUUID(),
-    intent: p.intent,
-    tags: Array.isArray(p.tags) ? p.tags : [],
-    title: p.title || "未命名校园事项",
-    courseOrOrg: p.course_or_org,
-    dueDatetime: p.due_datetime,
-    locationOrLink: p.location_or_link,
-    confidence: p.confidence,
-    status: p.needs_review ? "needs_review" : "active",
-    missingFields: p.missing_fields,
-    validationWarnings: result.validationWarnings,
-    reason: p.reason,
-    rawSourceText: rawSourceText || image?.name || "图片通知",
+    ...candidates[0].draft,
     createdAt: nowIso,
     updatedAt: nowIso,
   };
-
   ctx.store.addTask(task);
+  ctx.reminders.refresh();
   ctx.windows.broadcastState();
   return {
     ok: true,
@@ -145,9 +211,172 @@ async function handleNoticeIngest(
 export function registerTaskIpcHandlers(ctx: IpcContext): void {
   ipcMain.handle(
     "notice:analyze",
-    (_e, text: string, image?: NoticeImageInput) =>
-      handleNoticeIngest(ctx, text, image)
+    (_e, text: string, image?: NoticeImageInput, sourceLabel?: string) =>
+      handleNoticeIngest(ctx, text, image, sourceLabel)
   );
+
+  ipcMain.handle(
+    "notice:analyzeFile",
+    async (_e, filePath: string, extraNote?: string): Promise<NoticeIngestResult> => {
+      if (!filePath || !existsSync(filePath)) {
+        return { ok: false, error: `找不到本地文件：${filePath}` };
+      }
+      const name = basename(filePath);
+      const ext = extname(filePath).toLowerCase();
+      if (IMAGE_EXTENSIONS.has(ext)) {
+        const mime = detectImageMime(filePath);
+        const b64 = readFileSync(filePath).toString("base64");
+        return handleNoticeIngest(
+          ctx,
+          extraNote ?? "",
+          { dataUrl: `data:${mime};base64,${b64}`, name },
+          name
+        );
+      }
+
+      const extracted = await extractLocalFileContext(
+        filePath,
+        undefined,
+        NOTICE_DOC_MAX_CHARS
+      );
+      const combined = [extraNote?.trim(), extracted.snippet.trim()]
+        .filter(Boolean)
+        .join("\n\n");
+      if (!combined) {
+        return {
+          ok: false,
+          error: `无法从 ${name} 提取可用文字，若是扫描版 PDF 请截图后粘贴识别。`,
+        };
+      }
+      return handleNoticeIngest(ctx, combined, undefined, name);
+    }
+  );
+
+  ipcMain.handle(
+    "notice:pickAttachment",
+    (e): Promise<NoticeAttachmentPickResult | null> =>
+      ctx.windows.withLauncherPickerGuard(e.sender, async () => {
+        const parent = ctx.windows.getDialogParent(e.sender);
+        const options: OpenDialogOptions = {
+          title: "选择 PDF、文档或通知图片提取日程",
+          properties: ["openFile"],
+          filters: [
+            {
+              name: "PDF / 图片 / 文档",
+              extensions: [
+                "pdf",
+                "png",
+                "jpg",
+                "jpeg",
+                "webp",
+                "bmp",
+                "docx",
+                "pptx",
+                "txt",
+                "md",
+              ],
+            },
+          ],
+        };
+        const { canceled, filePaths } = parent
+          ? await dialog.showOpenDialog(parent, options)
+          : await dialog.showOpenDialog(options);
+        if (canceled || filePaths.length === 0) return null;
+        const fp = filePaths[0];
+        const name = basename(fp);
+        const ext = extname(fp).toLowerCase();
+        if (IMAGE_EXTENSIONS.has(ext)) {
+          const mime = detectImageMime(fp);
+          const b64 = readFileSync(fp).toString("base64");
+          return {
+            kind: "image",
+            image: { dataUrl: `data:${mime};base64,${b64}`, name },
+          };
+        }
+        return { kind: "document", filePath: fp, name };
+      })
+  );
+
+  ipcMain.handle(
+    "task:commitBatch",
+    (_e, decisions: CommitNoticeDecision[]): CommitBatchResult => {
+      const nowIso = new Date().toISOString();
+      const affected: TaskItem[] = [];
+      let createdCount = 0;
+      let updatedCount = 0;
+
+      for (const decision of decisions) {
+        if (decision.action === "skip") continue;
+        if (decision.action === "update" && decision.targetTaskId) {
+          const updated = ctx.store.updateTask(decision.targetTaskId, {
+            title: decision.draft.title,
+            tags: decision.draft.tags,
+            courseOrOrg: decision.draft.courseOrOrg,
+            dueDatetime: decision.draft.dueDatetime,
+            startDatetime: decision.draft.startDatetime ?? null,
+            endDatetime: decision.draft.endDatetime ?? null,
+            locationOrLink: decision.draft.locationOrLink,
+            status: decision.draft.status,
+            missingFields: decision.draft.missingFields,
+            validationWarnings: decision.draft.validationWarnings,
+            reason: decision.draft.reason,
+            rawSourceText: decision.draft.rawSourceText,
+            ...(decision.draft.sourceLabel
+              ? { sourceLabel: decision.draft.sourceLabel }
+              : {}),
+          });
+          if (updated) {
+            updatedCount += 1;
+            affected.push(updated);
+          }
+          continue;
+        }
+        const task: TaskItem = {
+          id: randomUUID(),
+          ...decision.draft,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        ctx.store.addTask(task);
+        createdCount += 1;
+        affected.push(task);
+      }
+
+      if (createdCount > 0 || updatedCount > 0) {
+        ctx.reminders.refresh();
+        ctx.windows.broadcastState();
+      }
+      return { ok: true, createdCount, updatedCount, tasks: affected };
+    }
+  );
+
+  ipcMain.handle("task:create", (_e, payload: CreateTaskPayload): TaskItem => {
+    const nowIso = new Date().toISOString();
+    const task: TaskItem = {
+      id: randomUUID(),
+      intent: payload.intent ?? "ddl",
+      tags: Array.isArray(payload.tags) ? payload.tags : [],
+      title: payload.title.trim() || "未命名校园事项",
+      courseOrOrg: payload.courseOrOrg?.trim() || null,
+      dueDatetime: payload.dueDatetime ?? null,
+      startDatetime: payload.startDatetime ?? null,
+      endDatetime: payload.endDatetime ?? null,
+      locationOrLink: payload.locationOrLink?.trim() || null,
+      confidence: 1,
+      status: "active",
+      missingFields: [],
+      validationWarnings: [],
+      reason: payload.reason?.trim() || "手动新建",
+      rawSourceText: payload.rawSourceText ?? "",
+      remindBeforeMinutes: payload.remindBeforeMinutes,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    ctx.store.addTask(task);
+    ctx.reminders.refresh();
+    ctx.windows.broadcastState();
+    return task;
+  });
 
   ipcMain.handle(
     "notice:ocrImage",
@@ -183,19 +412,29 @@ export function registerTaskIpcHandlers(ctx: IpcContext): void {
 
   ipcMain.handle("task:update", (_e, id: string, patch: Partial<TaskItem>) => {
     const updated = ctx.store.updateTask(id, patch);
+    ctx.reminders.refresh();
     ctx.windows.broadcastState();
     return updated;
   });
 
   ipcMain.handle("task:delete", (_e, id: string) => {
     const ok = ctx.store.deleteTask(id);
+    ctx.reminders.refresh();
     ctx.windows.broadcastState();
     return { ok };
+  });
+
+  ipcMain.handle("task:restore", (_e, task: TaskItem) => {
+    const restored = ctx.store.restoreTask(task);
+    ctx.reminders.refresh();
+    ctx.windows.broadcastState();
+    return restored;
   });
 
   ipcMain.handle("task:clearCompleted", () => {
     const removed = ctx.store.clearCompletedTasks();
     if (removed > 0) {
+      ctx.reminders.refresh();
       ctx.windows.broadcastState();
     }
     return { ok: true, removed };

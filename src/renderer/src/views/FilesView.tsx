@@ -1,20 +1,31 @@
 import React, { useMemo, useState } from "react";
 import {
+  AlertTriangle,
+  Check,
+  ExternalLink,
   FileArchive,
   FileText,
   FileUp,
   FolderOpen,
+  Inbox,
+  Pencil,
   Presentation,
   RotateCcw,
   Trash2,
+  X,
 } from "lucide-react";
-import type { ArchiveRecord, FileCategory } from "../../../shared/types";
+import type {
+  ArchiveRecord,
+  FileCategory,
+  InboxCandidate,
+} from "../../../shared/types";
 import { SelectPopover, type SelectOption } from "../components/SelectPopover";
 import { summarizeFileIngestResults } from "../lib/noticeComposer";
 import { getCourseTone } from "../lib/palette";
 
 interface FilesViewProps {
   archives: ArchiveRecord[];
+  inboxItems: InboxCandidate[];
   courses: string[];
   selectedCourse: string | null;
   searchQuery: string;
@@ -48,6 +59,7 @@ function renderFileGlyph(fileType: FileCategory, filename: string) {
 
 export const FilesView: React.FC<FilesViewProps> = ({
   archives,
+  inboxItems,
   courses,
   selectedCourse,
   searchQuery,
@@ -56,6 +68,8 @@ export const FilesView: React.FC<FilesViewProps> = ({
 }) => {
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [expandedSnippets, setExpandedSnippets] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<
     Record<string, { course: string; fileType: FileCategory; suggestedName: string }>
   >({});
@@ -124,7 +138,9 @@ export const FilesView: React.FC<FilesViewProps> = ({
     }));
   }
 
-  function notifyIngestResults(results: Awaited<ReturnType<typeof window.baydesk.ingestFiles>>) {
+  function notifyIngestResults(
+    results: Awaited<ReturnType<typeof window.baydesk.ingestFiles>>
+  ) {
     const { archivedCount, reviewCount, firstError } =
       summarizeFileIngestResults(results);
     if (archivedCount > 0) onToast(`已归档 ${archivedCount} 个文件`, "success");
@@ -172,8 +188,30 @@ export const FilesView: React.FC<FilesViewProps> = ({
       fileType: draft.fileType,
       suggestedName: draft.suggestedName,
     });
-    if (res.ok) onToast(`已归档：${res.record?.suggestedName ?? draft.suggestedName}`, "success");
+    if (res.ok)
+      onToast(`已归档：${res.record?.suggestedName ?? draft.suggestedName}`, "success");
     else onToast(res.error ?? "归档失败", "warn");
+  }
+
+  async function handleRearchive(rec: ArchiveRecord) {
+    const draft = getDraft(rec);
+    const res = await window.baydesk.rearchiveFile({
+      id: rec.id,
+      course: draft.course,
+      fileType: draft.fileType,
+      suggestedName: draft.suggestedName,
+    });
+    if (res.ok) {
+      setEditingId(null);
+      onToast(`已重新归档：${res.record?.suggestedName ?? draft.suggestedName}`, "success");
+    } else {
+      onToast(res.error ?? "重新归档失败", "warn");
+    }
+  }
+
+  async function handleOpenFile(targetPath: string) {
+    const res = await window.baydesk.openFile(targetPath);
+    if (!res.ok) onToast(res.error ?? "打开文件失败", "warn");
   }
 
   async function handleUndo(id: string) {
@@ -199,7 +237,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
       {/* Header */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-          文件
+          文件中心
         </h1>
 
         <button
@@ -212,6 +250,73 @@ export const FilesView: React.FC<FilesViewProps> = ({
           <span>{busy ? "归档中…" : "导入文件"}</span>
         </button>
       </div>
+
+      {/* Watched Inbox Queue */}
+      {inboxItems.length > 0 && (
+        <section className="mb-5 rounded-[12px] border border-[var(--accent)]/30 bg-[var(--accent-soft)]/45 p-4">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Inbox className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.9} />
+              <h2 className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
+                监听收件箱发现 {inboxItems.length} 个新学习文件
+              </h2>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => ingestPaths(inboxItems.map((i) => i.filePath))}
+                className="btn-primary !h-7 !px-2.5 !text-[12px]"
+              >
+                全部归档
+              </button>
+              <button
+                type="button"
+                onClick={() => window.baydesk.clearInboxItems()}
+                className="btn-secondary !h-7 !px-2.5 !text-[12px]"
+              >
+                全部忽略
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            {inboxItems.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-3 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-[13px] font-[520] text-[var(--ink-primary)]">
+                    {item.fileName}
+                  </div>
+                  <div className="truncate text-[11px] text-[var(--ink-muted)]">
+                    {item.filePath}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => ingestPaths([item.filePath])}
+                    className="btn-secondary !h-7 !px-2.5 !text-[11.5px]"
+                  >
+                    智能归档
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.baydesk.dismissInboxItem(item.id)}
+                    aria-label="忽略"
+                    className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={2} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Course Filter Tabs */}
       <div className="mb-5 flex flex-wrap items-center gap-1.5">
@@ -271,54 +376,92 @@ export const FilesView: React.FC<FilesViewProps> = ({
           <div className="space-y-2.5">
             {pendingReviews.map((rec) => {
               const draft = getDraft(rec);
+              const snippetOpen = Boolean(expandedSnippets[rec.id]);
               return (
                 <div
                   key={rec.id}
-                  className="grid grid-cols-1 items-center gap-2.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3 shadow-[var(--shadow-xs)] lg:grid-cols-12"
+                  className="space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3 shadow-[var(--shadow-xs)]"
                 >
-                  <input
-                    value={draft.suggestedName}
-                    onChange={(e) =>
-                      updateDraft(rec, { suggestedName: e.target.value })
-                    }
-                    className="ui-input !h-8.5 !text-[13px] lg:col-span-5"
-                  />
+                  <div className="grid grid-cols-1 items-center gap-2.5 lg:grid-cols-12">
+                    <input
+                      value={draft.suggestedName}
+                      onChange={(e) =>
+                        updateDraft(rec, { suggestedName: e.target.value })
+                      }
+                      className="ui-input !h-8.5 !text-[13px] lg:col-span-5"
+                    />
 
-                  <SelectPopover
-                    ariaLabel="选择归档课程"
-                    value={draft.course}
-                    options={courseSelectOptions}
-                    onChange={(next) => updateDraft(rec, { course: next })}
-                    className="lg:col-span-3"
-                  />
+                    <SelectPopover
+                      ariaLabel="选择归档课程"
+                      value={draft.course}
+                      options={courseSelectOptions}
+                      onChange={(next) => updateDraft(rec, { course: next })}
+                      className="lg:col-span-3"
+                    />
 
-                  <SelectPopover
-                    ariaLabel="选择文件分类"
-                    value={draft.fileType}
-                    options={FILE_TYPE_OPTIONS}
-                    onChange={(next) =>
-                      updateDraft(rec, { fileType: next as FileCategory })
-                    }
-                    className="lg:col-span-2"
-                  />
+                    <SelectPopover
+                      ariaLabel="选择文件分类"
+                      value={draft.fileType}
+                      options={FILE_TYPE_OPTIONS}
+                      onChange={(next) =>
+                        updateDraft(rec, { fileType: next as FileCategory })
+                      }
+                      className="lg:col-span-2"
+                    />
 
-                  <div className="flex items-center justify-end gap-1.5 lg:col-span-2">
-                    <button
-                      type="button"
-                      onClick={() => handleConfirm(rec)}
-                      className="btn-primary btn-sm"
-                    >
-                      归档
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => window.baydesk.deleteArchiveRecord(rec.id)}
-                      aria-label="删除"
-                      className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
-                    </button>
+                    <div className="flex items-center justify-end gap-1.5 lg:col-span-2">
+                      <button
+                        type="button"
+                        onClick={() => handleConfirm(rec)}
+                        className="btn-primary btn-sm"
+                      >
+                        归档
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => window.baydesk.deleteArchiveRecord(rec.id)}
+                        aria-label="删除"
+                        className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
+                      </button>
+                    </div>
                   </div>
+
+                  {(rec.validationWarnings.length > 0 || rec.snippetPreview) && (
+                    <div className="space-y-1 pt-0.5 text-[11.5px]">
+                      {rec.validationWarnings.map((w, i) => (
+                        <div
+                          key={i}
+                          className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--tone-amber-bg)] px-2 py-0.5 text-[var(--tone-amber-ink)] mr-1.5"
+                        >
+                          <AlertTriangle className="h-3 w-3 shrink-0" strokeWidth={2} />
+                          <span>{w}</span>
+                        </div>
+                      ))}
+                      {rec.snippetPreview && (
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedSnippets((p) => ({
+                                ...p,
+                                [rec.id]: !p[rec.id],
+                              }))
+                            }
+                            className="font-[500] text-[var(--accent-ink)] hover:underline cursor-pointer"
+                          >
+                            {snippetOpen ? "收起摘要" : "查看摘要"}
+                          </button>
+                          {snippetOpen && (
+                            <div className="mt-1 max-h-24 overflow-y-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2 text-[11px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap">
+                              {rec.snippetPreview}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -336,9 +479,6 @@ export const FilesView: React.FC<FilesViewProps> = ({
             <div className="mt-3 text-[14px] font-[520] text-[var(--ink-primary)]">
               暂无文件
             </div>
-            <div className="mt-1 text-[12.5px] text-[var(--ink-muted)]">
-              拖入任意课件或作业文件即可自动归档
-            </div>
           </div>
         ) : (
           <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] shadow-[var(--shadow-xs)]">
@@ -352,10 +492,69 @@ export const FilesView: React.FC<FilesViewProps> = ({
               {historyList.map((rec) => {
                 const archived = rec.status === "archived";
                 const tone = getCourseTone(rec.course, courses);
+                const isEditing = editingId === rec.id;
+
+                if (isEditing) {
+                  const draft = getDraft(rec);
+                  return (
+                    <div
+                      key={rec.id}
+                      className="grid grid-cols-1 items-center gap-2 bg-[var(--surface-subtle)]/60 px-4 py-2.5 lg:grid-cols-12"
+                    >
+                      <input
+                        value={draft.suggestedName}
+                        onChange={(e) =>
+                          updateDraft(rec, { suggestedName: e.target.value })
+                        }
+                        className="ui-input !h-8 !text-[12.5px] lg:col-span-5"
+                      />
+                      <SelectPopover
+                        compact
+                        ariaLabel="修改课程"
+                        value={draft.course}
+                        options={courseSelectOptions}
+                        onChange={(next) => updateDraft(rec, { course: next })}
+                        className="lg:col-span-3"
+                      />
+                      <SelectPopover
+                        compact
+                        ariaLabel="修改分类"
+                        value={draft.fileType}
+                        options={FILE_TYPE_OPTIONS}
+                        onChange={(next) =>
+                          updateDraft(rec, { fileType: next as FileCategory })
+                        }
+                        className="lg:col-span-2"
+                      />
+                      <div className="flex items-center justify-end gap-1 lg:col-span-2">
+                        <button
+                          type="button"
+                          onClick={() => handleRearchive(rec)}
+                          title="保存并移动"
+                          className="btn-primary !h-8 !px-2.5 !text-[12px]"
+                        >
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.3} />
+                          <span>保存</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          aria-label="取消"
+                          className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] cursor-pointer"
+                        >
+                          <X className="h-3.5 w-3.5" strokeWidth={2} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
 
                 return (
                   <div
                     key={rec.id}
+                    onDoubleClick={() => {
+                      if (archived && rec.targetPath) handleOpenFile(rec.targetPath);
+                    }}
                     className="group grid grid-cols-12 items-center gap-3 px-4 py-[var(--row-py)] transition-colors hover:bg-[var(--surface-subtle)]/70"
                   >
                     <div className="col-span-6 flex min-w-0 items-center gap-3">
@@ -365,9 +564,20 @@ export const FilesView: React.FC<FilesViewProps> = ({
                       >
                         {renderFileGlyph(rec.fileType, rec.suggestedName)}
                       </div>
-                      <span className="truncate text-[13.5px] font-[500] text-[var(--ink-primary)]">
-                        {rec.suggestedName}
-                      </span>
+                      {archived && rec.targetPath ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenFile(rec.targetPath!)}
+                          title="点击打开文件"
+                          className="min-w-0 truncate text-left text-[13.5px] font-[500] text-[var(--ink-primary)] hover:text-[var(--accent)] hover:underline cursor-pointer"
+                        >
+                          {rec.suggestedName}
+                        </button>
+                      ) : (
+                        <span className="truncate text-[13.5px] font-[500] text-[var(--ink-primary)]">
+                          {rec.suggestedName}
+                        </span>
+                      )}
                     </div>
 
                     <div className="col-span-3 flex min-w-0 items-center gap-1.5">
@@ -386,7 +596,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
 
                     <div className="col-span-3 flex items-center justify-end gap-1">
                       <span
-                        className={`mr-1.5 rounded-[6px] px-2 py-0.5 text-[11.5px] font-[500] ${
+                        className={`mr-1 rounded-[6px] px-2 py-0.5 text-[11.5px] font-[500] ${
                           archived
                             ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
                             : "bg-[var(--surface-muted)] text-[var(--ink-muted)]"
@@ -397,6 +607,30 @@ export const FilesView: React.FC<FilesViewProps> = ({
 
                       {archived && rec.targetPath && (
                         <>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenFile(rec.targetPath!)}
+                            title="直接打开文件"
+                            aria-label="直接打开文件"
+                            className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.85} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDrafts((prev) => ({
+                                ...prev,
+                                [rec.id]: getDraft(rec),
+                              }));
+                              setEditingId(rec.id);
+                            }}
+                            title="重新分类或重命名"
+                            aria-label="重新分类或重命名"
+                            className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" strokeWidth={1.85} />
+                          </button>
                           <button
                             type="button"
                             onClick={() => window.baydesk.revealInFolder(rec.targetPath!)}

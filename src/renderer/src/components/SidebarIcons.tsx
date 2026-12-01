@@ -39,6 +39,98 @@ export const DashboardNavIcon: React.FC<NavIconProps> = ({
     </svg>
   );
 
+export const CoursesNavIcon: React.FC<NavIconProps> = ({
+  active = false,
+  className = "h-[18px] w-[18px]",
+}) =>
+  active ? (
+    <svg
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M9.6 3.55a.8.8 0 0 1 .8 0l6.6 3.7a.8.8 0 0 1 0 1.4L10.4 12.35a.8.8 0 0 1-.8 0L3 8.65a.8.8 0 0 1 0-1.4l6.6-3.7Z" />
+      <path
+        d="M3.2 11.45 9.6 15a.8.8 0 0 0 .8 0l6.4-3.55"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3.2 14.45 9.6 18a.8.8 0 0 0 .8 0l6.4-3.55"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity="0.7"
+      />
+    </svg>
+  ) : (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M10 3.4 16.8 7.2 10 11 3.2 7.2 10 3.4Z" />
+      <path d="M3.2 10.6 10 14.4 16.8 10.6" />
+      <path d="M3.2 14 10 17.8 16.8 14" />
+    </svg>
+  );
+
+export const TimelineNavIcon: React.FC<NavIconProps> = ({
+  active = false,
+  className = "h-[18px] w-[18px]",
+}) => (
+  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+    <line
+      x1="5.2"
+      y1="3.5"
+      x2="5.2"
+      y2="16.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      opacity="0.45"
+    />
+    <circle
+      cx="5.2"
+      cy="5.2"
+      r="2"
+      fill={active ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.5"
+    />
+    <circle
+      cx="5.2"
+      cy="10"
+      r="2"
+      fill={active ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.5"
+    />
+    <circle
+      cx="5.2"
+      cy="14.8"
+      r="2"
+      fill={active ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.5"
+    />
+    <line x1="9.2" y1="5.2" x2="16.5" y2="5.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <line x1="9.2" y1="10" x2="14.5" y2="10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <line x1="9.2" y1="14.8" x2="16" y2="14.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+
 export const CalendarNavIcon: React.FC<NavIconProps> = ({
   active = false,
   className = "h-[18px] w-[18px]",

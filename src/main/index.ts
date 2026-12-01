@@ -1,12 +1,21 @@
 import { app, globalShortcut, safeStorage, type Tray } from "electron";
+import { createInboxWatcher, type InboxWatcher } from "./inboxWatcher";
 import { registerAllIpcHandlers } from "./ipc";
+import { createReminderService, type ReminderService } from "./reminder";
 import { registerAppShortcut } from "./shortcuts";
 import { BayDeskStore, type SecretCipher } from "./store";
 import { setupTray } from "./tray";
-import { createAppIcon, createTrayIcon, createWindowManager, type WindowManager } from "./windows";
+import {
+  createAppIcon,
+  createTrayIcon,
+  createWindowManager,
+  type WindowManager,
+} from "./windows";
 
 let tray: Tray | null = null;
 let windows: WindowManager | null = null;
+let reminders: ReminderService | null = null;
+let inboxWatcher: InboxWatcher | null = null;
 
 function createSafeStorageCipher(): SecretCipher {
   return {
@@ -49,13 +58,43 @@ if (!gotSingleInstanceLock) {
       createSafeStorageCipher(),
       app.getVersion()
     );
+    try {
+      store.setOpenAtLoginStatus(app.getLoginItemSettings().openAtLogin);
+    } catch {
+      // 部分 Linux 桌面环境不支持读取登录启动项状态
+    }
+
     const winManager = createWindowManager(store);
     windows = winManager;
+
+    const reminderSvc = createReminderService({
+      store,
+      onOpenTask: (taskId) => winManager.showMainWindow(taskId),
+      onUpdateTrayTooltip: (tooltip) => {
+        if (tray && !tray.isDestroyed()) {
+          tray.setToolTip(tooltip);
+        }
+      },
+    });
+    reminders = reminderSvc;
+
+    const watcher = createInboxWatcher({
+      store,
+      onInboxChanged: () => winManager.broadcastState(),
+      onOpenFilesView: () => winManager.showMainWindow(undefined, "files"),
+    });
+    inboxWatcher = watcher;
 
     const registerShortcut = (accelerator: string) =>
       registerAppShortcut(store, accelerator, () => winManager.toggleLauncherWindow());
 
-    registerAllIpcHandlers({ store, windows: winManager, registerShortcut });
+    registerAllIpcHandlers({
+      store,
+      windows: winManager,
+      reminders: reminderSvc,
+      inboxWatcher: watcher,
+      registerShortcut,
+    });
     winManager.initWindows();
 
     tray = setupTray({
@@ -69,6 +108,8 @@ if (!gotSingleInstanceLock) {
     });
     winManager.setHasTray(Boolean(tray));
     registerShortcut(store.getShortcut());
+    reminderSvc.refresh();
+    watcher.syncWatchers();
 
     app.on("activate", () => {
       winManager.showMainWindow();
@@ -80,6 +121,8 @@ if (!gotSingleInstanceLock) {
   });
 
   app.on("will-quit", () => {
+    reminders?.stop();
+    inboxWatcher?.stop();
     globalShortcut.unregisterAll();
   });
 

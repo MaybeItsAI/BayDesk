@@ -75,13 +75,8 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
 
   return (
     <div className="space-y-4">
-      <div>
-        <div className="text-[13.5px] font-[540] text-[var(--ink-primary)]">
-          事件标签
-        </div>
-        <div className="mt-0.5 text-[12px] text-[var(--ink-muted)]">
-          AI 仅可从下方标签中选择分类，不会自创标签；填写适用示例可提升识别准确度
-        </div>
+      <div className="text-[13.5px] font-[540] text-[var(--ink-primary)]">
+        事件标签
       </div>
 
       {/* Existing Tags List */}

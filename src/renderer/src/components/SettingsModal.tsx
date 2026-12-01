@@ -11,6 +11,7 @@ import {
 import type { AppSettings } from "../../../shared/types";
 import type { UiPreferences } from "../lib/preferences";
 import type { ThemePreference } from "../lib/theme";
+import { usePresence } from "../lib/usePresence";
 import { AboutTab } from "./settings/AboutTab";
 import { ApiTab } from "./settings/ApiTab";
 import { AppearanceTab } from "./settings/AppearanceTab";
@@ -72,7 +73,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  if (!open) return null;
+  const presence = usePresence(open, 250);
+
+  if (!presence.mounted) return null;
 
   const navTabs: Array<{
     key: SettingsTab;
@@ -113,21 +116,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     },
   ];
 
+  const activeTabIdx = Math.max(
+    0,
+    navTabs.findIndex((t) => t.key === activeTab)
+  );
+
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-5 backdrop-blur-[2px]"
+      data-visible={presence.visible ? "true" : "false"}
+      className="ui-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/25 p-5"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ui-dialog flex h-[564px] max-h-[88vh] w-full max-w-[780px] overflow-hidden rounded-[14px]"
+        data-visible={presence.visible ? "true" : "false"}
+        className="ui-sheet-dialog flex h-[564px] max-h-[88vh] w-full max-w-[780px] overflow-hidden rounded-[22px]"
       >
         {/* Left Settings Navigation Rail */}
         <aside className="flex w-[176px] shrink-0 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] p-3 select-none">
           <div className="px-2.5 pt-1 pb-2.5 text-[11.5px] font-semibold tracking-[0.03em] text-[var(--sidebar-muted)]">
             设置
           </div>
-          <nav className="space-y-1">
+          <nav className="relative space-y-1">
+            <span
+              aria-hidden="true"
+              style={{
+                transform: `translate3d(0, ${activeTabIdx * 38}px, 0)`,
+                transition: "transform 300ms var(--ease-apple-out)",
+              }}
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[34px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
+            />
             {navTabs.map((item) => {
               const active = activeTab === item.key;
               return (
@@ -135,9 +153,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   key={item.key}
                   type="button"
                   onClick={() => setActiveTab(item.key)}
-                  className={`group flex h-[34px] w-full items-center justify-between rounded-[9px] px-2.5 text-[13.5px] transition-colors cursor-pointer ${
+                  className={`apple-press group relative z-10 flex h-[34px] w-full items-center justify-between rounded-full px-3 text-[13.5px] cursor-pointer ${
                     active
-                      ? "bg-[var(--sidebar-active-bg)] font-[550] text-[var(--sidebar-ink-active)]"
+                      ? "font-semibold text-[var(--accent-ink)]"
                       : "font-[460] text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)]"
                   }`}
                 >
@@ -145,7 +163,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span
                       className={`shrink-0 transition-colors ${
                         active
-                          ? "text-[var(--sidebar-accent)]"
+                          ? "text-[var(--accent)]"
                           : "text-[var(--sidebar-icon)] group-hover:text-[var(--sidebar-ink-active)]"
                       }`}
                     >
@@ -154,7 +172,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className="leading-none">{item.label}</span>
                   </span>
                   {item.dot && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--tone-amber-dot)]" />
                   )}
                 </button>
               );
@@ -173,14 +191,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="关闭设置"
-              className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+              className="apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
             >
               <X className="h-4 w-4" strokeWidth={1.9} />
             </button>
           </div>
 
-          {/* Scrollable Body */}
+          {/* Scrollable Body with Tab Cross-Fade */}
           <div className="flex-1 overflow-y-auto px-6 py-5">
+            <div key={activeTab} className="ui-tab-enter">
             {activeTab === "appearance" && (
               <AppearanceTab
                 theme={theme}
@@ -220,6 +239,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 platform={platform}
               />
             )}
+            </div>
           </div>
         </div>
       </div>

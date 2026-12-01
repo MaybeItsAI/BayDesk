@@ -10,9 +10,13 @@ import { homedir } from "node:os";
 import type {
   AppStateSnapshot,
   ArchiveRecord,
+  CourseScheduleItem,
   EventTag,
+  InboxCandidate,
+  InboxWatchSettings,
   LocalTemplate,
   ProfileField,
+  ScratchpadNote,
   TaskItem,
   ThemeMode,
 } from "../shared/types";
@@ -20,6 +24,7 @@ import type { AiRuntimeConfig } from "./aiEngine";
 import {
   DEFAULT_EVENT_TAGS,
   DEFAULT_PROFILE_FIELDS,
+  DEFAULT_REMIND_BEFORE_MINUTES,
 } from "./defaults.ts";
 import type { WindowBounds } from "./windowBounds.ts";
 
@@ -39,12 +44,17 @@ interface PersistedData {
   archives: ArchiveRecord[];
   profileFields: PersistedProfileField[];
   templates: LocalTemplate[];
+  timetable?: CourseScheduleItem[];
+  notes?: ScratchpadNote[];
   courses: string[];
   eventTags: EventTag[];
   archiveRoot: string;
   shortcut: string;
   themePreference?: ThemeMode;
   windowBounds?: WindowBounds;
+  remindersEnabled?: boolean;
+  defaultRemindMinutes?: number[];
+  inboxWatch?: InboxWatchSettings;
   ai: {
     baseUrl: string;
     model: string;
@@ -77,6 +87,8 @@ export class BayDeskStore {
   private shortcutRegistered = false;
   private shortcutFallbackMessage?: string;
   private appVersion = "0.1.0";
+  private openAtLogin = false;
+  private inboxItems: InboxCandidate[] = [];
 
   constructor(userDataDir: string, cipher: SecretCipher, appVersion?: string) {
     mkdirSync(userDataDir, { recursive: true });
@@ -93,10 +105,15 @@ export class BayDeskStore {
       archives: [],
       profileFields: cloneDefaultProfileFields(),
       templates: [],
+      timetable: [],
+      notes: [],
       courses: [],
       eventTags: cloneDefaultEventTags(),
       archiveRoot: join(homedir(), "Documents", "BayDesk_Archive"),
       shortcut: "CommandOrControl+Shift+B",
+      remindersEnabled: true,
+      defaultRemindMinutes: [...DEFAULT_REMIND_BEFORE_MINUTES],
+      inboxWatch: { enabled: false, directories: [] },
       ai: {
         baseUrl: "https://api.deepseek.com/v1",
         model: "deepseek-chat",
@@ -135,6 +152,21 @@ export class BayDeskStore {
       const eventTags: EventTag[] = Array.isArray(raw.eventTags)
         ? raw.eventTags
         : defaults.eventTags;
+      const timetable: CourseScheduleItem[] = Array.isArray(raw.timetable)
+        ? raw.timetable
+        : [];
+      const notes: ScratchpadNote[] = Array.isArray(raw.notes)
+        ? raw.notes.filter(
+            (n): n is ScratchpadNote =>
+              Boolean(n && typeof n === "object" && typeof n.id === "string")
+          )
+        : [];
+      const inboxWatch: InboxWatchSettings = {
+        enabled: Boolean(raw.inboxWatch?.enabled),
+        directories: Array.isArray(raw.inboxWatch?.directories)
+          ? raw.inboxWatch.directories.filter((d): d is string => typeof d === "string" && d.trim().length > 0)
+          : [],
+      };
 
       return {
         ...defaults,
@@ -148,8 +180,16 @@ export class BayDeskStore {
         archives,
         profileFields,
         templates,
+        timetable,
+        notes,
         courses,
         eventTags,
+        remindersEnabled:
+          typeof raw.remindersEnabled === "boolean" ? raw.remindersEnabled : true,
+        defaultRemindMinutes: Array.isArray(raw.defaultRemindMinutes)
+          ? raw.defaultRemindMinutes.filter((n): n is number => typeof n === "number" && n > 0)
+          : [...DEFAULT_REMIND_BEFORE_MINUTES],
+        inboxWatch,
       };
     } catch {
       const fresh = this.defaultData();
@@ -261,6 +301,120 @@ export class BayDeskStore {
     this.save();
   }
 
+  getRemindersEnabled(): boolean {
+    return this.data.remindersEnabled !== false;
+  }
+
+  getDefaultRemindMinutes(): number[] {
+    return [...(this.data.defaultRemindMinutes ?? DEFAULT_REMIND_BEFORE_MINUTES)];
+  }
+
+  updateReminderSettings(patch: {
+    enabled?: boolean;
+    defaultRemindMinutes?: number[];
+  }): void {
+    if (typeof patch.enabled === "boolean") {
+      this.data.remindersEnabled = patch.enabled;
+    }
+    if (Array.isArray(patch.defaultRemindMinutes)) {
+      this.data.defaultRemindMinutes = Array.from(
+        new Set(
+          patch.defaultRemindMinutes.filter((m) => Number.isFinite(m) && m > 0)
+        )
+      ).sort((a, b) => b - a);
+    }
+    this.save();
+  }
+
+  setOpenAtLoginStatus(enabled: boolean): void {
+    this.openAtLogin = enabled;
+  }
+
+  getInboxWatchSettings(): InboxWatchSettings {
+    return {
+      enabled: Boolean(this.data.inboxWatch?.enabled),
+      directories: [...(this.data.inboxWatch?.directories ?? [])],
+    };
+  }
+
+  updateInboxWatchSettings(patch: Partial<InboxWatchSettings>): void {
+    const current = this.getInboxWatchSettings();
+    this.data.inboxWatch = {
+      enabled: patch.enabled !== undefined ? patch.enabled : current.enabled,
+      directories:
+        patch.directories !== undefined
+          ? Array.from(new Set(patch.directories.map((d) => d.trim()).filter(Boolean)))
+          : current.directories,
+    };
+    this.save();
+  }
+
+  getInboxItems(): InboxCandidate[] {
+    return [...this.inboxItems];
+  }
+
+  setInboxItems(items: InboxCandidate[]): void {
+    this.inboxItems = [...items];
+  }
+
+  getTimetable(): CourseScheduleItem[] {
+    return (this.data.timetable ?? []).map((item) => ({ ...item }));
+  }
+
+  saveTimetable(items: CourseScheduleItem[]): void {
+    this.data.timetable = items.map((item) => ({ ...item }));
+    this.save();
+  }
+
+  getNotes(): ScratchpadNote[] {
+    return [...(this.data.notes ?? [])]
+      .map((n) => ({ ...n }))
+      .sort((a, b) => {
+        const pinDiff = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
+        if (pinDiff !== 0) return pinDiff;
+        return b.updatedAt.localeCompare(a.updatedAt);
+      });
+  }
+
+  upsertNote(note: ScratchpadNote): ScratchpadNote {
+    const list = this.data.notes ?? [];
+    const idx = list.findIndex((n) => n.id === note.id);
+    const copy: ScratchpadNote = { ...note };
+    if (idx === -1) {
+      list.unshift(copy);
+    } else {
+      list[idx] = copy;
+    }
+    this.data.notes = list;
+    this.save();
+    return copy;
+  }
+
+  deleteNote(id: string): boolean {
+    const list = this.data.notes ?? [];
+    const next = list.filter((n) => n.id !== id);
+    if (next.length !== list.length) {
+      this.data.notes = next;
+      this.save();
+      return true;
+    }
+    return false;
+  }
+
+  mergeCourses(incoming: readonly string[]): string[] {
+    const existing = new Set(this.data.courses);
+    const added: string[] = [];
+    for (const raw of incoming) {
+      const clean = raw.trim();
+      if (!clean || existing.has(clean)) continue;
+      existing.add(clean);
+      this.data.courses.push(clean);
+      added.push(clean);
+    }
+    if (added.length > 0) this.save();
+    return added;
+  }
+
   getAiRuntimeConfig(): AiRuntimeConfig {
     let apiKey = "";
     if (this.data.ai.apiKeyEncrypted && this.cipher.isAvailable()) {
@@ -290,6 +444,9 @@ export class BayDeskStore {
       archives: this.data.archives,
       profileFields: this.data.profileFields.map((f) => this.decodeProfileField(f)),
       templates: this.data.templates,
+      timetable: this.getTimetable(),
+      notes: this.getNotes(),
+      inboxItems: this.getInboxItems(),
       canUndoArchive: Boolean(latestUndoableArchive),
       latestUndoableArchive,
       settings: {
@@ -309,6 +466,10 @@ export class BayDeskStore {
         platform: process.platform,
         appVersion: this.appVersion,
         themePreference: this.data.themePreference,
+        remindersEnabled: this.getRemindersEnabled(),
+        defaultRemindMinutes: this.getDefaultRemindMinutes(),
+        openAtLogin: this.openAtLogin,
+        inboxWatch: this.getInboxWatchSettings(),
       },
     };
   }
@@ -318,6 +479,34 @@ export class BayDeskStore {
     this.data.tasks.unshift(task);
     this.save();
     return task;
+  }
+
+  restoreTask(task: TaskItem): TaskItem {
+    if (!this.data.tasks.some((t) => t.id === task.id)) {
+      this.data.tasks.unshift(task);
+      this.save();
+    }
+    return task;
+  }
+
+  markTaskReminded(id: string, keys: readonly string[]): void {
+    const idx = this.data.tasks.findIndex((t) => t.id === id);
+    if (idx === -1 || keys.length === 0) return;
+    const existing = new Set(this.data.tasks[idx].remindedAt ?? []);
+    let changed = false;
+    for (const k of keys) {
+      if (!existing.has(k)) {
+        existing.add(k);
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.data.tasks[idx] = {
+        ...this.data.tasks[idx],
+        remindedAt: Array.from(existing),
+      };
+      this.save();
+    }
   }
 
   updateTask(id: string, patch: Partial<TaskItem>): TaskItem | null {
@@ -464,9 +653,34 @@ export class BayDeskStore {
     this.data.tasks = [];
     this.data.archives = [];
     this.data.courses = [];
+    this.data.timetable = [];
+    this.data.notes = [];
     this.data.profileFields = cloneDefaultProfileFields();
     this.data.templates = [];
     this.data.eventTags = cloneDefaultEventTags();
+    this.save();
+  }
+
+  replaceAllUserData(payload: {
+    tasks: TaskItem[];
+    archives: ArchiveRecord[];
+    courses: string[];
+    eventTags: EventTag[];
+    templates: LocalTemplate[];
+    timetable: CourseScheduleItem[];
+    notes?: ScratchpadNote[];
+    profileFields?: ProfileField[];
+  }): void {
+    this.data.tasks = payload.tasks;
+    this.data.archives = payload.archives;
+    this.data.courses = payload.courses;
+    this.data.eventTags = payload.eventTags;
+    this.data.templates = payload.templates;
+    this.data.timetable = payload.timetable;
+    this.data.notes = Array.isArray(payload.notes) ? payload.notes : [];
+    if (payload.profileFields) {
+      this.data.profileFields = payload.profileFields.map((f) => ({ ...f }));
+    }
     this.save();
   }
 }

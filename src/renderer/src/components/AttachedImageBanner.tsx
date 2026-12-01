@@ -4,7 +4,6 @@ import type { NoticeImageInput } from "../../../shared/types";
 
 interface AttachedImageBannerProps {
   image: NoticeImageInput;
-  subtitle: string;
   ocrBusy: boolean;
   disabled: boolean;
   compact?: boolean;
@@ -14,7 +13,6 @@ interface AttachedImageBannerProps {
 
 export const AttachedImageBanner: React.FC<AttachedImageBannerProps> = ({
   image,
-  subtitle,
   ocrBusy,
   disabled,
   compact = false,
@@ -32,14 +30,11 @@ export const AttachedImageBanner: React.FC<AttachedImageBannerProps> = ({
           src={image.dataUrl}
           alt={image.name ?? "通知图片"}
           className={`${
-            compact ? "h-10 w-10" : "h-11 w-11"
+            compact ? "h-9 w-9" : "h-10 w-10"
           } shrink-0 rounded-[6px] border border-[var(--border-subtle)] object-cover`}
         />
-        <div className="min-w-0">
-          <div className="truncate text-[12.5px] font-[520] text-[var(--ink-primary)]">
-            {image.name ?? "图片通知"}
-          </div>
-          <div className="text-[11px] text-[var(--ink-muted)]">{subtitle}</div>
+        <div className="min-w-0 truncate text-[12.5px] font-[520] text-[var(--ink-primary)]">
+          {image.name ?? "图片通知"}
         </div>
       </div>
 

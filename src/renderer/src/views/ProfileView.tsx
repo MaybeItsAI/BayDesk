@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Check, Copy, Eye, EyeOff, Plus, Shield, Trash2 } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, Plus, Shield, Sparkles, Trash2 } from "lucide-react";
 import type { LocalTemplate, ProfileField } from "../../../shared/types";
 import { renderLocalTemplate } from "../lib/templates";
 
@@ -135,10 +135,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     );
   }
 
+  async function handleLoadPresets() {
+    const res = await window.baydesk.loadPresetTemplates();
+    if (res.added > 0) {
+      onToast(`已载入 ${res.added} 套校园常用模板`, "success");
+    } else {
+      onToast("校园预设模板均已存在", "warn");
+    }
+  }
+
   return (
     <div className="mx-auto max-w-[960px] space-y-6 px-6 py-5 lg:px-7 lg:py-6">
       <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-        我的
+        资料与模板
       </h1>
 
       {/* Section 1: Quick Copy Info Cards */}
@@ -363,27 +372,47 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={startEditTemplates}
-              className="btn-secondary btn-sm"
-            >
-              编辑
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleLoadPresets}
+                className="btn-secondary btn-sm"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.9} />
+                <span>载入校园模板</span>
+              </button>
+              <button
+                type="button"
+                onClick={startEditTemplates}
+                className="btn-secondary btn-sm"
+              >
+                编辑
+              </button>
+            </div>
           )}
         </div>
 
         {!editingTpl && templates.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/40 py-10 text-center">
             <div className="text-[13px] text-[var(--ink-muted)]">暂无模板</div>
-            <button
-              type="button"
-              onClick={addTemplate}
-              className="btn-secondary btn-sm mt-3"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-              <span>新建模板</span>
-            </button>
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleLoadPresets}
+                className="btn-primary btn-sm"
+              >
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>载入校园模板</span>
+              </button>
+              <button
+                type="button"
+                onClick={addTemplate}
+                className="btn-secondary btn-sm"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>新建模板</span>
+              </button>
+            </div>
           </div>
         ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

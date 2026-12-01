@@ -55,7 +55,6 @@ async function handleSingleFileIngest(
     warnings.unshift(extracted.extractorNote);
   }
 
-  // Low-confidence / unknown course => NEVER move blindly, push into Needs Review queue
   if (p.needs_review || !p.course) {
     const record: ArchiveRecord = {
       id: randomUUID(),
@@ -74,11 +73,11 @@ async function handleSingleFileIngest(
       createdAt: nowIso,
     };
     ctx.store.addArchive(record);
+    ctx.inboxWatcher.removeByPaths([filePath]);
     ctx.windows.broadcastState();
     return { ok: true, record, latencyMs: result.latencyMs };
   }
 
-  // High confidence => archive immediately with transaction log for One-Click Undo
   try {
     const moved = archiveFileToCourseDir({
       sourcePath: extracted.originalPath,
@@ -105,6 +104,7 @@ async function handleSingleFileIngest(
       createdAt: nowIso,
     };
     ctx.store.addArchive(record);
+    ctx.inboxWatcher.removeByPaths([filePath]);
     ctx.windows.broadcastState();
     return { ok: true, record, latencyMs: result.latencyMs };
   } catch (err) {
@@ -133,7 +133,20 @@ export function registerFileIpcHandlers(ctx: IpcContext): void {
       filters: [
         {
           name: "支持的学习文件",
-          extensions: ["pdf", "docx", "pptx", "zip", "md", "txt", "tex", "py", "c", "cpp"],
+          extensions: [
+            "pdf",
+            "docx",
+            "pptx",
+            "xlsx",
+            "ipynb",
+            "zip",
+            "md",
+            "txt",
+            "tex",
+            "py",
+            "c",
+            "cpp",
+          ],
         },
         { name: "所有文件", extensions: ["*"] },
       ],
@@ -163,10 +176,7 @@ export function registerFileIpcHandlers(ctx: IpcContext): void {
       const existing = ctx.store.getArchiveById(payload.id);
       if (!existing) return { ok: false, error: "找不到该待确认记录。" };
       if (!existsSync(existing.originalPath)) {
-        return {
-          ok: false,
-          error: `原文件路径不存在：${existing.originalPath}`,
-        };
+        return { ok: false, error: `原文件路径不存在：${existing.originalPath}` };
       }
       try {
         const moved = archiveFileToCourseDir({
@@ -183,6 +193,50 @@ export function registerFileIpcHandlers(ctx: IpcContext): void {
           targetPath: moved.targetPath,
           status: "archived",
           reason: "人工确认并完成归档",
+        });
+        ctx.windows.broadcastState();
+        return { ok: true, record: updated ?? undefined };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        };
+      }
+    }
+  );
+
+  ipcMain.handle(
+    "file:rearchive",
+    (
+      _e,
+      payload: {
+        id: string;
+        course: string;
+        fileType: FileCategory;
+        suggestedName: string;
+      }
+    ): FileIngestResult => {
+      const existing = ctx.store.getArchiveById(payload.id);
+      if (!existing || existing.status !== "archived" || !existing.targetPath) {
+        return { ok: false, error: "仅支持对已归档的文件重新分类。" };
+      }
+      if (!existsSync(existing.targetPath)) {
+        return { ok: false, error: `目标文件不存在：${existing.targetPath}` };
+      }
+      try {
+        const moved = archiveFileToCourseDir({
+          sourcePath: existing.targetPath,
+          archiveRoot: ctx.store.getArchiveRoot(),
+          course: payload.course,
+          fileType: payload.fileType,
+          suggestedFilename: payload.suggestedName,
+        });
+        const updated = ctx.store.updateArchive(payload.id, {
+          course: payload.course,
+          fileType: payload.fileType,
+          suggestedName: moved.finalFilename,
+          targetPath: moved.targetPath,
+          reason: "已重新分类并移动归档",
         });
         ctx.windows.broadcastState();
         return { ok: true, record: updated ?? undefined };
@@ -236,5 +290,26 @@ export function registerFileIpcHandlers(ctx: IpcContext): void {
       return { ok: true };
     }
     return { ok: false, error: "文件或目录不存在。" };
+  });
+
+  ipcMain.handle("file:open", async (_e, targetPath: string) => {
+    if (!targetPath || !existsSync(targetPath)) {
+      return { ok: false, error: "文件不存在，可能已被移动或删除。" };
+    }
+    const errMsg = await shell.openPath(targetPath);
+    if (errMsg) {
+      return { ok: false, error: `打开文件失败：${errMsg}` };
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle("inbox:dismiss", (_e, id: string) => {
+    ctx.inboxWatcher.dismissItem(id);
+    return { ok: true };
+  });
+
+  ipcMain.handle("inbox:clear", () => {
+    ctx.inboxWatcher.clearItems();
+    return { ok: true };
   });
 }

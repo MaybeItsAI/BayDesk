@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
+  Bell,
   CalendarPlus,
   Check,
   Copy,
@@ -9,8 +11,10 @@ import {
   X,
 } from "lucide-react";
 import type { EventTag, TaskItem } from "../../../shared/types";
+import { combineDueDatetime, splitDueDatetime } from "../lib/datetime";
 import { extractOpenableUrl } from "../lib/overview";
-import { getCourseTone, getTagToneByColor } from "../lib/palette";
+import { getCourseTone, getTagTone, getTagToneByColor } from "../lib/palette";
+import { usePresence, useStickyValue } from "../lib/usePresence";
 import { DateTimePicker } from "./DateTimePicker";
 import { SelectPopover, type SelectOption } from "./SelectPopover";
 
@@ -18,28 +22,34 @@ interface TaskInspectorProps {
   task: TaskItem | null;
   courses: string[];
   eventTags: EventTag[];
+  defaultRemindMinutes?: number[];
   onClose: () => void;
+  onDeleteTask: (task: TaskItem) => void;
   onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
 }
 
-const INTENT_LABELS: Record<string, string> = {
-  ddl: "作业",
-  event: "活动",
-  admin: "通知",
-};
+const REMIND_PRESETS = [
+  { minutes: 1440, label: "提前 24h" },
+  { minutes: 120, label: "提前 2h" },
+  { minutes: 30, label: "提前 30m" },
+];
 
 export const TaskInspector: React.FC<TaskInspectorProps> = ({
   task,
   courses,
   eventTags,
+  defaultRemindMinutes = [1440, 120, 30],
   onClose,
+  onDeleteTask,
   onToast,
 }) => {
   const [title, setTitle] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [courseOrOrg, setCourseOrOrg] = useState("");
   const [dueDatetime, setDueDatetime] = useState<string | null>(null);
+  const [endTime, setEndTime] = useState("");
   const [locationOrLink, setLocationOrLink] = useState("");
+  const [remindMinutes, setRemindMinutes] = useState<number[]>(defaultRemindMinutes);
   const [saving, setSaving] = useState(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -50,8 +60,14 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
     setSelectedTags(Array.isArray(task.tags) ? task.tags : []);
     setCourseOrOrg(task.courseOrOrg ?? "");
     setDueDatetime(task.dueDatetime);
+    setEndTime(splitDueDatetime(task.endDatetime ?? null).time);
     setLocationOrLink(task.locationOrLink ?? "");
-  }, [task]);
+    setRemindMinutes(
+      task.remindBeforeMinutes !== undefined
+        ? [...task.remindBeforeMinutes]
+        : [...defaultRemindMinutes]
+    );
+  }, [task, defaultRemindMinutes]);
 
   useEffect(() => {
     if (!task) return;
@@ -62,9 +78,12 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [task]);
 
+  const presence = usePresence(Boolean(task), 300);
+  const activeTask = useStickyValue(task, presence.mounted);
+
   const courseSelectOptions = useMemo<SelectOption[]>(() => {
     const set = new Set<string>(courses);
-    if (task?.courseOrOrg) set.add(task.courseOrOrg);
+    if (activeTask?.courseOrOrg) set.add(activeTask.courseOrOrg);
     const list: SelectOption[] = [{ value: "", label: "未分类" }];
     for (const c of set) {
       list.push({
@@ -74,26 +93,36 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
       });
     }
     return list;
-  }, [courses, task]);
+  }, [courses, activeTask]);
 
-  if (!task) return null;
+  if (!presence.mounted || !activeTask) return null;
 
-  const isCompleted = task.status === "completed";
-  const isReview = task.status === "needs_review";
-  const courseTone = getCourseTone(courseOrOrg || null, courses);
+  const isCompleted = activeTask.status === "completed";
+  const isReview = activeTask.status === "needs_review";
   const openableUrl = extractOpenableUrl(locationOrLink);
 
-  const originalTags = Array.isArray(task.tags) ? task.tags : [];
+  const originalTags = Array.isArray(activeTask.tags) ? activeTask.tags : [];
   const tagsChanged =
     selectedTags.length !== originalTags.length ||
     selectedTags.some((t, i) => t !== originalTags[i]);
 
+  const originalEndTime = splitDueDatetime(activeTask.endDatetime ?? null).time;
+  const originalReminds =
+    activeTask.remindBeforeMinutes !== undefined
+      ? activeTask.remindBeforeMinutes
+      : defaultRemindMinutes;
+  const remindsChanged =
+    remindMinutes.length !== originalReminds.length ||
+    remindMinutes.some((m, i) => m !== originalReminds[i]);
+
   const isDirty =
-    title.trim() !== task.title ||
+    title.trim() !== activeTask.title ||
     tagsChanged ||
-    (courseOrOrg.trim() || null) !== task.courseOrOrg ||
-    dueDatetime !== task.dueDatetime ||
-    (locationOrLink.trim() || null) !== task.locationOrLink;
+    (courseOrOrg.trim() || null) !== activeTask.courseOrOrg ||
+    dueDatetime !== activeTask.dueDatetime ||
+    endTime !== originalEndTime ||
+    remindsChanged ||
+    (locationOrLink.trim() || null) !== activeTask.locationOrLink;
 
   function toggleTag(tagName: string) {
     setSelectedTags((prev) =>
@@ -101,16 +130,32 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
     );
   }
 
+  function toggleRemind(minutes: number) {
+    setRemindMinutes((prev) =>
+      prev.includes(minutes)
+        ? prev.filter((m) => m !== minutes)
+        : [...prev, minutes].sort((a, b) => b - a)
+    );
+  }
+
   async function handleSave(approveReview = false) {
     if (!task) return;
     setSaving(true);
     try {
+      const { date } = splitDueDatetime(dueDatetime);
+      const nextEnd =
+        endTime && date ? combineDueDatetime(date, endTime) : null;
+      const nextStart = nextEnd && dueDatetime ? dueDatetime : null;
+
       await window.baydesk.updateTask(task.id, {
         title: title.trim() || task.title,
         tags: selectedTags,
         courseOrOrg: courseOrOrg.trim() || null,
         dueDatetime,
+        startDatetime: nextStart,
+        endDatetime: nextEnd,
         locationOrLink: locationOrLink.trim() || null,
+        remindBeforeMinutes: remindMinutes,
         status: approveReview ? "active" : task.status,
         missingFields: dueDatetime ? [] : task.missingFields,
         validationWarnings: approveReview ? [] : task.validationWarnings,
@@ -140,21 +185,29 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
     }
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!task) return;
-    await window.baydesk.deleteTask(task.id);
+    const deleted = task;
     onClose();
-    onToast("已删除事项", "warn");
+    onDeleteTask(deleted);
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
+    <div
+      className={`fixed inset-0 z-40 flex justify-end ${
+        presence.visible ? "" : "pointer-events-none"
+      }`}
+    >
       <div
         onClick={onClose}
-        className="flex-1 bg-slate-950/15 transition-opacity"
+        data-visible={presence.visible ? "true" : "false"}
+        className="ui-backdrop flex-1 bg-slate-950/15"
       />
 
-      <aside className="ui-drawer flex h-full w-[392px] max-w-[92vw] flex-col">
+      <aside
+        data-visible={presence.visible ? "true" : "false"}
+        className="ui-sheet-drawer flex h-full w-[408px] max-w-[92vw] flex-col"
+      >
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
           <div className="flex items-center gap-2">
@@ -172,17 +225,28 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                 <span>{isCompleted ? "已完成" : "标为完成"}</span>
               </button>
             )}
-            <span
-              className="inline-flex h-7 items-center rounded-[6px] px-2.5 text-[12px] font-[520]"
-              style={{
-                backgroundColor: isReview
-                  ? "var(--tone-amber-bg)"
-                  : courseTone.bg,
-                color: isReview ? "var(--tone-amber-ink)" : courseTone.ink,
-              }}
-            >
-              {isReview ? "待确认" : (INTENT_LABELS[task.intent] ?? "日程")}
-            </span>
+            {isReview ? (
+              <span className="inline-flex h-7 items-center rounded-[6px] bg-[var(--tone-amber-bg)] px-2.5 text-[12px] font-[520] text-[var(--tone-amber-ink)]">
+                待确认
+              </span>
+            ) : (
+              selectedTags.map((tagName) => {
+                const tagTone = getTagTone(tagName, eventTags);
+                return (
+                  <span
+                    key={tagName}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 text-[12px] font-[520]"
+                    style={{ backgroundColor: tagTone.bg, color: tagTone.ink }}
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: tagTone.ink }}
+                    />
+                    <span>{tagName}</span>
+                  </span>
+                );
+              })
+            )}
           </div>
 
           <button
@@ -197,6 +261,20 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
 
         {/* Scrollable Fields */}
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+          {activeTask.validationWarnings.length > 0 && (
+            <div className="space-y-1.5">
+              {activeTask.validationWarnings.map((w, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-start gap-1.5 rounded-[8px] border border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] px-2.5 py-1.5 text-[12px] leading-snug text-[var(--tone-amber-ink)]"
+                >
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                  <span>{w}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div>
             <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
               标题
@@ -228,9 +306,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                           : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] font-[480] text-[var(--ink-muted)] hover:border-[var(--border-default)] hover:text-[var(--ink-primary)]"
                       }`}
                       style={
-                        active
-                          ? { backgroundColor: tone.bg, color: tone.ink }
-                          : undefined
+                        active ? { backgroundColor: tone.bg, color: tone.ink } : undefined
                       }
                     >
                       <span
@@ -259,15 +335,64 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             />
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
-              截止时间
+          <div className="space-y-2">
+            <label className="block text-[12px] font-[520] text-[var(--ink-muted)]">
+              截止 / 开始时间
             </label>
             <DateTimePicker
               value={dueDatetime}
               onChange={setDueDatetime}
               allowClear
             />
+            {dueDatetime && (
+              <div className="flex items-center gap-2 text-[12px] text-[var(--ink-muted)]">
+                <span>结束时间</span>
+                <input
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  className="ui-input tabular-nums !h-8 w-[108px] !px-2 !text-[12px]"
+                />
+                {endTime && (
+                  <button
+                    type="button"
+                    onClick={() => setEndTime("")}
+                    className="text-[11.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  >
+                    清除
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 flex items-center gap-1.5 text-[12px] font-[520] text-[var(--ink-muted)]">
+              <Bell className="h-3.5 w-3.5" strokeWidth={1.85} />
+              <span>系统提醒</span>
+            </label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {REMIND_PRESETS.map((opt) => {
+                const active = remindMinutes.includes(opt.minutes);
+                return (
+                  <button
+                    key={opt.minutes}
+                    type="button"
+                    onClick={() => toggleRemind(opt.minutes)}
+                    className={`h-7 rounded-[7px] border px-2.5 text-[11.5px] font-[500] transition-colors cursor-pointer ${
+                      active
+                        ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+              {remindMinutes.length === 0 && (
+                <span className="text-[11.5px] text-[var(--ink-faint)]">不提醒</span>
+              )}
+            </div>
           </div>
 
           <div>
@@ -313,13 +438,13 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             </div>
           </div>
 
-          {task.rawSourceText && (
+          {activeTask.rawSourceText && (
             <div>
               <div className="mb-1.5 text-[12px] font-[520] text-[var(--ink-muted)]">
                 原始通知
               </div>
-              <div className="rounded-[9px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap">
-                {task.rawSourceText}
+              <div className="rounded-[12px] bg-[var(--surface-tonal)] p-3.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap">
+                {activeTask.rawSourceText}
               </div>
             </div>
           )}
@@ -332,7 +457,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               type="button"
               onClick={handleDelete}
               aria-label="删除"
-              title="删除"
+              title="删除（支持撤销）"
               className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.85} />

@@ -19,11 +19,11 @@ const ACCENT_OPTIONS: Array<{
   label: string;
   swatch: string;
 }> = [
-  { value: "blue", label: "海湾蓝", swatch: "#1a6dff" },
-  { value: "indigo", label: "靛青", swatch: "#4f46e5" },
-  { value: "teal", label: "青碧", swatch: "#0d9488" },
-  { value: "violet", label: "紫藤", swatch: "#7c3aed" },
-  { value: "slate", label: "石墨", swatch: "#334155" },
+  { value: "blue", label: "雾蓝", swatch: "#3b63d1" },
+  { value: "indigo", label: "靛灰", swatch: "#4c56b8" },
+  { value: "teal", label: "青苔", swatch: "#2c7a72" },
+  { value: "violet", label: "灰紫", swatch: "#6855a8" },
+  { value: "slate", label: "石墨", swatch: "#3d4654" },
 ];
 
 const FONT_OPTIONS: Array<{
@@ -95,14 +95,17 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 <div className="mb-2 flex h-11 w-full overflow-hidden rounded-[6px] border border-black/10">
                   {opt.value === "light" && (
                     <>
-                      <div className="w-1/3 bg-[#eef2f7] p-1.5">
-                        <div className="h-1.5 w-full rounded-sm bg-[#1a6dff]/70" />
-                        <div className="mt-1 h-1 w-3/4 rounded-sm bg-slate-300" />
+                      <div className="w-1/3 border-r border-slate-100 bg-[#fafafb] p-1.5">
+                        <div className="h-1.5 w-full rounded-sm bg-[#3b63d1]/75" />
+                        <div className="mt-1 h-1 w-3/4 rounded-sm bg-slate-200" />
                       </div>
-                      <div className="flex-1 bg-white p-1.5">
-                        <div className="h-1.5 w-2/3 rounded-sm bg-slate-200" />
-                        <div className="mt-1.5 h-1 w-full rounded-sm bg-slate-100" />
-                        <div className="mt-1 h-1 w-4/5 rounded-sm bg-slate-100" />
+                      <div className="flex-1 bg-[#f4f5f7] p-1.5">
+                        <div className="flex gap-1">
+                          <div className="h-2.5 flex-1 rounded-sm bg-[#e8effa]" />
+                          <div className="h-2.5 flex-1 rounded-sm bg-[#e7f3ec]" />
+                          <div className="h-2.5 flex-1 rounded-sm bg-[#f6efe4]" />
+                        </div>
+                        <div className="mt-1.5 h-3 w-full rounded-sm bg-white shadow-2xs" />
                       </div>
                     </>
                   )}

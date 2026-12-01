@@ -5,6 +5,7 @@ import {
   groupShortcutRows,
   type ShortcutDescriptor,
 } from "../lib/shortcut";
+import { usePresence } from "../lib/usePresence";
 
 interface ShortcutHelpDialogProps {
   open: boolean;
@@ -38,19 +39,23 @@ export const ShortcutHelpDialog: React.FC<ShortcutHelpDialogProps> = ({
     [shortcuts, isMac]
   );
 
-  if (!open) return null;
+  const presence = usePresence(open, 240);
+
+  if (!presence.mounted) return null;
 
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-5 backdrop-blur-[2px]"
+      data-visible={presence.visible ? "true" : "false"}
+      className="ui-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/25 p-5"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="键盘快捷键"
         onClick={(e) => e.stopPropagation()}
-        className="ui-dialog flex max-h-[80vh] w-full max-w-[400px] flex-col overflow-hidden rounded-[14px]"
+        data-visible={presence.visible ? "true" : "false"}
+        className="ui-sheet-dialog flex max-h-[80vh] w-full max-w-[400px] flex-col overflow-hidden rounded-[22px]"
       >
         <div className="flex h-[48px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-5 select-none">
           <h2 className="text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">

@@ -2,18 +2,29 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type {
   AppSettings,
   AppStateSnapshot,
+  BackupResult,
+  CommitBatchResult,
+  CommitNoticeDecision,
   ConnectionTestResult,
+  CourseScheduleItem,
+  CreateTaskPayload,
   EventTag,
   FileCategory,
   FileIngestResult,
+  InboxWatchSettings,
   LocalTemplate,
+  NoticeAttachmentPickResult,
   NoticeImageInput,
   NoticeIngestResult,
   OcrResult,
   ProfileField,
+  ScheduleImportResult,
+  ScratchpadNote,
   TaskItem,
   ThemeMode,
   UndoArchiveResult,
+  UpdateCheckResult,
+  UpsertNotePayload,
 } from "../shared/types";
 
 export interface BayDeskApi {
@@ -22,6 +33,7 @@ export interface BayDeskApi {
   onLauncherOpened: (cb: () => void) => () => void;
   onLauncherClosing: (cb: () => void) => () => void;
   onFocusTask: (cb: (taskId: string) => void) => () => void;
+  onFocusNav: (cb: (nav: string) => void) => () => void;
   onWindowMaximizedChanged: (cb: (maximized: boolean) => void) => () => void;
   readClipboard: () => Promise<string>;
   readClipboardImage: () => Promise<NoticeImageInput | null>;
@@ -29,18 +41,30 @@ export interface BayDeskApi {
   openExternalUrl: (url: string) => Promise<{ ok: boolean; error?: string }>;
   getPathForFile: (file: File) => string;
 
-  // Chain A (Text + Image OCR)
-  analyzeNotice: (text: string, image?: NoticeImageInput) => Promise<NoticeIngestResult>;
+  // Chain A (Text + Image OCR + PDF/Doc + Manual + Batch)
+  analyzeNotice: (
+    text: string,
+    image?: NoticeImageInput,
+    sourceLabel?: string
+  ) => Promise<NoticeIngestResult>;
+  analyzeNoticeFile: (
+    filePath: string,
+    extraNote?: string
+  ) => Promise<NoticeIngestResult>;
+  commitNoticeBatch: (decisions: CommitNoticeDecision[]) => Promise<CommitBatchResult>;
+  createTask: (payload: CreateTaskPayload) => Promise<TaskItem>;
   ocrImage: (dataUrl: string) => Promise<OcrResult>;
   pickNoticeImage: () => Promise<NoticeImageInput | null>;
+  pickNoticeAttachment: () => Promise<NoticeAttachmentPickResult | null>;
   updateTask: (id: string, patch: Partial<TaskItem>) => Promise<TaskItem | null>;
   deleteTask: (id: string) => Promise<{ ok: boolean }>;
+  restoreTask: (task: TaskItem) => Promise<TaskItem>;
   clearCompletedTasks: () => Promise<{ ok: boolean; removed: number }>;
   exportIcs: (
     taskId?: string
   ) => Promise<{ ok: boolean; filePath?: string; count?: number; canceled?: boolean; error?: string }>;
 
-  // Chain B
+  // Chain B (Files + Inbox Watcher)
   ingestFiles: (filePaths: string[]) => Promise<FileIngestResult[]>;
   pickAndIngestFiles: () => Promise<FileIngestResult[]>;
   confirmArchive: (payload: {
@@ -49,13 +73,35 @@ export interface BayDeskApi {
     fileType: FileCategory;
     suggestedName: string;
   }) => Promise<FileIngestResult>;
+  rearchiveFile: (payload: {
+    id: string;
+    course: string;
+    fileType: FileCategory;
+    suggestedName: string;
+  }) => Promise<FileIngestResult>;
   undoArchive: (id?: string) => Promise<UndoArchiveResult>;
   deleteArchiveRecord: (id: string) => Promise<{ ok: boolean }>;
   revealInFolder: (targetPath: string) => Promise<{ ok: boolean; error?: string }>;
+  openFile: (targetPath: string) => Promise<{ ok: boolean; error?: string }>;
+  dismissInboxItem: (id: string) => Promise<{ ok: boolean }>;
+  clearInboxItems: () => Promise<{ ok: boolean }>;
 
   // Chain C (100% local)
   saveProfileFields: (fields: ProfileField[]) => Promise<{ ok: boolean }>;
   saveTemplates: (templates: LocalTemplate[]) => Promise<{ ok: boolean }>;
+  loadPresetTemplates: () => Promise<{ ok: boolean; added: number }>;
+
+  // Scratchpad Notes
+  upsertNote: (payload: UpsertNotePayload) => Promise<ScratchpadNote>;
+  deleteNote: (id: string) => Promise<{ ok: boolean }>;
+
+  // Schedule & Data Sovereignty
+  importIcsSchedule: (options?: { importTasks?: boolean }) => Promise<ScheduleImportResult>;
+  importTextSchedule: (rawText: string) => Promise<ScheduleImportResult>;
+  saveTimetable: (items: CourseScheduleItem[]) => Promise<{ ok: boolean }>;
+  exportBackup: (opts?: { includeSensitiveProfile?: boolean }) => Promise<BackupResult>;
+  importBackup: () => Promise<BackupResult>;
+  checkUpdate: () => Promise<UpdateCheckResult>;
 
   // Settings
   updateAiSettings: (patch: {
@@ -68,6 +114,15 @@ export interface BayDeskApi {
   updateEventTags: (tags: EventTag[]) => Promise<AppSettings>;
   pickArchiveRoot: () => Promise<{ ok: boolean; archiveRoot?: string; canceled?: boolean }>;
   updateShortcut: (accelerator: string) => Promise<{ ok: boolean; message?: string }>;
+  updateReminders: (patch: {
+    enabled?: boolean;
+    defaultRemindMinutes?: number[];
+  }) => Promise<AppSettings>;
+  setOpenAtLogin: (
+    enabled: boolean
+  ) => Promise<{ ok: boolean; openAtLogin?: boolean; error?: string }>;
+  updateInboxWatch: (patch: Partial<InboxWatchSettings>) => Promise<AppSettings>;
+  pickInboxDirectory: () => Promise<{ ok: boolean; directory?: string; canceled?: boolean }>;
   clearAllData: () => Promise<AppStateSnapshot>;
   syncTheme: (theme: ThemeMode) => Promise<{ ok: boolean }>;
 
@@ -105,6 +160,11 @@ const api: BayDeskApi = {
     ipcRenderer.on("baydesk:focus-task", handler);
     return () => ipcRenderer.removeListener("baydesk:focus-task", handler);
   },
+  onFocusNav: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, nav: string) => cb(nav);
+    ipcRenderer.on("baydesk:focus-nav", handler);
+    return () => ipcRenderer.removeListener("baydesk:focus-nav", handler);
+  },
   onWindowMaximizedChanged: (cb) => {
     const handler = (_event: Electron.IpcRendererEvent, maximized: boolean) =>
       cb(maximized);
@@ -117,23 +177,45 @@ const api: BayDeskApi = {
   openExternalUrl: (url) => ipcRenderer.invoke("shell:openExternal", url),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
 
-  analyzeNotice: (text, image) => ipcRenderer.invoke("notice:analyze", text, image),
+  analyzeNotice: (text, image, sourceLabel) =>
+    ipcRenderer.invoke("notice:analyze", text, image, sourceLabel),
+  analyzeNoticeFile: (filePath, extraNote) =>
+    ipcRenderer.invoke("notice:analyzeFile", filePath, extraNote),
+  commitNoticeBatch: (decisions) => ipcRenderer.invoke("task:commitBatch", decisions),
+  createTask: (payload) => ipcRenderer.invoke("task:create", payload),
   ocrImage: (dataUrl) => ipcRenderer.invoke("notice:ocrImage", dataUrl),
   pickNoticeImage: () => ipcRenderer.invoke("notice:pickImage"),
+  pickNoticeAttachment: () => ipcRenderer.invoke("notice:pickAttachment"),
   updateTask: (id, patch) => ipcRenderer.invoke("task:update", id, patch),
   deleteTask: (id) => ipcRenderer.invoke("task:delete", id),
+  restoreTask: (task) => ipcRenderer.invoke("task:restore", task),
   clearCompletedTasks: () => ipcRenderer.invoke("task:clearCompleted"),
   exportIcs: (taskId) => ipcRenderer.invoke("task:exportIcs", taskId),
 
   ingestFiles: (filePaths) => ipcRenderer.invoke("file:ingest", filePaths),
   pickAndIngestFiles: () => ipcRenderer.invoke("file:pickAndIngest"),
   confirmArchive: (payload) => ipcRenderer.invoke("file:confirmArchive", payload),
+  rearchiveFile: (payload) => ipcRenderer.invoke("file:rearchive", payload),
   undoArchive: (id) => ipcRenderer.invoke("file:undo", id),
   deleteArchiveRecord: (id) => ipcRenderer.invoke("file:deleteRecord", id),
   revealInFolder: (targetPath) => ipcRenderer.invoke("file:reveal", targetPath),
+  openFile: (targetPath) => ipcRenderer.invoke("file:open", targetPath),
+  dismissInboxItem: (id) => ipcRenderer.invoke("inbox:dismiss", id),
+  clearInboxItems: () => ipcRenderer.invoke("inbox:clear"),
 
   saveProfileFields: (fields) => ipcRenderer.invoke("profile:saveFields", fields),
   saveTemplates: (templates) => ipcRenderer.invoke("profile:saveTemplates", templates),
+  loadPresetTemplates: () => ipcRenderer.invoke("profile:loadPresetTemplates"),
+
+  upsertNote: (payload) => ipcRenderer.invoke("notes:upsert", payload),
+  deleteNote: (id) => ipcRenderer.invoke("notes:delete", id),
+
+  importIcsSchedule: (options) => ipcRenderer.invoke("schedule:importIcs", options),
+  importTextSchedule: (rawText) => ipcRenderer.invoke("schedule:importText", rawText),
+  saveTimetable: (items) => ipcRenderer.invoke("schedule:saveTimetable", items),
+  exportBackup: (opts) => ipcRenderer.invoke("data:exportBackup", opts),
+  importBackup: () => ipcRenderer.invoke("data:importBackup"),
+  checkUpdate: () => ipcRenderer.invoke("app:checkUpdate"),
 
   updateAiSettings: (patch) => ipcRenderer.invoke("settings:updateAi", patch),
   testAiConnection: () => ipcRenderer.invoke("settings:testAi"),
@@ -141,6 +223,10 @@ const api: BayDeskApi = {
   updateEventTags: (tags) => ipcRenderer.invoke("settings:updateEventTags", tags),
   pickArchiveRoot: () => ipcRenderer.invoke("settings:pickArchiveRoot"),
   updateShortcut: (accelerator) => ipcRenderer.invoke("settings:updateShortcut", accelerator),
+  updateReminders: (patch) => ipcRenderer.invoke("settings:updateReminders", patch),
+  setOpenAtLogin: (enabled) => ipcRenderer.invoke("settings:setOpenAtLogin", enabled),
+  updateInboxWatch: (patch) => ipcRenderer.invoke("settings:updateInboxWatch", patch),
+  pickInboxDirectory: () => ipcRenderer.invoke("settings:pickInboxDirectory"),
   clearAllData: () => ipcRenderer.invoke("settings:clearData"),
   syncTheme: (theme) => ipcRenderer.invoke("settings:updateTheme", theme),
 

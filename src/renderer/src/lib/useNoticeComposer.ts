@@ -1,6 +1,10 @@
 import type React from "react";
 import { useCallback, useRef, useState } from "react";
-import type { NoticeImageInput, TaskItem } from "../../../shared/types";
+import type {
+  NoticeCandidate,
+  NoticeImageInput,
+  TaskItem,
+} from "../../../shared/types";
 import {
   appendOcrText,
   classifyNoticeIngestResult,
@@ -45,6 +49,9 @@ export function useNoticeComposer({
 }: UseNoticeComposerOptions) {
   const [text, setText] = useState("");
   const [attachedImage, setAttachedImage] = useState<NoticeImageInput | null>(null);
+  const [pendingCandidates, setPendingCandidates] = useState<NoticeCandidate[] | null>(
+    null
+  );
   const [busy, setBusy] = useState(false);
   const [ocrBusy, setOcrBusy] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -74,6 +81,13 @@ export function useNoticeComposer({
         if (outcome.shouldClear) {
           setText("");
           setAttachedImage(null);
+          setPendingCandidates(null);
+        }
+
+        if (outcome.kind === "confirm" && outcome.candidates) {
+          setPendingCandidates(outcome.candidates);
+          onFeedback({ tone: "info", message: outcome.message });
+          return;
         }
 
         if (outcome.kind === "task" && outcome.task && onTaskCreated) {
@@ -187,11 +201,20 @@ export function useNoticeComposer({
     [attachImageFile]
   );
 
+  const clearComposer = useCallback(() => {
+    setText("");
+    setAttachedImage(null);
+    setPendingCandidates(null);
+  }, []);
+
   return {
     text,
     setText,
     attachedImage,
     setAttachedImage,
+    pendingCandidates,
+    setPendingCandidates,
+    clearComposer,
     busy,
     ocrBusy,
     canSubmit,

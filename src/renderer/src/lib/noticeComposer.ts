@@ -1,5 +1,6 @@
 import type {
   FileIngestResult,
+  NoticeCandidate,
   NoticeIngestResult,
   TaskItem,
 } from "../../../shared/types";
@@ -10,11 +11,12 @@ export type NoticeFeedbackTone = "ok" | "warn" | "err" | "info";
 export type NoticeCopyStyle = "launcher" | "modal";
 
 export interface NoticeIngestOutcome {
-  kind: "blocked" | "error" | "ignored" | "task";
+  kind: "blocked" | "error" | "ignored" | "task" | "confirm";
   tone: NoticeFeedbackTone;
   message: string;
   shouldClear: boolean;
   task?: TaskItem;
+  candidates?: NoticeCandidate[];
 }
 
 export interface FileIngestSummary {
@@ -66,6 +68,23 @@ export function classifyNoticeIngestResult(
         res.ignoreReason ??
         (style === "modal" ? "非待办通知，已忽略" : "非待办消息，已忽略"),
       shouldClear: true,
+    };
+  }
+
+  if (res.pendingConfirmation && res.candidates && res.candidates.length > 0) {
+    const hasMatch = res.candidates.some((c) => Boolean(c.matchedExisting));
+    const msg =
+      res.candidates.length > 1
+        ? `识别到 ${res.candidates.length} 条事项，请确认入库`
+        : hasMatch
+          ? "检测到相似或时间变更日程，请确认合并方式"
+          : "请确认以下识别结果";
+    return {
+      kind: "confirm",
+      tone: "info",
+      message: msg,
+      shouldClear: false,
+      candidates: res.candidates,
     };
   }
 

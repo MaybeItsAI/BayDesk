@@ -85,7 +85,7 @@ export interface WindowManager {
   getMainWindow: () => BrowserWindow | null;
   getDialogParent: (sender?: WebContents) => BrowserWindow | undefined;
   isMainWindowMaximized: () => boolean;
-  showMainWindow: (focusTaskId?: string) => void;
+  showMainWindow: (focusTaskId?: string, focusNav?: string) => void;
   showLauncherSmooth: () => void;
   hideLauncherSmooth: () => void;
   toggleLauncherWindow: () => void;
@@ -278,7 +278,7 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
     return win;
   }
 
-  function showMainWindow(focusTaskId?: string): void {
+  function showMainWindow(focusTaskId?: string, focusNav?: string): void {
     const createdFresh = !mainWindow || mainWindow.isDestroyed();
     if (createdFresh) {
       mainWindow = createMainWindow();
@@ -288,15 +288,17 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
     win.show();
     win.focus();
 
-    if (focusTaskId) {
+    const dispatchFocus = () => {
+      if (win.isDestroyed()) return;
+      if (focusNav) win.webContents.send("baydesk:focus-nav", focusNav);
+      if (focusTaskId) win.webContents.send("baydesk:focus-task", focusTaskId);
+    };
+
+    if (focusTaskId || focusNav) {
       if (win.webContents.isLoading()) {
-        win.webContents.once("did-finish-load", () => {
-          if (!win.isDestroyed()) {
-            win.webContents.send("baydesk:focus-task", focusTaskId);
-          }
-        });
+        win.webContents.once("did-finish-load", dispatchFocus);
       } else {
-        win.webContents.send("baydesk:focus-task", focusTaskId);
+        dispatchFocus();
       }
     }
   }

@@ -202,7 +202,7 @@ export const SelectPopover: React.FC<SelectPopoverProps> = ({
               ? { bottom: window.innerHeight - coords.top }
               : { top: coords.top }),
           }}
-          className="ui-dialog z-[70] overflow-y-auto rounded-[9px] p-1"
+          className="ui-dialog ui-popover-enter z-[70] overflow-y-auto rounded-[14px] p-1"
         >
           {options.map((opt, idx) => {
             const isSelected = opt.value === value;

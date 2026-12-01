@@ -7,6 +7,10 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import type {
+  AppStateSnapshot,
+  CommitNoticeDecision,
+} from "../../../shared/types";
 import appIcon from "../assets/app-icon.png";
 import { summarizeFileIngestResults } from "../lib/noticeComposer";
 import {
@@ -15,9 +19,16 @@ import {
   type NoticeFeedback,
 } from "../lib/useNoticeComposer";
 import { AttachedImageBanner } from "./AttachedImageBanner";
+import { LauncherAutofillPane } from "./launcher/LauncherAutofillPane";
+import { LauncherSearchPane } from "./launcher/LauncherSearchPane";
+import { NoticeCandidatesPanel } from "./NoticeCandidatesPanel";
+
+type LauncherMode = "capture" | "autofill" | "search";
 
 export const QuickLauncher: React.FC = () => {
   const [visible, setVisible] = useState(false);
+  const [mode, setMode] = useState<LauncherMode>("capture");
+  const [snapshot, setSnapshot] = useState<AppStateSnapshot | null>(null);
   const [fileBusy, setFileBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [status, setStatus] = useState<NoticeFeedback | null>(null);
@@ -26,7 +37,13 @@ export const QuickLauncher: React.FC = () => {
     style: "launcher",
     onFeedback: setStatus,
   });
-  const { focusTextarea } = composer;
+  const { focusTextarea, setPendingCandidates, clearComposer } = composer;
+
+  useEffect(() => {
+    window.baydesk.getState().then(setSnapshot);
+    const unsubState = window.baydesk.onStateChanged(setSnapshot);
+    return unsubState;
+  }, []);
 
   useEffect(() => {
     let raf1 = 0;
@@ -40,7 +57,7 @@ export const QuickLauncher: React.FC = () => {
       raf1 = requestAnimationFrame(() => {
         raf2 = requestAnimationFrame(() => {
           setVisible(true);
-          focusTextarea();
+          if (mode === "capture") focusTextarea();
         });
       });
     };
@@ -55,6 +72,15 @@ export const QuickLauncher: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         window.baydesk.hideLauncher();
+      } else if (e.altKey && e.key === "1") {
+        e.preventDefault();
+        setMode("capture");
+      } else if (e.altKey && e.key === "2") {
+        e.preventDefault();
+        setMode("autofill");
+      } else if (e.altKey && e.key === "3") {
+        e.preventDefault();
+        setMode("search");
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -66,31 +92,37 @@ export const QuickLauncher: React.FC = () => {
       unsubClose();
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [focusTextarea]);
+  }, [focusTextarea, mode]);
 
   const anyBusy = composer.busy || composer.ocrBusy || fileBusy;
   const canSubmit = !fileBusy && composer.canSubmit;
-  const isMac =
-    typeof window !== "undefined" && window.baydesk?.platform === "darwin";
+
+  async function handleConfirmCandidates(decisions: CommitNoticeDecision[]) {
+    const res = await window.baydesk.commitNoticeBatch(decisions);
+    clearComposer();
+    const parts: string[] = [];
+    if (res.createdCount > 0) parts.push(`新增 ${res.createdCount} 条`);
+    if (res.updatedCount > 0) parts.push(`更新 ${res.updatedCount} 条`);
+    setStatus({
+      tone: "ok",
+      message: parts.length > 0 ? `已完成：${parts.join("，")}` : "已跳过全部条目",
+      taskId: res.tasks[0]?.id,
+    });
+  }
 
   async function handleDrop(e: React.DragEvent) {
     e.preventDefault();
     setDragging(false);
+    setMode("capture");
     const files = Array.from(e.dataTransfer.files);
     if (files.length === 0) return;
 
-    // Single or image-only drop -> attach for OCR notice parsing
     const firstImage = files.find(isImageFile);
     if (firstImage && files.every(isImageFile)) {
-      await composer.attachImageFile(
-        firstImage,
-        "图片通知.png",
-        "读取图片文件失败"
-      );
+      await composer.attachImageFile(firstImage, "图片通知.png", "读取图片文件失败");
       return;
     }
 
-    // Course documents -> archive directly
     const paths = files
       .map((f) => window.baydesk.getPathForFile(f))
       .filter(Boolean);
@@ -131,7 +163,7 @@ export const QuickLauncher: React.FC = () => {
         onDrop={handleDrop}
         className="launcher-panel relative flex h-full flex-col overflow-hidden rounded-[14px]"
       >
-        <div className="drag-region flex h-11 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4 select-none">
+        <div className="drag-region flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 select-none">
           <div className="flex items-center gap-2">
             <img
               src={appIcon}
@@ -139,9 +171,31 @@ export const QuickLauncher: React.FC = () => {
               draggable={false}
               className="h-5 w-5 shrink-0 object-contain drop-shadow-[0_1px_1.5px_rgba(15,23,42,0.12)]"
             />
-            <span className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
-              BayDesk
-            </span>
+            <div className="no-drag ui-segmented">
+              {(
+                [
+                  { key: "capture", label: "速录" },
+                  { key: "autofill", label: "本地速填" },
+                  { key: "search", label: "速搜" },
+                ] as Array<{ key: LauncherMode; label: string }>
+              ).map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    setMode(item.key);
+                    setStatus(null);
+                  }}
+                  className={`h-[24px] rounded-[5px] px-2.5 text-[11.5px] font-[520] transition-all cursor-pointer ${
+                    mode === item.key
+                      ? "bg-[var(--surface-canvas)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="no-drag flex items-center gap-1.5">
@@ -167,100 +221,140 @@ export const QuickLauncher: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-3.5 pb-2.5">
-          {composer.attachedImage && (
-            <AttachedImageBanner
-              compact
-              image={composer.attachedImage}
-              subtitle="支持直接解析或先提取文字"
-              ocrBusy={composer.ocrBusy}
-              disabled={anyBusy}
-              onExtractOcr={composer.handleExtractOcr}
-              onRemove={() => composer.setAttachedImage(null)}
-            />
-          )}
+        {mode === "capture" && (
+          <>
+            <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-3.5 pb-2.5">
+              {composer.pendingCandidates ? (
+                <NoticeCandidatesPanel
+                  compact
+                  candidates={composer.pendingCandidates}
+                  onCancel={() => {
+                    setPendingCandidates(null);
+                    setStatus(null);
+                  }}
+                  onConfirm={handleConfirmCandidates}
+                />
+              ) : (
+                <>
+                  {composer.attachedImage && (
+                    <AttachedImageBanner
+                      compact
+                      image={composer.attachedImage}
+                      ocrBusy={composer.ocrBusy}
+                      disabled={anyBusy}
+                      onExtractOcr={composer.handleExtractOcr}
+                      onRemove={() => composer.setAttachedImage(null)}
+                    />
+                  )}
 
-          <textarea
-            ref={composer.textareaRef}
-            value={composer.text}
-            onChange={(e) => composer.setText(e.target.value)}
-            onPaste={composer.handlePaste}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && canSubmit) {
-                e.preventDefault();
-                composer.submitNotice(composer.text);
-              }
-            }}
-            placeholder="粘贴通知文本、Ctrl+V 粘贴截图，或拖入图片 / 课程文件…"
-            className="min-h-0 flex-1 w-full resize-none rounded-[9px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none"
-          />
-        </div>
+                  <textarea
+                    ref={composer.textareaRef}
+                    value={composer.text}
+                    onChange={(e) => composer.setText(e.target.value)}
+                    onPaste={composer.handlePaste}
+                    onKeyDown={(e) => {
+                      if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && canSubmit) {
+                        e.preventDefault();
+                        composer.submitNotice(composer.text);
+                      }
+                    }}
+                    placeholder="粘贴通知文本（支持多条 DDL 提取）、Ctrl+V 粘贴截图，或拖入图片 / 课程文件…"
+                    className="min-h-0 flex-1 w-full resize-none rounded-[9px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none"
+                  />
+                </>
+              )}
+            </div>
 
-        {status && (
-          <div
-            className={`mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-[8px] border px-3 py-1.5 text-[12px] font-[500] ${
-              status.tone === "ok"
-                ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
-                : status.tone === "warn"
-                  ? "border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
-                  : status.tone === "info"
-                    ? "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
-                    : "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
-            }`}
-          >
-            <span className="min-w-0 truncate">{status.message}</span>
-            {status.taskId && (
-              <button
-                type="button"
-                onClick={() => {
-                  window.baydesk.openMainWindow(status.taskId);
-                  window.baydesk.hideLauncher();
-                }}
-                className="shrink-0 rounded-[5px] bg-black/5 px-2 py-0.5 text-[11px] font-[540] transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 cursor-pointer"
+            {status && !composer.pendingCandidates && (
+              <div
+                className={`mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-[8px] border px-3 py-1.5 text-[12px] font-[500] ${
+                  status.tone === "ok"
+                    ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                    : status.tone === "warn"
+                      ? "border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
+                      : status.tone === "info"
+                        ? "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                        : "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
+                }`}
               >
-                查看详情
-              </button>
+                <span className="min-w-0 truncate">{status.message}</span>
+                {status.taskId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.baydesk.openMainWindow(status.taskId);
+                      window.baydesk.hideLauncher();
+                    }}
+                    className="shrink-0 rounded-[5px] bg-black/5 px-2 py-0.5 text-[11px] font-[540] transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 cursor-pointer"
+                  >
+                    查看详情
+                  </button>
+                )}
+              </div>
             )}
-          </div>
+
+            {!composer.pendingCandidates && (
+              <div className="flex items-center justify-between gap-2 px-3.5 pb-3.5 select-none">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={anyBusy}
+                    onClick={composer.handlePickImage}
+                    className="btn-secondary btn-sm"
+                  >
+                    <ImagePlus className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
+                    <span>图片</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={anyBusy}
+                    onClick={composer.handleReadClipboard}
+                    className="btn-secondary btn-sm"
+                  >
+                    <ClipboardPaste className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
+                    <span>剪贴板</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!canSubmit}
+                  onClick={() => composer.submitNotice(composer.text)}
+                  className="btn-primary btn-sm"
+                >
+                  <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span>{composer.busy || fileBusy ? "解析中…" : "解析"}</span>
+                </button>
+              </div>
+            )}
+          </>
         )}
 
-        <div className="flex items-center justify-between gap-2 px-3.5 pb-3.5 select-none">
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={anyBusy}
-              onClick={composer.handlePickImage}
-              className="btn-secondary btn-sm"
-            >
-              <ImagePlus className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
-              <span>图片</span>
-            </button>
-            <button
-              type="button"
-              disabled={anyBusy}
-              onClick={composer.handleReadClipboard}
-              className="btn-secondary btn-sm"
-            >
-              <ClipboardPaste className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
-              <span>剪贴板</span>
-            </button>
-          </div>
+        {mode === "autofill" && (
+          <LauncherAutofillPane
+            fields={snapshot?.profileFields ?? []}
+            templates={snapshot?.templates ?? []}
+            onCopied={(label) => {
+              setStatus({ tone: "ok", message: `已复制到剪贴板：${label}` });
+              setTimeout(() => window.baydesk.hideLauncher(), 420);
+            }}
+          />
+        )}
 
-          <div className="flex items-center gap-2">
-            <span className="hidden text-[11px] text-[var(--ink-faint)] sm:inline">
-              {isMac ? "⌘+Enter 解析" : "Ctrl+Enter 解析"}
-            </span>
-            <button
-              type="button"
-              disabled={!canSubmit}
-              onClick={() => composer.submitNotice(composer.text)}
-              className="btn-primary btn-sm"
-            >
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
-              <span>{composer.busy || fileBusy ? "解析中…" : "解析"}</span>
-            </button>
-          </div>
-        </div>
+        {mode === "search" && (
+          <LauncherSearchPane
+            tasks={snapshot?.tasks ?? []}
+            archives={snapshot?.archives ?? []}
+            onOpenTask={(taskId) => {
+              window.baydesk.openMainWindow(taskId);
+              window.baydesk.hideLauncher();
+            }}
+            onOpenFile={async (targetPath) => {
+              await window.baydesk.openFile(targetPath);
+              window.baydesk.hideLauncher();
+            }}
+          />
+        )}
 
         {dragging && (
           <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[14px] bg-[var(--surface-canvas)]/92 backdrop-blur-[2px]">

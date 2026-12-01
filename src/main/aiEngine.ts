@@ -7,12 +7,19 @@ export interface RawNoticeModelOutput {
   course_or_org: string | null;
   time_quote?: string | null;
   due_datetime: string | null;
+  start_datetime?: string | null;
+  end_datetime?: string | null;
   location_or_link: string | null;
   ocr_text?: string | null;
   confidence: number;
   needs_review: boolean;
   missing_fields: string[];
   reason: string;
+}
+
+export interface ValidatedNoticeItem {
+  parsed: RawNoticeModelOutput;
+  validationWarnings: string[];
 }
 
 export interface RawFileModelOutput {
@@ -35,6 +42,8 @@ export interface EngineCallResult<T> {
   blockedByPrivacy: boolean;
   privacyReason?: string;
   parsed: T | null;
+  parsedItems?: Array<{ parsed: T; validationWarnings: string[] }>;
+  ocrText?: string;
   validationWarnings: string[];
   latencyMs: number;
   error?: string;
@@ -138,10 +147,15 @@ function stripJsonPayload(text: string): string {
   let cleaned = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
   const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fenceMatch) cleaned = fenceMatch[1].trim();
-  const first = cleaned.indexOf("{");
-  const last = cleaned.lastIndexOf("}");
-  if (first !== -1 && last !== -1 && last > first) {
-    cleaned = cleaned.slice(first, last + 1);
+  const firstObj = cleaned.indexOf("{");
+  const firstArr = cleaned.indexOf("[");
+  if (firstArr !== -1 && (firstObj === -1 || firstArr < firstObj)) {
+    const lastArr = cleaned.lastIndexOf("]");
+    if (lastArr > firstArr) return cleaned.slice(firstArr, lastArr + 1);
+  }
+  const lastObj = cleaned.lastIndexOf("}");
+  if (firstObj !== -1 && lastObj !== -1 && lastObj > firstObj) {
+    cleaned = cleaned.slice(firstObj, lastObj + 1);
   }
   return cleaned;
 }
@@ -334,29 +348,81 @@ ${tagLines}
 2. tags 必须严格从上方「可选事件标签列表」中按示例语境精确匹配；绝不允许自创标签。
 3. 若通知说“原定X推迟/改到Y”，只取最终生效的新时间 Y，忽略旧时间与顺带提到的无关日期。
 4. time_quote 必须摘抄原文里表示生效时间的原词片段（如 "下周二晚23:59"），如果原文压根没有时间（例如只说“尽快”），time_quote 和 due_datetime 必须都填 null，绝对禁止编造日期！
-5. due_datetime 格式严格为 "YYYY-MM-DD HH:mm" 或 "YYYY-MM-DD" 或 null。
-6. 缺少时间或信息模糊时，把缺失字段名放进 missing_fields，并将 needs_review 设为 true。${
+5. due_datetime 格式严格为 "YYYY-MM-DD HH:mm" 或 "YYYY-MM-DD" 或 null；若明确包含起止时间段（如 14:00-16:00），同时填写 start_datetime 与 end_datetime（格式同上），否则均为 null。
+6. 缺少时间或信息模糊时，把缺失字段名放进 missing_fields，并将 needs_review 设为 true。
+7. 如果一条通知包含多个独立 DDL/考试/活动（如期末安排、多份作业），请全部拆出并放入 items 数组（最多 10 条）；只有 1 条事项时直接放进 items 数组（长度 1）或单对象均可。${
     withImage
-      ? "\n7. 请先准确识别图片中的全部通知文字并放入 ocr_text 字段，再结合附带文字完成结构化提取。"
+      ? "\n8. 请先准确识别图片中的全部通知文字并放入顶层 ocr_text 字段，再结合附带文字完成结构化提取。"
       : ""
   }
 
 输出 JSON 结构：
-{
-  "intent": "ddl" | "event" | "admin" | "ignore",
-  "tags": ["精确匹配自上方白名单的标签名"],
-  "title": "简洁事项标题",
-  "course_or_org": "所属课程或主办方，无则 null",
-  "time_quote": "原文时间片段或 null",
-  "due_datetime": "YYYY-MM-DD HH:mm 或 YYYY-MM-DD 或 null",
-  "location_or_link": "地点/提交方式/链接或 null",${
-    withImage ? '\n  "ocr_text": "图片识别出的完整文本",' : ""
-  }
-  "confidence": 0.0~1.0,
-  "needs_review": true/false,
-  "missing_fields": [],
-  "reason": "一句话说明依据"
+{${withImage ? '\n  "ocr_text": "图片识别出的完整文本",' : ""}
+  "items": [
+    {
+      "intent": "ddl" | "event" | "admin" | "ignore",
+      "tags": ["精确匹配自上方白名单的标签名"],
+      "title": "简洁事项标题",
+      "course_or_org": "所属课程或主办方，无则 null",
+      "time_quote": "原文时间片段或 null",
+      "due_datetime": "YYYY-MM-DD HH:mm 或 YYYY-MM-DD 或 null",
+      "start_datetime": "YYYY-MM-DD HH:mm 或 null",
+      "end_datetime": "YYYY-MM-DD HH:mm 或 null",
+      "location_or_link": "地点/提交方式/链接或 null",
+      "confidence": 0.0~1.0,
+      "needs_review": true/false,
+      "missing_fields": [],
+      "reason": "一句话说明依据"
+    }
+  ]
 }`;
+}
+
+export function parseNoticeModelResponse(
+  rawContent: string,
+  originalText: string,
+  referenceDateStr: string,
+  allowedTagNames?: string[]
+): { items: ValidatedNoticeItem[]; ocrText?: string } {
+  const decoded = JSON.parse(stripJsonPayload(rawContent)) as unknown;
+  let rawItems: RawNoticeModelOutput[] = [];
+  let ocrText: string | undefined;
+
+  if (Array.isArray(decoded)) {
+    rawItems = decoded as RawNoticeModelOutput[];
+  } else if (decoded && typeof decoded === "object") {
+    const obj = decoded as Record<string, unknown>;
+    if (typeof obj.ocr_text === "string" && obj.ocr_text.trim()) {
+      ocrText = obj.ocr_text.trim();
+    }
+    if (Array.isArray(obj.items)) {
+      rawItems = obj.items as RawNoticeModelOutput[];
+    } else {
+      rawItems = [decoded as RawNoticeModelOutput];
+    }
+  }
+
+  const combinedSource = [ocrText ?? "", originalText.trim()]
+    .filter(Boolean)
+    .join("\n");
+
+  const items: ValidatedNoticeItem[] = rawItems
+    .filter((it): it is RawNoticeModelOutput => Boolean(it && typeof it === "object"))
+    .slice(0, 10)
+    .map((item) => {
+      if (!ocrText && typeof item.ocr_text === "string" && item.ocr_text.trim()) {
+        ocrText = item.ocr_text.trim();
+      }
+      const validationWarnings = postValidateNotice(
+        item,
+        combinedSource || originalText,
+        referenceDateStr,
+        allowedTagNames
+      );
+      return { parsed: item, validationWarnings };
+    });
+
+  return { items, ocrText };
 }
 
 export async function analyzeNoticeText(
@@ -386,13 +452,20 @@ export async function analyzeNoticeText(
       `请解析以下通知文本：\n"""\n${text.slice(0, 4000)}\n"""`
     );
 
-    const parsed = JSON.parse(stripJsonPayload(content)) as RawNoticeModelOutput;
     const allowedTagNames = eventTags.map((t) => t.name);
-    const warnings = postValidateNotice(parsed, text, referenceDateStr, allowedTagNames);
+    const { items, ocrText } = parseNoticeModelResponse(
+      content,
+      text,
+      referenceDateStr,
+      allowedTagNames
+    );
+    const primary = items[0] ?? null;
     return {
       blockedByPrivacy: false,
-      parsed,
-      validationWarnings: warnings,
+      parsed: primary?.parsed ?? null,
+      parsedItems: items,
+      ocrText,
+      validationWarnings: primary?.validationWarnings ?? [],
       latencyMs,
     };
   } catch (err) {
@@ -443,21 +516,20 @@ export async function analyzeNoticeWithVision(
 
   try {
     const { content, latencyMs } = await callLlm(config, systemPrompt, userContent);
-    const parsed = JSON.parse(stripJsonPayload(content)) as RawNoticeModelOutput;
-    const combinedSource = [parsed.ocr_text ?? "", extraText.trim()]
-      .filter(Boolean)
-      .join("\n");
     const allowedTagNames = eventTags.map((t) => t.name);
-    const warnings = postValidateNotice(
-      parsed,
-      combinedSource,
+    const { items, ocrText } = parseNoticeModelResponse(
+      content,
+      extraText,
       referenceDateStr,
       allowedTagNames
     );
+    const primary = items[0] ?? null;
     return {
       blockedByPrivacy: false,
-      parsed,
-      validationWarnings: warnings,
+      parsed: primary?.parsed ?? null,
+      parsedItems: items,
+      ocrText,
+      validationWarnings: primary?.validationWarnings ?? [],
       latencyMs,
     };
   } catch (err) {

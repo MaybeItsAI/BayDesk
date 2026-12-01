@@ -1,12 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  BookOpen,
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Plus,
+  Upload,
   X,
 } from "lucide-react";
-import type { EventTag, TaskItem } from "../../../shared/types";
+import type {
+  CourseScheduleItem,
+  EventTag,
+  TaskItem,
+} from "../../../shared/types";
+import { ScheduleImportModal } from "../components/ScheduleImportModal";
 import {
   formatYmd,
   getMonthGridDays,
@@ -17,12 +25,15 @@ import { getCourseTone, getTagTone } from "../lib/palette";
 
 interface CalendarViewProps {
   tasks: TaskItem[];
+  timetable: CourseScheduleItem[];
   courses: string[];
   eventTags: EventTag[];
   selectedCourse: string | null;
   searchQuery: string;
   selectedTaskId: string | null;
+  headerSwitcher?: React.ReactNode;
   onSelectTask: (taskId: string) => void;
+  onQuickCreateForDate: (dateYmd: string) => void;
   onClearCourseFilter: () => void;
   onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
 }
@@ -40,12 +51,15 @@ const WEEKDAY_LABELS = ["周一", "周二", "周三", "周四", "周五", "周�
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
   tasks,
+  timetable,
   courses,
   eventTags,
   selectedCourse,
   searchQuery,
   selectedTaskId,
+  headerSwitcher,
   onSelectTask,
+  onQuickCreateForDate,
   onClearCourseFilter,
   onToast,
 }) => {
@@ -53,7 +67,23 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [cursor, setCursor] = useState<Date>(() => new Date());
   const [dayPopover, setDayPopover] = useState<DayPopoverState | null>(null);
   const [unscheduledOpen, setUnscheduledOpen] = useState(false);
+  const [showTimetable, setShowTimetable] = useState(true);
+  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  const timetableByWeekday = useMemo(() => {
+    const map = new Map<number, CourseScheduleItem[]>();
+    for (const item of timetable) {
+      if (selectedCourse && item.course !== selectedCourse) continue;
+      const list = map.get(item.weekday) ?? [];
+      list.push(item);
+      map.set(item.weekday, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.startTime.localeCompare(b.startTime));
+    }
+    return map;
+  }, [timetable, selectedCourse]);
 
   const todayKey = formatYmd(new Date());
   const q = searchQuery.trim().toLowerCase();
@@ -234,7 +264,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {headerSwitcher}
           {unscheduledTasks.length > 0 && (
             <button
               type="button"
@@ -270,6 +301,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               </button>
             ))}
           </div>
+
+          {mode === "week" && timetable.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowTimetable((v) => !v)}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-[520] transition-colors cursor-pointer ${
+                showTimetable
+                  ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                  : "border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-secondary)]"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" strokeWidth={1.9} />
+              <span>课表</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setScheduleModalOpen(true)}
+            className="btn-secondary btn-sm"
+          >
+            <Upload className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
+            <span>导入课表</span>
+          </button>
 
           <button
             type="button"
@@ -312,7 +367,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   return (
                     <div
                       key={key}
-                      className={`flex min-h-[100px] flex-col p-1.5 ${
+                      className={`group/cell flex min-h-[100px] flex-col p-1.5 ${
                         idx % 7 !== 6 ? "border-r border-[var(--border-subtle)]" : ""
                       } ${idx < 35 ? "border-b border-[var(--border-subtle)]" : ""} ${
                         isToday
@@ -322,7 +377,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             : "bg-[var(--surface-subtle)]/55"
                       }`}
                     >
-                      <div className="mb-1 flex items-center justify-end px-0.5">
+                      <div className="mb-1 flex items-center justify-between px-0.5">
+                        <button
+                          type="button"
+                          onClick={() => onQuickCreateForDate(key)}
+                          title={`在 ${key} 新建日程`}
+                          aria-label={`在 ${key} 新建日程`}
+                          className="flex h-5 w-5 items-center justify-center rounded-[5px] text-[var(--ink-muted)] opacity-0 transition-all group-hover/cell:opacity-100 focus:opacity-100 hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] cursor-pointer"
+                        >
+                          <Plus className="h-3 w-3" strokeWidth={2.2} />
+                        </button>
                         <span
                           className={`tabular-nums flex h-6 w-6 items-center justify-center rounded-full text-[12px] ${
                             isToday
@@ -423,6 +487,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     </div>
 
                     <div className="flex-1 space-y-2 overflow-y-auto p-2">
+                      {showTimetable &&
+                        (timetableByWeekday.get(idx + 1) ?? []).map((cls) => (
+                          <div
+                            key={cls.id}
+                            className="rounded-[8px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/80 px-2.5 py-2 text-left"
+                          >
+                            <div className="tabular-nums text-[10.5px] font-[520] text-[var(--ink-muted)]">
+                              {cls.startTime}–{cls.endTime}
+                            </div>
+                            <div className="mt-0.5 truncate text-[12px] font-[540] text-[var(--ink-secondary)]">
+                              {cls.course}
+                            </div>
+                            {cls.location && (
+                              <div className="truncate text-[10.5px] text-[var(--ink-faint)]">
+                                {cls.location}
+                              </div>
+                            )}
+                          </div>
+                        ))}
                       {dayTasks.map((t) => {
                         const tone = getCourseTone(t.courseOrOrg, courses);
                         const { time } = splitDueDatetime(t.dueDatetime);
@@ -514,10 +597,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               >
                 <X className="h-3.5 w-3.5" strokeWidth={2} />
               </button>
-            </div>
-
-            <div className="px-3.5 pt-2.5 text-[11.5px] text-[var(--ink-muted)]">
-              点击任意事项即可在详情抽屉中补全日期
             </div>
 
             <div className="flex-1 space-y-2 overflow-y-auto p-3">
@@ -614,6 +693,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </div>
         </div>
       )}
+      <ScheduleImportModal
+        open={scheduleModalOpen}
+        timetable={timetable}
+        onClose={() => setScheduleModalOpen(false)}
+        onToast={onToast}
+      />
     </div>
   );
 };

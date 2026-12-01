@@ -1,7 +1,21 @@
+import {
+  DEFAULT_DASHBOARD_WIDGETS,
+  normalizeDashboardWidgets,
+  normalizeDefaultNav,
+  type DashboardWidgetConfig,
+  type DefaultNavPreference,
+} from "./dashboardWidgets";
+import {
+  createDefaultGridLayout,
+  normalizeGridLayout,
+  type GridWidgetItem,
+} from "./gridLayout";
+
+export type { DefaultNavPreference };
+export { normalizeDefaultNav };
 export type AccentPreference = "blue" | "indigo" | "teal" | "violet" | "slate";
 export type FontPreference = "sans" | "serif" | "mono" | "system";
 export type DensityPreference = "standard" | "compact";
-export type DefaultNavPreference = "overview" | "calendar" | "files";
 
 export interface UiPreferences {
   accent: AccentPreference;
@@ -9,6 +23,8 @@ export interface UiPreferences {
   density: DensityPreference;
   defaultNav: DefaultNavPreference;
   showCoursesInSidebar: boolean;
+  dashboardWidgets: DashboardWidgetConfig[];
+  gridLayout: GridWidgetItem[];
 }
 
 const STORAGE_KEY = "baydesk-ui-preferences";
@@ -19,18 +35,25 @@ const DEFAULT_PREFS: UiPreferences = {
   density: "standard",
   defaultNav: "overview",
   showCoursesInSidebar: true,
+  dashboardWidgets: DEFAULT_DASHBOARD_WIDGETS.map((w) => ({ ...w })),
+  gridLayout: createDefaultGridLayout(),
 };
 
 const VALID_ACCENTS: AccentPreference[] = ["blue", "indigo", "teal", "violet", "slate"];
 const VALID_FONTS: FontPreference[] = ["sans", "serif", "mono", "system"];
 const VALID_DENSITIES: DensityPreference[] = ["standard", "compact"];
-const VALID_NAVS: DefaultNavPreference[] = ["overview", "calendar", "files"];
 
 export function loadUiPreferences(): UiPreferences {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PREFS };
-    const parsed = JSON.parse(raw) as Partial<UiPreferences>;
+    if (!raw) {
+      return {
+        ...DEFAULT_PREFS,
+        dashboardWidgets: DEFAULT_DASHBOARD_WIDGETS.map((w) => ({ ...w })),
+        gridLayout: createDefaultGridLayout(),
+      };
+    }
+    const parsed = JSON.parse(raw) as Partial<UiPreferences> & { defaultNav?: string };
     return {
       accent:
         parsed.accent && VALID_ACCENTS.includes(parsed.accent)
@@ -44,17 +67,20 @@ export function loadUiPreferences(): UiPreferences {
         parsed.density && VALID_DENSITIES.includes(parsed.density)
           ? parsed.density
           : DEFAULT_PREFS.density,
-      defaultNav:
-        parsed.defaultNav && VALID_NAVS.includes(parsed.defaultNav)
-          ? parsed.defaultNav
-          : DEFAULT_PREFS.defaultNav,
+      defaultNav: normalizeDefaultNav(parsed.defaultNav),
       showCoursesInSidebar:
         typeof parsed.showCoursesInSidebar === "boolean"
           ? parsed.showCoursesInSidebar
           : DEFAULT_PREFS.showCoursesInSidebar,
+      dashboardWidgets: normalizeDashboardWidgets(parsed.dashboardWidgets),
+      gridLayout: normalizeGridLayout(parsed.gridLayout),
     };
   } catch {
-    return { ...DEFAULT_PREFS };
+    return {
+      ...DEFAULT_PREFS,
+      dashboardWidgets: DEFAULT_DASHBOARD_WIDGETS.map((w) => ({ ...w })),
+      gridLayout: createDefaultGridLayout(),
+    };
   }
 }
 
