@@ -22,6 +22,7 @@ import { CreateModal } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
 import { TaskInspector } from "./components/TaskInspector";
 import { getCourseTone } from "./lib/palette";
+import { resolveSearchEscapeAction, type Shortcut } from "./lib/shortcut";
 import {
   applyThemeToDocument,
   loadThemePreference,
@@ -29,6 +30,7 @@ import {
   saveThemePreference,
   type ThemePreference,
 } from "./lib/theme";
+import { useShortcuts } from "./lib/useShortcuts";
 import { CalendarView } from "./views/CalendarView";
 import { FilesView } from "./views/FilesView";
 import { OverviewView } from "./views/OverviewView";
@@ -61,6 +63,9 @@ export default function App() {
   } | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  const overlayOpen = createModalOpen || selectedTaskId !== null;
 
   useEffect(() => {
     document.documentElement.dataset.platform = platform;
@@ -83,21 +88,35 @@ export default function App() {
     return unsub;
   }, [isLauncher]);
 
-  useEffect(() => {
-    if (isLauncher) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
+  const shortcuts: Shortcut[] = [
+    {
+      id: "focus-search",
+      label: "聚焦搜索栏",
+      spec: { key: "k", mod: true },
+      inEditable: true,
+      whenOverlay: true,
+      run: () => searchInputRef.current?.focus(),
+    },
+    {
+      id: "open-settings",
+      label: "打开设置",
+      spec: { key: ",", mod: true },
+      inEditable: true,
+      whenOverlay: true,
+      run: () => setNav("settings"),
+    },
+    {
+      id: "focus-search-slash",
+      label: "聚焦搜索栏",
+      spec: { key: "/" },
+      run: () => {
         searchInputRef.current?.focus();
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === ",") {
-        e.preventDefault();
-        setNav("settings");
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isLauncher]);
+        searchInputRef.current?.select();
+      },
+    },
+  ];
+
+  useShortcuts(shortcuts, { overlayOpen }, !isLauncher);
 
   const inspectedTask = useMemo(() => {
     if (!state || !selectedTaskId) return null;
@@ -327,19 +346,60 @@ export default function App() {
               ref={searchInputRef}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                if (e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                const action = resolveSearchEscapeAction(searchQuery);
+                if (action === "clear") {
+                  setSearchQuery("");
+                } else {
+                  e.currentTarget.blur();
+                }
+              }}
               placeholder="搜索日程、课程或文件"
-              className="h-11 w-full rounded-full bg-[var(--m3-surface-container)] pr-10 pl-11 text-[14px] text-[var(--m3-on-surface)] placeholder:text-[var(--m3-on-surface-muted)] transition-colors focus:bg-[var(--m3-surface-canvas)] focus:shadow-xs focus:outline-none"
+              aria-keyshortcuts="/ Escape"
+              aria-label="搜索日程、课程或文件（按 / 聚焦）"
+              className={`h-11 w-full rounded-full bg-[var(--m3-surface-container)] pl-11 text-[14px] text-[var(--m3-on-surface)] placeholder:text-[var(--m3-on-surface-muted)] transition-colors focus:bg-[var(--m3-surface-canvas)] focus:shadow-xs focus:outline-none ${
+                searchFocused
+                  ? searchQuery
+                    ? "pr-10"
+                    : "pr-4"
+                  : searchQuery
+                    ? "pr-[4.5rem]"
+                    : "pr-12"
+              }`}
             />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="清空搜索"
-                className="absolute right-2.5 flex h-7 w-7 items-center justify-center rounded-full text-[var(--m3-on-surface-muted)] hover:bg-[var(--m3-hover)] cursor-pointer"
-              >
-                <X className="h-4 w-4" strokeWidth={1.8} />
-              </button>
-            )}
+            <div className="absolute right-2.5 flex items-center gap-1.5">
+              {!searchFocused && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label="按斜杠键聚焦搜索栏"
+                  title="按 / 聚焦搜索栏"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    searchInputRef.current?.focus();
+                  }}
+                  className="flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--m3-outline)] bg-[var(--m3-surface-canvas)] px-1.5 text-[11px] leading-none font-medium text-[var(--m3-on-surface-muted)] shadow-[0_1px_0_rgba(0,0,0,0.04)] transition-colors hover:text-[var(--m3-on-surface)]"
+                >
+                  <kbd className="font-sans">/</kbd>
+                </button>
+              )}
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  onMouseDown={(e) => e.preventDefault()}
+                  aria-label="清空搜索"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--m3-on-surface-muted)] hover:bg-[var(--m3-hover)] cursor-pointer"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.8} />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Right High-Value Controls + Native-style Window Buttons */}
