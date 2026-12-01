@@ -14,8 +14,30 @@ export interface ExtractedFileContext {
   extractorNote: string;
 }
 
+export interface FileExtractorInput {
+  filePath: string;
+  originalName: string;
+  ext: string;
+  sizeBytes: number;
+  maxChars: number;
+}
+
+export interface FileExtractorOutput {
+  snippet: string;
+  extractorNote: string;
+}
+
+export interface FileExtractor {
+  id: string;
+  extensions: readonly string[];
+  extract: (
+    input: FileExtractorInput
+  ) => Promise<FileExtractorOutput> | FileExtractorOutput;
+}
+
 const MAX_SNIPPET_CHARS = 2000;
-const PLAIN_TEXT_EXTS = new Set([
+
+const PLAIN_TEXT_EXTENSIONS = [
   ".md",
   ".txt",
   ".tex",
@@ -32,7 +54,7 @@ const PLAIN_TEXT_EXTS = new Set([
   ".h",
   ".html",
   ".css",
-]);
+] as const;
 
 function decodeZipEntryName(rawName: Buffer, fallbackName: string): string {
   // Check UTF-8 roundtrip; if replacement character appears, decode as GBK (common in Windows zips)
@@ -43,11 +65,12 @@ function decodeZipEntryName(rawName: Buffer, fallbackName: string): string {
   try {
     return iconv.decode(rawName, "gbk");
   } catch {
+    // 异常编码条目安全回退到压缩包原始条目名
     return fallbackName;
   }
 }
 
-function extractPptxSlides(filePath: string): string {
+function extractPptxSlides(filePath: string, maxChars: number): string {
   const zip = new AdmZip(filePath);
   const slideEntries = zip
     .getEntries()
@@ -73,10 +96,10 @@ function extractPptxSlides(filePath: string): string {
       chunks.push(texts.join(" "));
     }
   }
-  return chunks.join("\n").slice(0, MAX_SNIPPET_CHARS);
+  return chunks.join("\n").slice(0, maxChars);
 }
 
-function extractZipListing(filePath: string): string {
+function extractZipListing(filePath: string, maxChars: number): string {
   const zip = new AdmZip(filePath);
   const entries = zip
     .getEntries()
@@ -87,103 +110,136 @@ function extractZipListing(filePath: string): string {
   if (entries.length === 0) return "";
   return `Archive entries (${entries.length}):\n${entries.join("\n")}`.slice(
     0,
-    MAX_SNIPPET_CHARS
+    maxChars
   );
 }
 
+const pdfExtractor: FileExtractor = {
+  id: "pdf",
+  extensions: [".pdf"],
+  async extract({ filePath, maxChars }) {
+    const buf = readFileSync(filePath);
+    const { text, totalPages } = await extractText(new Uint8Array(buf), {
+      mergePages: false,
+    });
+    const snippet = (Array.isArray(text) ? text.slice(0, 2).join("\n") : String(text))
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, maxChars);
+    return {
+      snippet,
+      extractorNote: `PDF 共 ${totalPages} 页，已本地提取前 ${Math.min(2, totalPages)} 页文本摘要`,
+    };
+  },
+};
+
+const docxExtractor: FileExtractor = {
+  id: "docx",
+  extensions: [".docx"],
+  async extract({ filePath, maxChars }) {
+    const result = await mammoth.extractRawText({ path: filePath });
+    const snippet = result.value
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, maxChars);
+    return {
+      snippet,
+      extractorNote: "已本地提取 Word (.docx) 前部正文摘要",
+    };
+  },
+};
+
+const pptxExtractor: FileExtractor = {
+  id: "pptx",
+  extensions: [".pptx"],
+  extract({ filePath, maxChars }) {
+    return {
+      snippet: extractPptxSlides(filePath, maxChars),
+      extractorNote: "已本地提取 PPT (.pptx) 前 5 页文本摘要",
+    };
+  },
+};
+
+const zipExtractor: FileExtractor = {
+  id: "zip",
+  extensions: [".zip"],
+  extract({ filePath, maxChars }) {
+    return {
+      snippet: extractZipListing(filePath, maxChars),
+      extractorNote: "已本地读取压缩包内部文件目录列表（含 GBK/UTF-8 编码兼容）",
+    };
+  },
+};
+
+const plainTextExtractor: FileExtractor = {
+  id: "plain-text",
+  extensions: PLAIN_TEXT_EXTENSIONS,
+  extract({ filePath, ext, maxChars }) {
+    const raw = readFileSync(filePath, "utf-8");
+    return {
+      snippet: raw.trim().slice(0, maxChars),
+      extractorNote: `已本地读取纯文本文件 (${ext}) 前部摘要`,
+    };
+  },
+};
+
+// 文件解析器注册表：新增文件格式时只需追加提取器对象，避免长 if/else 分支。
+export const FILE_EXTRACTORS: readonly FileExtractor[] = [
+  pdfExtractor,
+  docxExtractor,
+  pptxExtractor,
+  zipExtractor,
+  plainTextExtractor,
+];
+
+export function findFileExtractor(
+  ext: string,
+  extractors: readonly FileExtractor[] = FILE_EXTRACTORS
+): FileExtractor | undefined {
+  const normalized = ext.trim().toLowerCase();
+  if (!normalized) return undefined;
+  return extractors.find((item) => item.extensions.includes(normalized));
+}
+
 export async function extractLocalFileContext(
-  filePath: string
+  filePath: string,
+  extractors: readonly FileExtractor[] = FILE_EXTRACTORS
 ): Promise<ExtractedFileContext> {
   const stat = statSync(filePath);
   const originalName = basename(filePath);
   const ext = extname(filePath).toLowerCase();
+  const base = {
+    originalPath: filePath,
+    originalName,
+    ext,
+    sizeBytes: stat.size,
+  };
 
   try {
-    if (ext === ".pdf") {
-      const buf = readFileSync(filePath);
-      const { text, totalPages } = await extractText(new Uint8Array(buf), {
-        mergePages: false,
-      });
-      const snippet = (Array.isArray(text) ? text.slice(0, 2).join("\n") : String(text))
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, MAX_SNIPPET_CHARS);
+    const extractor = findFileExtractor(ext, extractors);
+    if (!extractor) {
       return {
-        originalPath: filePath,
-        originalName,
-        ext,
-        sizeBytes: stat.size,
-        snippet,
-        extractorNote: `PDF 共 ${totalPages} 页，已本地提取前 ${Math.min(2, totalPages)} 页文本摘要`,
+        ...base,
+        snippet: "",
+        extractorNote: `暂不支持直接解析 ${ext || "未知格式"} 正文，将交由人工确认归档`,
       };
     }
 
-    if (ext === ".docx") {
-      const result = await mammoth.extractRawText({ path: filePath });
-      const snippet = result.value
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, MAX_SNIPPET_CHARS);
-      return {
-        originalPath: filePath,
-        originalName,
-        ext,
-        sizeBytes: stat.size,
-        snippet,
-        extractorNote: "已本地提取 Word (.docx) 前部正文摘要",
-      };
-    }
-
-    if (ext === ".pptx") {
-      const snippet = extractPptxSlides(filePath);
-      return {
-        originalPath: filePath,
-        originalName,
-        ext,
-        sizeBytes: stat.size,
-        snippet,
-        extractorNote: "已本地提取 PPT (.pptx) 前 5 页文本摘要",
-      };
-    }
-
-    if (ext === ".zip") {
-      const snippet = extractZipListing(filePath);
-      return {
-        originalPath: filePath,
-        originalName,
-        ext,
-        sizeBytes: stat.size,
-        snippet,
-        extractorNote: "已本地读取压缩包内部文件目录列表（含 GBK/UTF-8 编码兼容）",
-      };
-    }
-
-    if (PLAIN_TEXT_EXTS.has(ext)) {
-      const raw = readFileSync(filePath, "utf-8");
-      return {
-        originalPath: filePath,
-        originalName,
-        ext,
-        sizeBytes: stat.size,
-        snippet: raw.trim().slice(0, MAX_SNIPPET_CHARS),
-        extractorNote: `已本地读取纯文本文件 (${ext}) 前部摘要`,
-      };
-    }
-
-    return {
-      originalPath: filePath,
+    const { snippet, extractorNote } = await extractor.extract({
+      filePath,
       originalName,
       ext,
       sizeBytes: stat.size,
-      snippet: "",
-      extractorNote: `暂不支持直接解析 ${ext || "未知格式"} 正文，将交由人工确认归档`,
+      maxChars: MAX_SNIPPET_CHARS,
+    });
+    return {
+      ...base,
+      snippet,
+      extractorNote,
     };
   } catch (err) {
     return {
-      originalPath: filePath,
-      originalName,
-      ext,
-      sizeBytes: stat.size,
+      ...base,
       snippet: "",
       extractorNote: `本地解析失败（${err instanceof Error ? err.message : String(err)}），已安全降级为人工确认`,
     };

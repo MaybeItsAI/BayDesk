@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ArchiveRecord, FileCategory } from "../../../shared/types";
+import { summarizeFileIngestResults } from "../lib/noticeComposer";
 import { getCourseTone } from "../lib/palette";
 
 interface FilesViewProps {
@@ -112,26 +113,21 @@ export const FilesView: React.FC<FilesViewProps> = ({
     }));
   }
 
+  function notifyIngestResults(results: Awaited<ReturnType<typeof window.baydesk.ingestFiles>>) {
+    const { archivedCount, reviewCount, firstError } =
+      summarizeFileIngestResults(results);
+    if (archivedCount > 0) onToast(`已归档 ${archivedCount} 个文件`, "success");
+    if (reviewCount > 0) onToast(`${reviewCount} 个文件进入待确认`, "warn");
+    if (firstError) onToast(firstError, "error");
+  }
+
   async function ingestPaths(paths: string[]) {
     const valid = paths.filter(Boolean);
     if (valid.length === 0) return;
     setBusy(true);
     try {
       const results = await window.baydesk.ingestFiles(valid);
-      const archived = results.filter((r) => r.record?.status === "archived").length;
-      const review = results.filter((r) => r.record?.status === "needs_review").length;
-      const firstErr = results.find((r) => !r.ok);
-
-      if (archived > 0) onToast(`已归档 ${archived} 个文件`, "success");
-      if (review > 0) onToast(`${review} 个文件进入待确认`, "warn");
-      if (firstErr) {
-        onToast(
-          firstErr.blockedByPrivacy
-            ? (firstErr.privacyReason ?? "已拦截敏感文件")
-            : (firstErr.error ?? "归档失败"),
-          "error"
-        );
-      }
+      notifyIngestResults(results);
     } finally {
       setBusy(false);
     }
@@ -151,13 +147,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
     try {
       const results = await window.baydesk.pickAndIngestFiles();
       if (results.length === 0) return;
-      const archived = results.filter((r) => r.record?.status === "archived").length;
-      const review = results.filter((r) => r.record?.status === "needs_review").length;
-      const firstErr = results.find((r) => !r.ok);
-
-      if (archived > 0) onToast(`已归档 ${archived} 个文件`, "success");
-      if (review > 0) onToast(`${review} 个文件进入待确认`, "warn");
-      if (firstErr) onToast(firstErr.error ?? "归档失败", "error");
+      notifyIngestResults(results);
     } finally {
       setBusy(false);
     }
