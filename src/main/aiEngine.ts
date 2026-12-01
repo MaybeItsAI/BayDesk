@@ -260,6 +260,11 @@ export function postValidateNotice(
     parsed.tags = Array.from(new Set(rawTags)).slice(0, 2);
   }
 
+  if (typeof parsed.course_or_org === "string") {
+    const trimmedOrg = parsed.course_or_org.trim();
+    parsed.course_or_org = trimmedOrg.length > 0 ? trimmedOrg : null;
+  }
+
   if (parsed.intent === "ignore") {
     parsed.needs_review = false;
     return warnings;
@@ -363,7 +368,7 @@ ${tagLines}
       "intent": "ddl" | "event" | "admin" | "ignore",
       "tags": ["精确匹配自上方白名单的标签名"],
       "title": "简洁事项标题",
-      "course_or_org": "所属课程或主办方，无则 null",
+      "course_or_org": "仅课程/作业填所属课程名（优先匹配已配置课程）；活动/讲座/行政若无对应课程可填主办方或 null，禁止强行归为课程",
       "time_quote": "原文时间片段或 null",
       "due_datetime": "YYYY-MM-DD HH:mm 或 YYYY-MM-DD 或 null",
       "start_datetime": "YYYY-MM-DD HH:mm 或 null",

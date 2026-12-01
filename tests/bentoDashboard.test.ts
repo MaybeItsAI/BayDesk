@@ -6,6 +6,15 @@ import { join } from "node:path";
 
 import { createBackupPayload, parseBackupPayload } from "../src/main/backup.ts";
 import { BayDeskStore, type SecretCipher } from "../src/main/store.ts";
+import { deriveCourseNames, isCourseTask, isNonCourseTask } from "../src/shared/courseFilter.ts";
+import {
+  addMinutesToParts,
+  clampDateParts,
+  formatPartsToString,
+  getDefaultDeadlineParts,
+  getDefaultRangeParts,
+  getDaysInMonth,
+} from "../src/renderer/src/lib/wheelTime.ts";
 import {
   applyDashboardPreset,
   DEFAULT_DASHBOARD_WIDGETS,
@@ -258,4 +267,47 @@ test("BayDeskStore persists scratchpad notes with pin-first ordering and backup 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("courseFilter strictly excludes 活动/讲座/行政 tasks from derived courses", () => {
+  const activityTask = { intent: "event" as const, tags: ["活动"], courseOrOrg: "校学生会" };
+  const activityWithCourseName = { intent: "ddl" as const, tags: ["活动"], courseOrOrg: "高等数学" };
+  const lectureTask = { intent: "event" as const, tags: ["讲座"], courseOrOrg: "计算机学院" };
+  const adminTask = { intent: "admin" as const, tags: ["行政"], courseOrOrg: "教务处" };
+  const hwTask = { intent: "ddl" as const, tags: ["作业"], courseOrOrg: "数据结构" };
+  const courseEventTask = { intent: "event" as const, tags: ["课程"], courseOrOrg: "线性代数" };
+
+  assert.equal(isNonCourseTask(activityTask), true);
+  assert.equal(isCourseTask(activityTask), false);
+  assert.equal(isCourseTask(activityWithCourseName), false);
+  assert.equal(isCourseTask(lectureTask), false);
+  assert.equal(isCourseTask(adminTask), false);
+  assert.equal(isCourseTask(hwTask), true);
+  assert.equal(isCourseTask(courseEventTask), true);
+
+  const derived = deriveCourseNames(
+    ["高等数学"],
+    [activityTask, activityWithCourseName, lectureTask, adminTask, hwTask, courseEventTask]
+  );
+  assert.deepEqual(derived, ["高等数学", "数据结构", "线性代数"]);
+});
+
+test("wheelTime clamps leap-year dates and computes current-time defaults cleanly", () => {
+  assert.equal(getDaysInMonth(2024, 2), 29);
+  assert.equal(getDaysInMonth(2026, 2), 28);
+  assert.deepEqual(clampDateParts(2026, 2, 31), { year: 2026, month: 2, day: 28 });
+
+  const fakeNow = new Date(2026, 11, 2, 14, 35, 0); // 2026-12-02 14:35
+  const ddl = getDefaultDeadlineParts(null, fakeNow);
+  assert.equal(formatPartsToString(ddl), "2026-12-02 23:59");
+
+  const range = getDefaultRangeParts(null, 90, fakeNow);
+  assert.equal(formatPartsToString(range.start), "2026-12-02 15:00");
+  assert.equal(formatPartsToString(range.end), "2026-12-02 16:30");
+
+  const midnightCross = addMinutesToParts(
+    { year: 2026, month: 12, day: 31, hour: 23, minute: 30 },
+    90
+  );
+  assert.equal(formatPartsToString(midnightCross), "2027-01-01 01:00");
 });

@@ -1,10 +1,13 @@
-import React, { useMemo } from "react";
-import { X } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Calendar, Clock, X } from "lucide-react";
+import { getQuickPresets } from "../lib/datetime";
 import {
-  combineDueDatetime,
-  getQuickPresets,
-  splitDueDatetime,
-} from "../lib/datetime";
+  formatDatePillLabel,
+  formatPartsTime,
+  formatPartsToString,
+  parseDateTimeParts,
+} from "../lib/wheelTime";
+import { IosDateWheel, IosTimeWheel } from "./IosWheelPicker";
 
 interface DateTimePickerProps {
   value: string | null;
@@ -19,58 +22,93 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
   compact = false,
   allowClear = false,
 }) => {
-  const { date, time } = splitDueDatetime(value);
+  const [openWheel, setOpenWheel] = useState<"date" | "time" | null>(null);
   const presets = useMemo(() => getQuickPresets(), []);
 
-  function handleDateChange(nextDate: string) {
-    if (!nextDate) {
-      onChange(null);
-      return;
-    }
-    onChange(combineDueDatetime(nextDate, time || "23:59"));
-  }
+  const parts = useMemo(() => parseDateTimeParts(value), [value]);
 
-  function handleTimeChange(nextTime: string) {
-    if (!date) {
-      const todayDate = presets[0].value.split(" ")[0];
-      onChange(combineDueDatetime(todayDate, nextTime || "23:59"));
-      return;
+  function ensureInitializedAndToggle(target: "date" | "time") {
+    if (!value) {
+      onChange(formatPartsToString(parts));
     }
-    onChange(combineDueDatetime(date, nextTime || "23:59"));
+    setOpenWheel((cur) => (cur === target ? null : target));
   }
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => handleDateChange(e.target.value)}
-          className={`ui-input tabular-nums min-w-0 flex-1 ${
-            compact ? "!h-8 !rounded-[7px] !px-2 !text-[12px]" : "!h-9 !text-[13px]"
+        <button
+          type="button"
+          onClick={() => ensureInitializedAndToggle("date")}
+          className={`apple-press tabular-nums flex min-w-0 flex-1 items-center gap-2 rounded-[12px] border px-3 text-left transition-all cursor-pointer ${
+            compact ? "h-8 text-[12px]" : "h-9 text-[13px]"
+          } ${
+            openWheel === "date"
+              ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--ink-primary)] ring-2 ring-[var(--accent-soft-strong)]"
+              : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
-        />
-        <input
-          type="time"
-          value={time || (date ? "23:59" : "")}
-          onChange={(e) => handleTimeChange(e.target.value)}
-          className={`ui-input tabular-nums ${
-            compact
-              ? "!h-8 w-[98px] !rounded-[7px] !px-2 !text-[12px]"
-              : "!h-9 w-[114px] !text-[13px]"
+        >
+          <Calendar
+            className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+            strokeWidth={2}
+          />
+          <span className="truncate font-[520]">
+            {value ? formatDatePillLabel(parts) : "选择日期"}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => ensureInitializedAndToggle("time")}
+          className={`apple-press tabular-nums flex items-center justify-center gap-1.5 rounded-[12px] border px-3 transition-all cursor-pointer ${
+            compact ? "h-8 w-[88px] text-[12px]" : "h-9 w-[102px] text-[13px]"
+          } ${
+            openWheel === "time"
+              ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--ink-primary)] ring-2 ring-[var(--accent-soft-strong)]"
+              : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
-        />
+        >
+          <Clock
+            className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+            strokeWidth={2}
+          />
+          <span className="font-[540]">
+            {value ? formatPartsTime(parts) : "--:--"}
+          </span>
+        </button>
+
         {allowClear && value && (
           <button
             type="button"
-            onClick={() => onChange(null)}
+            onClick={() => {
+              setOpenWheel(null);
+              onChange(null);
+            }}
             aria-label="清除时间"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="apple-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
           >
-            <X className="h-3.5 w-3.5" strokeWidth={1.9} />
+            <X className="h-3.5 w-3.5" strokeWidth={2} />
           </button>
         )}
       </div>
+
+      {openWheel === "date" && (
+        <IosDateWheel
+          value={parts}
+          onChange={(nextDate) =>
+            onChange(formatPartsToString({ ...parts, ...nextDate }))
+          }
+        />
+      )}
+
+      {openWheel === "time" && (
+        <IosTimeWheel
+          value={parts}
+          onChange={(nextTime) =>
+            onChange(formatPartsToString({ ...parts, ...nextTime }))
+          }
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-1.5">
         {presets.map((preset) => {
@@ -79,11 +117,14 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
             <button
               key={preset.label}
               type="button"
-              onClick={() => onChange(preset.value)}
-              className={`h-6.5 rounded-[6px] border px-2 text-[11.5px] font-[500] transition-colors cursor-pointer ${
+              onClick={() => {
+                onChange(preset.value);
+                setOpenWheel(null);
+              }}
+              className={`apple-press h-6.5 rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
                 active
-                  ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-default)] hover:text-[var(--ink-primary)]"
+                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                  : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
               }`}
             >
               {preset.label}

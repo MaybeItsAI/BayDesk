@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import type { AppStateSnapshot, TaskItem } from "../../shared/types";
+import { isCourseTask } from "../../shared/courseFilter";
 import { CreateModal, type CreateModalTab } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
@@ -254,7 +255,7 @@ export default function App() {
     const counts = new Map<string, number>();
     if (!state) return counts;
     for (const task of state.tasks) {
-      if (task.status === "completed" || !task.courseOrOrg) continue;
+      if (task.status === "completed" || !isCourseTask(task) || !task.courseOrOrg) continue;
       counts.set(task.courseOrOrg, (counts.get(task.courseOrOrg) ?? 0) + 1);
     }
     return counts;
@@ -694,7 +695,7 @@ export default function App() {
                 onSelectTask={(id) => setSelectedTaskId(id)}
                 onDeleteTask={handleDeleteTaskWithUndo}
                 onOpenApiSettings={() => openSettings("api")}
-                onQuickCreateManual={(dateKey) => openCreateModal("manual", dateKey)}
+                onQuickCreateManual={(dateKey) => openCreateModal("notice", dateKey)}
                 onNavigateToCourses={() => setNav("courses")}
                 onNavigateToFiles={() => setNav("files")}
                 onNavigateToProfile={() => setNav("profile")}
@@ -720,7 +721,7 @@ export default function App() {
                 selectedTaskId={selectedTaskId}
                 onSelectCourse={setSelectedCourse}
                 onSelectTask={(id) => setSelectedTaskId(id)}
-                onQuickCreateManual={() => openCreateModal("manual", null)}
+                onQuickCreateManual={() => openCreateModal("notice", null)}
                 onOpenSettingsCourses={() => openSettings("tags")}
                 onToast={showToast}
               />
@@ -737,7 +738,7 @@ export default function App() {
                 selectedTaskId={selectedTaskId}
                 initialDayKey={scheduleFocusDay}
                 onSelectTask={(id) => setSelectedTaskId(id)}
-                onQuickCreateForDate={(dateKey) => openCreateModal("manual", dateKey)}
+                onQuickCreateForDate={(dateKey) => openCreateModal("notice", dateKey)}
                 onClearCourseFilter={() => setSelectedCourse(null)}
                 onToast={showToast}
               />

@@ -22,6 +22,7 @@ import type {
   ScratchpadNote,
   TaskItem,
 } from "../../../shared/types";
+import { deriveCourseNames, isCourseTask } from "../../../shared/courseFilter";
 import { getCountdownSummary } from "../lib/datetime";
 import { summarizeFileIngestResults } from "../lib/noticeComposer";
 import { getTagTone, getTonalSurface } from "../lib/palette";
@@ -84,20 +85,20 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
     };
   }, []);
 
-  const allCourses = useMemo(() => {
-    const set = new Set<string>(courses);
-    for (const t of tasks) if (t.courseOrOrg) set.add(t.courseOrOrg);
-    for (const a of archives) if (a.course && a.status === "archived") set.add(a.course);
-    for (const s of timetable) if (s.course) set.add(s.course);
-    return Array.from(set);
-  }, [courses, tasks, archives, timetable]);
+  const allCourses = useMemo(
+    () => deriveCourseNames(courses, tasks, archives, timetable),
+    [courses, tasks, archives, timetable]
+  );
 
   const courseSummaries = useMemo(() => {
     return allCourses
       .filter((c) => !q || c.toLowerCase().includes(q))
       .map((course) => {
         const courseTasks = tasks.filter(
-          (t) => t.courseOrOrg === course && t.status !== "completed"
+          (t) =>
+            t.courseOrOrg === course &&
+            t.status !== "completed" &&
+            isCourseTask(t)
         );
         const overdueCount = courseTasks.filter(
           (t) => getCountdownSummary(t.dueDatetime, nowMs).urgency === "overdue"
@@ -394,7 +395,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
   const tonal = getTonalSurface(selectedCourse, courses);
   const courseTasks = tasks
     .filter((t) => {
-      if (t.courseOrOrg !== selectedCourse) return false;
+      if (t.courseOrOrg !== selectedCourse || !isCourseTask(t)) return false;
       if (!q) return true;
       return t.title.toLowerCase().includes(q);
     })

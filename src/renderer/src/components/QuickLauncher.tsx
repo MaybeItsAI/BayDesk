@@ -50,6 +50,7 @@ export const QuickLauncher: React.FC = () => {
     let raf2 = 0;
 
     const triggerEnter = () => {
+      setMode("capture");
       setStatus(null);
       setVisible(false);
       cancelAnimationFrame(raf1);
@@ -57,7 +58,7 @@ export const QuickLauncher: React.FC = () => {
       raf1 = requestAnimationFrame(() => {
         raf2 = requestAnimationFrame(() => {
           setVisible(true);
-          if (mode === "capture") focusTextarea();
+          focusTextarea();
         });
       });
     };
@@ -92,7 +93,7 @@ export const QuickLauncher: React.FC = () => {
       unsubClose();
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [focusTextarea, mode]);
+  }, [focusTextarea]);
 
   const anyBusy = composer.busy || composer.ocrBusy || fileBusy;
   const canSubmit = !fileBusy && composer.canSubmit;
@@ -174,7 +175,7 @@ export const QuickLauncher: React.FC = () => {
             <div className="no-drag ui-segmented">
               {(
                 [
-                  { key: "capture", label: "速录" },
+                  { key: "capture", label: "AI 解析" },
                   { key: "autofill", label: "本地速填" },
                   { key: "search", label: "速搜" },
                 ] as Array<{ key: LauncherMode; label: string }>

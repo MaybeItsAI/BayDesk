@@ -27,6 +27,7 @@ import {
 } from "../components/dashboard/MinimalWidgets";
 import { ScheduleMatrixWidget } from "../components/dashboard/ScheduleMatrixWidget";
 import { WidgetDrawer } from "../components/dashboard/WidgetDrawer";
+import { isCourseTask } from "../../../shared/courseFilter";
 import { getCountdownSummary } from "../lib/datetime";
 import {
   createDefaultGridLayout,
@@ -160,7 +161,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const { activeTasks, completedTasks, reviewTasks } = useMemo(() => {
     const filtered = tasks.filter((t) => {
-      if (selectedCourse && t.courseOrOrg !== selectedCourse) return false;
+      if (selectedCourse && (t.courseOrOrg !== selectedCourse || !isCourseTask(t))) return false;
       if (!q) return true;
       return (
         t.title.toLowerCase().includes(q) ||

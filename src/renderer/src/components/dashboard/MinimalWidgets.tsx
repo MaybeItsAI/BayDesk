@@ -34,6 +34,7 @@ import type {
   TaskItem,
 } from "../../../../shared/types";
 import { formatYmd, getCountdownSummary } from "../../lib/datetime";
+import { deriveCourseNames, isCourseTask } from "../../../../shared/courseFilter";
 import type { GridWidgetItem } from "../../lib/gridLayout";
 import {
   classifyNoticeIngestResult,
@@ -139,12 +140,10 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
   onNavigateToSchedule,
   onQuickCreate,
 }) => {
-  const allCourses = useMemo(() => {
-    const set = new Set<string>(courses);
-    for (const t of tasks) if (t.courseOrOrg) set.add(t.courseOrOrg);
-    for (const c of timetable) if (c.course) set.add(c.course);
-    return Array.from(set);
-  }, [courses, tasks, timetable]);
+  const allCourses = useMemo(
+    () => deriveCourseNames(courses, tasks, archives, timetable),
+    [courses, tasks, archives, timetable]
+  );
 
   const boundCourse = useMemo(() => {
     if (item.config?.course) return item.config.course;
@@ -211,7 +210,9 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
   }
 
   const tonal = getTonalSurface(boundCourse, courses, item.config?.courseIndex ?? 0);
-  const courseTasks = tasks.filter((t) => t.courseOrOrg === boundCourse);
+  const courseTasks = tasks.filter(
+    (t) => t.courseOrOrg === boundCourse && isCourseTask(t)
+  );
   const active = courseTasks
     .filter((t) => t.status !== "completed")
     .sort(

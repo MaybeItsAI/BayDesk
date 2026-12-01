@@ -4,6 +4,7 @@ import {
   Bell,
   CalendarPlus,
   Check,
+  Clock,
   Copy,
   ExternalLink,
   MapPin,
@@ -11,11 +12,18 @@ import {
   X,
 } from "lucide-react";
 import type { EventTag, TaskItem } from "../../../shared/types";
+import { isNonCourseTask } from "../../../shared/courseFilter";
 import { combineDueDatetime, splitDueDatetime } from "../lib/datetime";
 import { extractOpenableUrl } from "../lib/overview";
 import { getCourseTone, getTagTone, getTagToneByColor } from "../lib/palette";
 import { usePresence, useStickyValue } from "../lib/usePresence";
+import {
+  addMinutesToParts,
+  formatPartsTime,
+  parseDateTimeParts,
+} from "../lib/wheelTime";
 import { DateTimePicker } from "./DateTimePicker";
+import { IosTimeWheel } from "./IosWheelPicker";
 import { SelectPopover, type SelectOption } from "./SelectPopover";
 
 interface TaskInspectorProps {
@@ -48,6 +56,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
   const [courseOrOrg, setCourseOrOrg] = useState("");
   const [dueDatetime, setDueDatetime] = useState<string | null>(null);
   const [endTime, setEndTime] = useState("");
+  const [endWheelOpen, setEndWheelOpen] = useState(false);
   const [locationOrLink, setLocationOrLink] = useState("");
   const [remindMinutes, setRemindMinutes] = useState<number[]>(defaultRemindMinutes);
   const [saving, setSaving] = useState(false);
@@ -61,6 +70,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
     setCourseOrOrg(task.courseOrOrg ?? "");
     setDueDatetime(task.dueDatetime);
     setEndTime(splitDueDatetime(task.endDatetime ?? null).time);
+    setEndWheelOpen(false);
     setLocationOrLink(task.locationOrLink ?? "");
     setRemindMinutes(
       task.remindBeforeMinutes !== undefined
@@ -323,17 +333,40 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             </div>
           )}
 
-          <div>
-            <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
-              课程
-            </label>
-            <SelectPopover
-              ariaLabel="选择所属课程"
-              value={courseOrOrg}
-              options={courseSelectOptions}
-              onChange={setCourseOrOrg}
-            />
-          </div>
+          {(() => {
+            const nonCourse = isNonCourseTask({
+              intent: activeTask.intent,
+              tags: selectedTags,
+            });
+            if (nonCourse) {
+              return (
+                <div>
+                  <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
+                    主办方 / 来源
+                  </label>
+                  <input
+                    value={courseOrOrg}
+                    onChange={(e) => setCourseOrOrg(e.target.value)}
+                    placeholder="可选"
+                    className="ui-input w-full !rounded-[12px]"
+                  />
+                </div>
+              );
+            }
+            return (
+              <div>
+                <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
+                  课程
+                </label>
+                <SelectPopover
+                  ariaLabel="选择所属课程"
+                  value={courseOrOrg}
+                  options={courseSelectOptions}
+                  onChange={setCourseOrOrg}
+                />
+              </div>
+            );
+          })()}
 
           <div className="space-y-2">
             <label className="block text-[12px] font-[520] text-[var(--ink-muted)]">
@@ -344,26 +377,58 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               onChange={setDueDatetime}
               allowClear
             />
-            {dueDatetime && (
-              <div className="flex items-center gap-2 text-[12px] text-[var(--ink-muted)]">
-                <span>结束时间</span>
-                <input
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className="ui-input tabular-nums !h-8 w-[108px] !px-2 !text-[12px]"
-                />
-                {endTime && (
-                  <button
-                    type="button"
-                    onClick={() => setEndTime("")}
-                    className="text-[11.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
-                  >
-                    清除
-                  </button>
-                )}
-              </div>
-            )}
+            {dueDatetime && (() => {
+              const fallbackEnd = addMinutesToParts(parseDateTimeParts(dueDatetime), 60);
+              const parsedEndParts = endTime
+                ? {
+                    hour: Number(endTime.split(":")[0]) || 0,
+                    minute: Number(endTime.split(":")[1]) || 0,
+                  }
+                : { hour: fallbackEnd.hour, minute: fallbackEnd.minute };
+
+              return (
+                <div className="space-y-2 pt-0.5">
+                  <div className="flex items-center gap-2 text-[12px] text-[var(--ink-muted)]">
+                    <span>结束时间</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!endTime) {
+                          setEndTime(formatPartsTime(parsedEndParts));
+                        }
+                        setEndWheelOpen((v) => !v);
+                      }}
+                      className={`apple-press tabular-nums flex h-8 items-center gap-1.5 rounded-[10px] border px-2.5 text-[12.5px] font-[540] cursor-pointer ${
+                        endWheelOpen
+                          ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--accent-ink)] ring-2 ring-[var(--accent-soft-strong)]"
+                          : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
+                      }`}
+                    >
+                      <Clock className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
+                      <span>{endTime || "设置"}</span>
+                    </button>
+                    {endTime && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEndTime("");
+                          setEndWheelOpen(false);
+                        }}
+                        className="text-[11.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                      >
+                        清除
+                      </button>
+                    )}
+                  </div>
+                  {endWheelOpen && (
+                    <IosTimeWheel
+                      value={parsedEndParts}
+                      onChange={(next) => setEndTime(formatPartsTime(next))}
+                    />
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <div>

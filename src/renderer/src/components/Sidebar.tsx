@@ -1,10 +1,9 @@
 import React from "react";
-import { Plus, Sparkles, User, X } from "lucide-react";
+import { Plus, User, X } from "lucide-react";
 import appIcon from "../assets/app-icon.png";
 import { APP_SHORTCUT_SPECS } from "../lib/appShortcuts";
 import { getTonalSurface } from "../lib/palette";
 import { formatShortcut } from "../lib/shortcut";
-import { formatShortcutLabel } from "./settings/shared";
 import {
   CalendarNavIcon,
   CoursesNavIcon,
@@ -58,13 +57,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   pendingReviewTasksCount,
   pendingReviewFilesCount,
   hasApiKey,
-  launcherShortcut,
   userDisplayName,
   onSelectNav,
   onToggleCourse,
   onClearCourse,
   onOpenCreate,
-  onToggleLauncher,
   onToggleMaximize,
 }) => {
   const navItems: Array<{
@@ -274,19 +271,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex-1" />
       )}
 
-      {/* Minimal Bottom Utilities & Avatar */}
+      {/* Minimal Bottom Avatar */}
       <div className="mt-2 flex w-full shrink-0 flex-col items-center gap-2 pt-2.5">
         <div className="mb-0.5 h-px w-8 bg-[var(--sidebar-divider)]" />
-
-        <button
-          type="button"
-          onClick={onToggleLauncher}
-          title={`快捷悬浮框 (${formatShortcutLabel(launcherShortcut, isMac)})`}
-          aria-label="快捷悬浮框"
-          className="apple-press flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--sidebar-icon)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-ink-active)]"
-        >
-          <Sparkles className="h-[17px] w-[17px]" strokeWidth={1.85} />
-        </button>
 
         <button
           type="button"

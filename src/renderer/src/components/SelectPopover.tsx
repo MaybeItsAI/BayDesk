@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
 export interface SelectOption {
@@ -189,61 +190,67 @@ export const SelectPopover: React.FC<SelectPopoverProps> = ({
         />
       </button>
 
-      {open && coords && (
-        <div
-          ref={menuRef}
-          role="listbox"
-          style={{
-            position: "fixed",
-            left: coords.left,
-            width: coords.width,
-            maxHeight: coords.maxHeight,
-            ...(coords.openUp
-              ? { bottom: window.innerHeight - coords.top }
-              : { top: coords.top }),
-          }}
-          className="ui-dialog ui-popover-enter z-[70] overflow-y-auto rounded-[14px] p-1"
-        >
-          {options.map((opt, idx) => {
-            const isSelected = opt.value === value;
-            const isHighlighted = idx === activeIndex;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                onMouseEnter={() => setActiveIndex(idx)}
-                onClick={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                  triggerRef.current?.focus();
-                }}
-                className={`flex w-full items-center justify-between gap-2 rounded-[6px] px-2.5 py-1.5 text-left text-[12.5px] transition-colors cursor-pointer ${
-                  isSelected
-                    ? "bg-[var(--accent-soft)] font-[540] text-[var(--accent-ink)]"
-                    : isHighlighted
-                      ? "bg-[var(--surface-hover)] text-[var(--ink-primary)]"
-                      : "text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
-                }`}
-              >
-                <span className="flex min-w-0 items-center gap-2 truncate">
-                  {opt.dotColor && (
-                    <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: opt.dotColor }}
-                    />
+      {open &&
+        coords &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: "fixed",
+              left: coords.left,
+              width: coords.width,
+              maxHeight: coords.maxHeight,
+              ...(coords.openUp
+                ? { bottom: window.innerHeight - coords.top }
+                : { top: coords.top }),
+            }}
+            className="ui-dialog ui-popover-enter z-[120] overflow-y-auto rounded-[16px] p-1.5"
+          >
+            {options.map((opt, idx) => {
+              const isSelected = opt.value === value;
+              const isHighlighted = idx === activeIndex;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                    triggerRef.current?.focus();
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-2.5 py-1.5 text-left text-[12.5px] transition-colors cursor-pointer ${
+                    isSelected
+                      ? "bg-[var(--accent-soft)] font-[560] text-[var(--accent-ink)]"
+                      : isHighlighted
+                        ? "bg-[var(--surface-tonal)] text-[var(--ink-primary)]"
+                        : "text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)]"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2 truncate">
+                    {opt.dotColor && (
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: opt.dotColor }}
+                      />
+                    )}
+                    <span className="truncate">{opt.label}</span>
+                  </span>
+                  {isSelected && (
+                    <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.3} />
                   )}
-                  <span className="truncate">{opt.label}</span>
-                </span>
-                {isSelected && (
-                  <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.3} />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+                </button>
+              );
+            })}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

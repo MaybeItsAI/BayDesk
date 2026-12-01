@@ -192,7 +192,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
       <div
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog w-full max-w-[540px] overflow-hidden rounded-[22px] p-5"
+        className="ui-sheet-dialog max-h-[88vh] w-full max-w-[520px] overflow-y-auto rounded-[24px] p-5"
       >
         {/* Top Row */}
         <div className="flex items-center justify-between gap-4">
@@ -300,11 +300,11 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                       composer.submitNotice(composer.text);
                     }
                   }}
-                  placeholder="粘贴课程群通知文本（支持一次提取多条 DDL）、Ctrl+V 粘贴截图，或拖入通知图片…"
-                  className={`w-full resize-none rounded-[9px] border p-3.5 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none ${
+                  placeholder="粘贴通知文本、Ctrl+V 截图，或拖入图片"
+                  className={`w-full resize-none rounded-[16px] border p-3.5 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none ${
                     dragging
                       ? "border-[var(--accent)] bg-[var(--accent-soft)]/50"
-                      : "border-[var(--border-default)] bg-[var(--surface-subtle)]"
+                      : "border-transparent bg-[var(--surface-tonal)]/75"
                   }`}
                 />
 
