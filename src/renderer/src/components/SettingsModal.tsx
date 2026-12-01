@@ -1226,6 +1226,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                    <span className="text-[var(--ink-muted)]">新建日程或归档</span>
+                    <kbd className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--ink-secondary)]">
+                      {isMac ? "⌘ N" : "Ctrl + N"}
+                    </kbd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
                     <span className="text-[var(--ink-muted)]">快捷搜索</span>
                     <kbd className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--ink-secondary)]">
                       {isMac ? "⌘ K" : "Ctrl + K"}
@@ -1235,6 +1241,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className="text-[var(--ink-muted)]">打开设置</span>
                     <kbd className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--ink-secondary)]">
                       {isMac ? "⌘ ," : "Ctrl + ,"}
+                    </kbd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                    <span className="text-[var(--ink-muted)]">切换分类</span>
+                    <kbd className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--ink-secondary)]">
+                      {isMac ? "⌥ ↑ / ⌥ ↓" : "Alt + ↑ / Alt + ↓"}
+                    </kbd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                    <span className="text-[var(--ink-muted)]">快捷键列表</span>
+                    <kbd className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--ink-secondary)]">
+                      ?
                     </kbd>
                   </div>
                   <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">

@@ -112,8 +112,23 @@ export function resolveSearchEscapeAction(query: string): "clear" | "blur" {
   return query.length > 0 ? "clear" : "blur";
 }
 
+const ARROW_GLYPHS: Record<string, string> = {
+  arrowup: "↑",
+  arrowdown: "↓",
+  arrowleft: "←",
+  arrowright: "→",
+};
+
+// 这些符号本身就需要 Shift 才能敲出，标签里不必再前缀 Shift。
+const SHIFT_SYMBOLS = "?!:@#$%^&*()_+{}|<>~\"";
+
 export function formatShortcut(spec: ShortcutSpec, isMac: boolean): string {
   const parts: string[] = [];
+  const rawKey = Array.isArray(spec.key) ? spec.key[0] : spec.key;
+  const glyph =
+    rawKey === undefined ? undefined : ARROW_GLYPHS[rawKey.toLowerCase()];
+  const shiftImplied =
+    rawKey !== undefined && rawKey.length === 1 && SHIFT_SYMBOLS.includes(rawKey);
 
   if (spec.mod) {
     parts.push(isMac ? "⌘" : "Ctrl");
@@ -122,15 +137,15 @@ export function formatShortcut(spec: ShortcutSpec, isMac: boolean): string {
     if (spec.meta) parts.push(isMac ? "⌘" : "Meta");
   }
   if (spec.alt) parts.push(isMac ? "⌥" : "Alt");
-  if (spec.shift) parts.push(isMac ? "⇧" : "Shift");
+  if (spec.shift && !shiftImplied) parts.push(isMac ? "⇧" : "Shift");
 
-  const rawKey = Array.isArray(spec.key) ? spec.key[0] : spec.key;
   const prettyKey =
-    rawKey === undefined
+    glyph ??
+    (rawKey === undefined
       ? (spec.code ?? "")
       : rawKey.length === 1
         ? rawKey.toUpperCase()
-        : rawKey;
+        : rawKey);
 
   if (prettyKey) parts.push(prettyKey);
   return parts.join(" + ");
