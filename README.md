@@ -50,7 +50,7 @@ npm run dist:mac     # macOS (.dmg)
 npm run dist:linux   # Linux (AppImage / .deb)
 
 npm run typecheck
-npm run test:core
+npm test
 ```
 
 若 `npm install` 跳过了 Electron 下载，运行一次 `node node_modules/electron/install.js`。

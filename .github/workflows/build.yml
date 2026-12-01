@@ -32,8 +32,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck & Core Tests
-        run: npm run typecheck && npm run test:core
+      - name: Typecheck & Tests
+        run: npm run typecheck && npm test
 
       - name: Build installer
         run: ${{ matrix.cmd }}
