@@ -1,16 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
+  BarChart3,
+  BookOpen,
+  CalendarClock,
   Check,
+  CheckCircle2,
   Clock,
   Copy,
   FileText,
+  FolderOpen,
   FolderUp,
+  Inbox,
   KeyRound,
   Paperclip,
   Plus,
   Send,
   Sparkles,
+  StickyNote,
   Trash2,
   X,
 } from "lucide-react";
@@ -44,8 +51,63 @@ import { isImageFile, useNoticeComposer } from "../../lib/useNoticeComposer";
 import { NoticeCandidatesPanel } from "../NoticeCandidatesPanel";
 import { TaskActionCard } from "./TaskActionCard";
 
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+const WEEKDAY_CN = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const WEEKDAY_SHORT = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+
 /* -------------------------------------------------------------------------- */
-/* 1. CourseTileWidget (Multi-Instance Low-Saturation Morandi Tonal Card)     */
+/* Minimalist SVG Hairline Progress Ring (for Course Tiles)                   */
+/* -------------------------------------------------------------------------- */
+
+const ProgressRing: React.FC<{
+  percent: number;
+  strokeColor: string;
+  size?: number;
+}> = ({ percent, strokeColor, size = 30 }) => {
+  const strokeWidth = 2.6;
+  const r = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(100, percent));
+  const offset = circumference * (1 - clamped / 100);
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      aria-hidden="true"
+      className="-rotate-90 shrink-0"
+    >
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity={0.12}
+        strokeWidth={strokeWidth}
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke={strokeColor}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeDasharray={circumference}
+        strokeDashoffset={offset}
+        className="transition-[stroke-dashoffset] duration-500"
+      />
+    </svg>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* 1. CourseTileWidget (Sculptural Numeral + SVG Ring + Morandi Tonal Matte)  */
 /* -------------------------------------------------------------------------- */
 
 interface CourseTileProps {
@@ -62,8 +124,6 @@ interface CourseTileProps {
   onNavigateToSchedule: () => void;
   onQuickCreate: () => void;
 }
-
-const WEEKDAY_SHORT = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 
 export const CourseTileWidget: React.FC<CourseTileProps> = ({
   item,
@@ -95,18 +155,38 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
   }, [item.config, allCourses]);
 
   const isExpanded = item.w >= 4 || item.h >= 3;
+  const isCompactSquare = item.w <= 2;
 
-  // Fallback tonal metric card when slot index exceeds configured courses
   if (!boundCourse) {
     const idx = item.config?.courseIndex ?? 0;
     const tonal = getTonalByIndex(idx);
     const activeCount = tasks.filter((t) => t.status === "active").length;
     const archivedCount = archives.filter((a) => a.status === "archived").length;
     const slots = [
-      { label: "待办", count: activeCount, action: onQuickCreate },
-      { label: "课表", count: timetable.length, action: onNavigateToSchedule },
-      { label: "文件", count: archivedCount, action: onNavigateToFiles },
-      { label: "课程", count: allCourses.length, action: onNavigateToCourses },
+      {
+        label: "待办",
+        count: activeCount,
+        icon: <CheckCircle2 className="h-4 w-4" strokeWidth={2} />,
+        action: onQuickCreate,
+      },
+      {
+        label: "课表",
+        count: timetable.length,
+        icon: <CalendarClock className="h-4 w-4" strokeWidth={2} />,
+        action: onNavigateToSchedule,
+      },
+      {
+        label: "文件",
+        count: archivedCount,
+        icon: <FolderOpen className="h-4 w-4" strokeWidth={2} />,
+        action: onNavigateToFiles,
+      },
+      {
+        label: "课程",
+        count: allCourses.length,
+        icon: <BookOpen className="h-4 w-4" strokeWidth={2} />,
+        action: onNavigateToCourses,
+      },
     ];
     const slot = slots[idx % slots.length];
 
@@ -114,21 +194,18 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
       <button
         type="button"
         onClick={slot.action}
-        style={{ backgroundColor: tonal.bg }}
-        className="apple-press flex h-full w-full flex-col justify-between rounded-[24px] p-5 text-left hover:opacity-92 cursor-pointer"
+        style={{ backgroundColor: tonal.bg, color: tonal.ink }}
+        className="native-widget-tonal apple-press flex h-full w-full flex-col justify-between p-4.5 text-left cursor-pointer"
       >
-        <div
-          style={{ color: tonal.ink }}
-          className="tabular-nums text-[30px] leading-none font-bold tracking-[-0.03em]"
-        >
-          {slot.count}
+        <div className="flex items-start justify-between">
+          <span className="tabular-nums text-[36px] leading-none font-bold tracking-[-0.04em]">
+            {slot.count}
+          </span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/50 dark:bg-white/8">
+            {slot.icon}
+          </span>
         </div>
-        <div
-          style={{ color: tonal.ink }}
-          className="truncate text-[13.5px] font-semibold"
-        >
-          {slot.label}
-        </div>
+        <div className="truncate text-[13.5px] font-semibold">{slot.label}</div>
       </button>
     );
   }
@@ -155,36 +232,26 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
     <button
       type="button"
       onClick={() => onSelectCourse(boundCourse)}
-      style={{ backgroundColor: tonal.bg }}
-      className={`apple-press flex h-full w-full flex-col justify-between rounded-[24px] p-5 text-left hover:opacity-92 cursor-pointer ${
+      style={{ backgroundColor: tonal.bg, color: tonal.ink }}
+      className={`native-widget-tonal apple-press flex h-full w-full flex-col justify-between p-4.5 text-left cursor-pointer ${
         isSelected ? "ring-2 ring-[var(--accent)] ring-inset" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span
-          style={{ color: tonal.ink }}
-          className="tabular-nums text-[30px] leading-none font-bold tracking-[-0.03em]"
-        >
+        <span className="tabular-nums text-[36px] leading-none font-bold tracking-[-0.04em]">
           {active.length}
         </span>
-        {progress > 0 && (
-          <span
-            style={{ color: tonal.muted }}
-            className="tabular-nums text-[11px] font-medium"
-          >
-            {progress}%
-          </span>
-        )}
+        <ProgressRing
+          percent={progress > 0 ? progress : active.length > 0 ? 10 : 100}
+          strokeColor={tonal.bar}
+          size={isCompactSquare ? 26 : 30}
+        />
       </div>
 
-      <div className="min-w-0 space-y-1.5">
-        <div
-          style={{ color: tonal.ink }}
-          className="truncate text-[14px] font-semibold tracking-[-0.01em]"
-        >
+      <div className="min-w-0 space-y-1">
+        <div className="truncate text-[14px] font-semibold tracking-[-0.015em]">
           {boundCourse}
         </div>
-
         {isExpanded && (nextTask || nextClass) && (
           <div
             style={{ color: tonal.muted }}
@@ -195,23 +262,208 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
               : `${WEEKDAY_SHORT[nextClass!.weekday]} ${nextClass!.startTime}`}
           </div>
         )}
-
-        <div className="h-[3px] w-full overflow-hidden rounded-full bg-black/7 dark:bg-white/10">
-          <div
-            style={{
-              width: `${Math.max(progress, active.length > 0 ? 12 : 0)}%`,
-              backgroundColor: tonal.bar,
-            }}
-            className="h-full rounded-full transition-all duration-300"
-          />
-        </div>
       </div>
     </button>
   );
 };
 
 /* -------------------------------------------------------------------------- */
-/* 2. TodoWidget (Morphs from 3x2 Hero Tile -> 12x6 Full Action Board)        */
+/* 2. TodayWidget (M3 Primary Container Anchor + Sculptural Live Clock)       */
+/* -------------------------------------------------------------------------- */
+
+interface TodayWidgetProps {
+  item: GridWidgetItem;
+  tasks: TaskItem[];
+  timetable: CourseScheduleItem[];
+  nowMs: number;
+  onSelectTask: (id: string) => void;
+  onQuickCreateToday: (ymd: string) => void;
+}
+
+export const TodayWidget: React.FC<TodayWidgetProps> = ({
+  item,
+  tasks,
+  timetable,
+  nowMs,
+  onSelectTask,
+  onQuickCreateToday,
+}) => {
+  const nowDate = useMemo(() => new Date(nowMs), [nowMs]);
+  const todayYmd = formatYmd(nowDate);
+  const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
+  const liveClock = `${pad2(nowDate.getHours())}:${pad2(nowDate.getMinutes())}`;
+
+  const blocks = useMemo(
+    () => buildDayTimeBlocks(tasks, timetable, todayYmd, nowMs),
+    [tasks, timetable, todayYmd, nowMs]
+  );
+
+  const nextBlock = useMemo(
+    () =>
+      blocks.find((b) => !b.done && (b.allDay || b.endMinutes >= nowMin)) ??
+      blocks[0] ??
+      null,
+    [blocks, nowMin]
+  );
+
+  const isCompactHero = item.h <= 2;
+
+  if (isCompactHero) {
+    return (
+      <div
+        style={{
+          backgroundColor: "var(--surface-primary-container)",
+          color: "var(--surface-primary-on-container)",
+        }}
+        className="native-widget-tonal flex h-full flex-col justify-between p-5"
+      >
+        <div className="flex items-center justify-between">
+          <span className="text-[12.5px] font-semibold opacity-75">
+            {nowDate.getMonth() + 1}月{nowDate.getDate()}日
+          </span>
+          <span className="text-[11.5px] font-medium opacity-60">
+            {WEEKDAY_CN[nowDate.getDay()]}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            nextBlock?.taskId
+              ? onSelectTask(nextBlock.taskId)
+              : onQuickCreateToday(todayYmd)
+          }
+          className="min-w-0 text-left cursor-pointer"
+        >
+          <div className="tabular-nums text-[32px] leading-none font-bold tracking-[-0.04em]">
+            {nextBlock ? nextBlock.timeRange.split("-")[0] : liveClock}
+          </div>
+          <div className="mt-1.5 truncate text-[13px] font-semibold opacity-85">
+            {nextBlock ? nextBlock.title : "今日空闲"}
+          </div>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        backgroundColor: "var(--surface-primary-container)",
+        color: "var(--surface-primary-on-container)",
+      }}
+      className="native-widget-tonal flex h-full flex-col p-5"
+    >
+      {/* Sculptural Clock + Date Header */}
+      <div className="mb-4 flex shrink-0 items-start justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2 text-[12px] font-semibold opacity-70">
+            <span>
+              {nowDate.getMonth() + 1}月{nowDate.getDate()}日
+            </span>
+            <span>{WEEKDAY_CN[nowDate.getDay()]}</span>
+          </div>
+          <div className="tabular-nums mt-1 text-[38px] leading-none font-bold tracking-[-0.04em]">
+            {liveClock}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onQuickCreateToday(todayYmd)}
+          aria-label="新建今日日程"
+          className="apple-press flex h-8 w-8 items-center justify-center rounded-full bg-white/55 transition-colors hover:bg-white/80 dark:bg-white/10 dark:hover:bg-white/18 cursor-pointer"
+        >
+          <Plus className="h-4 w-4" strokeWidth={2.2} />
+        </button>
+      </div>
+
+      {/* Clean Tonal Day Flow */}
+      <div data-no-drag="true" className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+        {blocks.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 opacity-65">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/45 dark:bg-white/8">
+              <Clock className="h-4.5 w-4.5" strokeWidth={1.9} />
+            </span>
+            <span className="text-[12.5px] font-medium">今日空闲</span>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            {blocks.map((block) => {
+              const isCurrent =
+                !block.allDay &&
+                !block.done &&
+                nowMin >= block.startMinutes &&
+                nowMin <= block.endMinutes;
+              const startTime = block.timeRange.split("-")[0];
+
+              const inner = (
+                <div className="flex w-full items-center gap-3">
+                  <span
+                    className={`tabular-nums w-[38px] shrink-0 text-[12px] font-semibold ${
+                      block.done ? "opacity-40" : isCurrent ? "opacity-100" : "opacity-70"
+                    }`}
+                  >
+                    {startTime}
+                  </span>
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                      isCurrent
+                        ? "bg-[var(--accent)] ring-3 ring-[var(--accent)]/25"
+                        : block.done
+                          ? "bg-current opacity-20"
+                          : "bg-current opacity-40"
+                    }`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className={`truncate text-[13px] font-semibold ${
+                        block.done ? "line-through opacity-45" : ""
+                      }`}
+                    >
+                      {block.title}
+                    </div>
+                    {block.location && (
+                      <div className="truncate text-[11px] opacity-60">
+                        {block.location}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+
+              const tileClass = isCurrent
+                ? "bg-white/80 dark:bg-white/14 shadow-[var(--shadow-xs)]"
+                : "bg-white/42 hover:bg-white/65 dark:bg-white/[0.05] dark:hover:bg-white/10";
+
+              if (block.taskId) {
+                return (
+                  <button
+                    key={block.id}
+                    type="button"
+                    onClick={() => onSelectTask(block.taskId!)}
+                    className={`apple-press block w-full rounded-[14px] px-3 py-2 text-left cursor-pointer ${tileClass}`}
+                  >
+                    {inner}
+                  </button>
+                );
+              }
+
+              return (
+                <div key={block.id} className={`rounded-[14px] px-3 py-2 ${tileClass}`}>
+                  {inner}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* 3. TodoWidget (Smooth 240ms Check-Pop + Collapse Exit + Duotone Emblem)    */
 /* -------------------------------------------------------------------------- */
 
 interface TodoWidgetProps {
@@ -247,6 +499,16 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
 }) => {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
+  const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
+  const [collapsingIds, setCollapsingIds] = useState<Set<string>>(() => new Set());
+  const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+
+  useEffect(
+    () => () => {
+      timersRef.current.forEach(clearTimeout);
+    },
+    []
+  );
 
   const isWide = item.w >= 6 && item.h >= 4;
   const filtered = useMemo(() => {
@@ -259,17 +521,53 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
     [filtered, nowMs]
   );
 
-  const maxCompactRows = Math.max(2, item.h * 2 - 2);
+  function triggerSmoothComplete(task: TaskItem) {
+    if (task.status === "completed") {
+      onToggleComplete(task);
+      return;
+    }
+    if (completingIds.has(task.id)) return;
+
+    // Phase 1 (0ms -> 240ms): Check circle pops & title fades/strikes
+    setCompletingIds((prev) => new Set(prev).add(task.id));
+
+    // Phase 2 (240ms -> 450ms): Row height glides smoothly to 0fr
+    const t1 = setTimeout(() => {
+      setCollapsingIds((prev) => new Set(prev).add(task.id));
+    }, 240);
+
+    // Phase 3 (450ms): Commit state update & clear animation keys
+    const t2 = setTimeout(() => {
+      onToggleComplete(task);
+      setCompletingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(task.id);
+        return next;
+      });
+      setCollapsingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(task.id);
+        return next;
+      });
+    }, 450);
+
+    timersRef.current.push(t1, t2);
+  }
+
+  const maxCompactRows = Math.max(2, item.h * 2 - 1);
 
   return (
     <div className="native-widget flex h-full flex-col p-5">
       {/* Header */}
       <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-7.5 w-7.5 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+            <CheckCircle2 className="h-4 w-4" strokeWidth={2.1} />
+          </span>
           <span className="text-[14px] font-semibold text-[var(--ink-primary)]">
             待办
           </span>
-          <span className="tabular-nums text-[22px] leading-none font-bold tracking-[-0.025em] text-[var(--ink-primary)]">
+          <span className="tabular-nums text-[24px] leading-none font-bold tracking-[-0.03em] text-[var(--ink-primary)]">
             {filtered.length}
           </span>
         </div>
@@ -278,19 +576,18 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
           type="button"
           onClick={onQuickCreate}
           aria-label="新建待办"
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+          className="apple-press flex h-7.5 w-7.5 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
         </button>
       </div>
 
-      {/* Tag Chips (Only When Expanded) */}
       {isWide && eventTags.length > 0 && (
         <div className="mb-3 flex shrink-0 flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setSelectedTag(null)}
-            className={`h-6 rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
+            className={`apple-press h-6.5 rounded-full px-3 text-[11.5px] font-medium cursor-pointer ${
               selectedTag === null
                 ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                 : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -305,7 +602,7 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
                 key={tag.id}
                 type="button"
                 onClick={() => setSelectedTag((c) => (c === tag.name ? null : tag.name))}
-                className={`h-6 rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                className={`apple-press h-6.5 rounded-full px-3 text-[11.5px] font-medium cursor-pointer ${
                   active
                     ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                     : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -321,8 +618,10 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
       {/* Body */}
       <div data-no-drag="true" className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         {filtered.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-1.5 text-[var(--ink-faint)]">
-            <Check className="h-5 w-5" strokeWidth={1.8} />
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-[var(--ink-faint)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)]">
+              <Check className="h-4.5 w-4.5" strokeWidth={2} />
+            </span>
             <span className="text-[12.5px] font-medium">暂无待办</span>
           </div>
         ) : isWide ? (
@@ -371,7 +670,7 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
                         key={t.id}
                         type="button"
                         onClick={() => onToggleComplete(t)}
-                        className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1 text-left text-[12px] text-[var(--ink-faint)] line-through hover:bg-[var(--surface-tonal)] cursor-pointer"
+                        className="flex w-full items-center gap-2 rounded-[12px] px-2.5 py-1.5 text-left text-[12px] text-[var(--ink-faint)] line-through hover:bg-[var(--surface-tonal)] cursor-pointer"
                       >
                         <Check className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{t.title}</span>
@@ -383,44 +682,62 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
             )}
           </div>
         ) : (
-          <div className="space-y-1">
+          <div>
             {filtered.slice(0, maxCompactRows).map((task) => {
               const summary = getCountdownSummary(task.dueDatetime, nowMs);
               const overdue = summary.urgency === "overdue";
+              const isCompleting = completingIds.has(task.id);
+              const isCollapsing = collapsingIds.has(task.id);
+
               return (
                 <div
                   key={task.id}
-                  className="group flex items-center justify-between gap-2.5 rounded-[12px] px-1.5 py-1.5 transition-colors hover:bg-[var(--surface-tonal)]"
+                  data-exiting={isCollapsing ? "true" : "false"}
+                  className="todo-collapse-wrap"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => onToggleComplete(task)}
-                      aria-label={`完成 ${task.title}`}
-                      className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--border-strong)] text-transparent transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] cursor-pointer"
-                    >
-                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectTask(task.id)}
-                      className="min-w-0 flex-1 truncate text-left text-[13px] font-medium text-[var(--ink-primary)] cursor-pointer"
-                    >
-                      {task.title}
-                    </button>
-                  </div>
+                  <div className="todo-collapse-inner">
+                    <div className="group flex items-center justify-between gap-2.5 rounded-[13px] px-2 py-2 transition-colors hover:bg-[var(--surface-tonal)]">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => triggerSmoothComplete(task)}
+                          aria-label={`完成 ${task.title}`}
+                          className={`flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-all cursor-pointer ${
+                            isCompleting
+                              ? "todo-check-pop border-[var(--accent)] bg-[var(--accent)] text-white"
+                              : "border-[var(--border-strong)] text-transparent hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+                          }`}
+                        >
+                          <Check className="h-3 w-3" strokeWidth={2.8} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectTask(task.id)}
+                          className={`min-w-0 flex-1 truncate text-left text-[13px] font-medium transition-all duration-200 cursor-pointer ${
+                            isCompleting
+                              ? "text-[var(--ink-faint)] line-through opacity-55"
+                              : "text-[var(--ink-primary)]"
+                          }`}
+                        >
+                          {task.title}
+                        </button>
+                      </div>
 
-                  {task.dueDatetime && (
-                    <span
-                      className={`tabular-nums shrink-0 text-[11px] font-medium ${
-                        overdue
-                          ? "text-[var(--tone-danger-ink)]"
-                          : "text-[var(--ink-faint)]"
-                      }`}
-                    >
-                      {summary.label}
-                    </span>
-                  )}
+                      {task.dueDatetime && (
+                        <span
+                          className={`tabular-nums shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium transition-opacity ${
+                            isCompleting
+                              ? "opacity-30"
+                              : overdue
+                                ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
+                                : "text-[var(--ink-faint)]"
+                          }`}
+                        >
+                          {summary.label}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
               );
             })}
@@ -432,192 +749,234 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
 };
 
 /* -------------------------------------------------------------------------- */
-/* 3. TodayWidget (Morphs from 3x2 Single Hero Clock -> Vertical Day Flow)    */
+/* 4. NoteWidget (Warm Cream Paper Material Surface — Multi-Instance)         */
 /* -------------------------------------------------------------------------- */
 
-interface TodayWidgetProps {
+interface NoteWidgetProps {
   item: GridWidgetItem;
-  tasks: TaskItem[];
-  timetable: CourseScheduleItem[];
-  nowMs: number;
-  onSelectTask: (id: string) => void;
-  onQuickCreateToday: (ymd: string) => void;
+  notes: ScratchpadNote[];
+  selectedCourse: string | null;
+  hasApiKey: boolean;
+  onOpenApiSettings: () => void;
+  onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
 }
 
-export const TodayWidget: React.FC<TodayWidgetProps> = ({
+export const NoteWidget: React.FC<NoteWidgetProps> = ({
   item,
-  tasks,
-  timetable,
-  nowMs,
-  onSelectTask,
-  onQuickCreateToday,
+  notes,
+  selectedCourse,
+  hasApiKey,
+  onOpenApiSettings,
+  onToast,
 }) => {
-  const nowDate = useMemo(() => new Date(nowMs), [nowMs]);
-  const todayYmd = formatYmd(nowDate);
-  const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
+  const [activeId, setActiveId] = useState<string | null>(
+    () => item.config?.noteId ?? notes[0]?.id ?? null
+  );
+  const activeNote = useMemo(
+    () => notes.find((n) => n.id === activeId) ?? null,
+    [notes, activeId]
+  );
+  const [content, setContent] = useState(() => activeNote?.content ?? "");
+  const [dirty, setDirty] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [candidates, setCandidates] = useState<NoticeCandidate[] | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const blocks = useMemo(
-    () => buildDayTimeBlocks(tasks, timetable, todayYmd, nowMs),
-    [tasks, timetable, todayYmd, nowMs]
+  useEffect(() => {
+    if (dirty) return;
+    if (activeNote) {
+      setContent(activeNote.content);
+    } else if (notes.length > 0 && activeId !== "__new__") {
+      setActiveId(notes[0].id);
+      setContent(notes[0].content);
+    }
+  }, [activeNote, activeId, notes, dirty]);
+
+  useEffect(
+    () => () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    },
+    []
   );
 
-  const nextBlock = useMemo(
-    () =>
-      blocks.find((b) => !b.done && (b.allDay || b.endMinutes >= nowMin)) ??
-      blocks[0] ??
-      null,
-    [blocks, nowMin]
-  );
+  async function saveNow(nextText: string, noteId: string | null) {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (!nextText.trim()) {
+      setDirty(false);
+      return;
+    }
+    const saved = await window.baydesk.upsertNote({
+      id: noteId && noteId !== "__new__" ? noteId : undefined,
+      content: nextText,
+      course: activeNote?.course ?? selectedCourse ?? null,
+      pinned: activeNote?.pinned ?? false,
+    });
+    setActiveId(saved.id);
+    setDirty(false);
+  }
 
-  const isCompactHero = item.h <= 2;
+  function handleChange(nextText: string) {
+    setContent(nextText);
+    setDirty(true);
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    const idSnap = activeId;
+    saveTimerRef.current = setTimeout(() => {
+      saveNow(nextText, idSnap);
+    }, 650);
+  }
 
-  if (isCompactHero) {
-    return (
-      <div className="native-widget flex h-full flex-col justify-between p-5">
-        <div className="flex items-center justify-between">
-          <span className="text-[13px] font-semibold text-[var(--ink-muted)]">今日</span>
-          <span className="tabular-nums text-[11.5px] font-medium text-[var(--ink-faint)]">
-            {nowDate.getMonth() + 1}/{nowDate.getDate()}
-          </span>
-        </div>
+  async function handleExtract() {
+    if (!content.trim()) return;
+    if (!hasApiKey) {
+      onOpenApiSettings();
+      return;
+    }
+    if (dirty) await saveNow(content, activeId);
+    setExtracting(true);
+    try {
+      const res = await window.baydesk.analyzeNotice(content.trim(), undefined, "便签");
+      const out = classifyNoticeIngestResult(res, "modal");
+      if (out.kind === "confirm" && out.candidates) {
+        setCandidates(out.candidates);
+      } else {
+        onToast(
+          out.message,
+          out.tone === "err" ? "error" : out.tone === "warn" ? "warn" : "success"
+        );
+      }
+    } finally {
+      setExtracting(false);
+    }
+  }
 
-        {nextBlock ? (
-          <button
-            type="button"
-            onClick={() =>
-              nextBlock.taskId
-                ? onSelectTask(nextBlock.taskId)
-                : onQuickCreateToday(todayYmd)
-            }
-            className="min-w-0 text-left cursor-pointer"
-          >
-            <div className="tabular-nums text-[26px] leading-none font-bold tracking-[-0.03em] text-[var(--accent)]">
-              {nextBlock.timeRange.split("-")[0]}
-            </div>
-            <div className="mt-1.5 truncate text-[13.5px] font-semibold text-[var(--ink-primary)]">
-              {nextBlock.title}
-            </div>
-          </button>
-        ) : (
-          <div className="text-[13px] font-medium text-[var(--ink-faint)]">今日空闲</div>
-        )}
-      </div>
-    );
+  async function handleConfirmCandidates(decisions: CommitNoticeDecision[]) {
+    const res = await window.baydesk.commitNoticeBatch(decisions);
+    setCandidates(null);
+    if (res.createdCount + res.updatedCount > 0) {
+      onToast(`已提取 ${res.createdCount + res.updatedCount} 条`, "success");
+    }
   }
 
   return (
-    <div className="native-widget flex h-full flex-col p-5">
-      <div className="mb-3 flex shrink-0 items-center justify-between">
-        <div className="flex items-baseline gap-2">
-          <span className="text-[14px] font-semibold text-[var(--ink-primary)]">今日</span>
-          <span className="tabular-nums text-[12px] font-medium text-[var(--ink-faint)]">
-            {nowDate.getMonth() + 1}/{nowDate.getDate()}
+    <div
+      style={{
+        backgroundColor: "var(--surface-note-bg)",
+        color: "var(--surface-note-ink)",
+      }}
+      className="native-widget-tonal flex h-full flex-col p-5"
+    >
+      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span
+            style={{ backgroundColor: "var(--surface-note-tonal)" }}
+            className="flex h-7 w-7 items-center justify-center rounded-full"
+          >
+            <StickyNote className="h-3.5 w-3.5 opacity-75" strokeWidth={2} />
           </span>
+          <span className="text-[14px] font-semibold">便签</span>
         </div>
-        <button
-          type="button"
-          onClick={() => onQuickCreateToday(todayYmd)}
-          aria-label="添加今日日程"
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-tonal-hover)] cursor-pointer"
+
+        <div className="flex items-center gap-1">
+          {content.trim().length > 0 && (
+            <button
+              type="button"
+              disabled={extracting}
+              onClick={handleExtract}
+              title="提取日程"
+              aria-label="提取日程"
+              className="apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--accent)] hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveId("__new__");
+              setContent("");
+              setDirty(false);
+            }}
+            aria-label="新建便签"
+            style={{ backgroundColor: "var(--surface-note-tonal)" }}
+            className="apple-press flex h-7 w-7 items-center justify-center rounded-full opacity-80 hover:opacity-100 cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+          </button>
+          {activeNote && item.w >= 4 && (
+            <button
+              type="button"
+              onClick={async () => {
+                await window.baydesk.deleteNote(activeNote.id);
+                setActiveId("__new__");
+                setContent("");
+              }}
+              aria-label="删除便签"
+              className="apple-press flex h-7 w-7 items-center justify-center rounded-full opacity-55 hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] hover:opacity-100 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {item.h >= 3 && notes.length > 1 && (
+        <div
+          data-no-drag="true"
+          className="mb-2 flex shrink-0 gap-1 overflow-x-auto pb-0.5"
         >
-          <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
-        </button>
-      </div>
+          {notes.slice(0, 5).map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              onClick={() => {
+                setActiveId(n.id);
+                setContent(n.content);
+                setDirty(false);
+              }}
+              style={{
+                backgroundColor:
+                  n.id === activeId ? "var(--surface-note-tonal)" : "transparent",
+              }}
+              className={`max-w-[92px] shrink-0 truncate rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                n.id === activeId ? "opacity-100" : "opacity-55 hover:opacity-85"
+              }`}
+            >
+              {n.title || "便签"}
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div data-no-drag="true" className="min-h-0 flex-1 overflow-y-auto pr-0.5">
-        {blocks.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-1.5 text-[var(--ink-faint)]">
-            <Clock className="h-5 w-5" strokeWidth={1.8} />
-            <span className="text-[12.5px] font-medium">今日空闲</span>
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            {blocks.map((block) => {
-              const isCurrent =
-                !block.allDay &&
-                !block.done &&
-                nowMin >= block.startMinutes &&
-                nowMin <= block.endMinutes;
-              const startTime = block.timeRange.split("-")[0];
-
-              const inner = (
-                <div className="flex w-full items-center gap-3">
-                  <span
-                    className={`tabular-nums w-[38px] shrink-0 text-[12px] font-semibold ${
-                      isCurrent
-                        ? "text-[var(--accent)]"
-                        : block.done
-                          ? "text-[var(--ink-faint)]"
-                          : "text-[var(--ink-muted)]"
-                    }`}
-                  >
-                    {startTime}
-                  </span>
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      isCurrent
-                        ? "bg-[var(--accent)]"
-                        : block.done
-                          ? "bg-[var(--border-default)]"
-                          : "bg-[var(--ink-faint)]/60"
-                    }`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className={`truncate text-[13px] font-medium ${
-                        block.done
-                          ? "text-[var(--ink-faint)] line-through"
-                          : "text-[var(--ink-primary)]"
-                      }`}
-                    >
-                      {block.title}
-                    </div>
-                    {block.location && item.w >= 4 && (
-                      <div className="truncate text-[11px] text-[var(--ink-faint)]">
-                        {block.location}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-
-              if (block.taskId) {
-                return (
-                  <button
-                    key={block.id}
-                    type="button"
-                    onClick={() => onSelectTask(block.taskId!)}
-                    className={`block w-full rounded-[12px] px-2 py-1.5 text-left transition-colors cursor-pointer ${
-                      isCurrent
-                        ? "bg-[var(--accent-soft)]/65"
-                        : "hover:bg-[var(--surface-tonal)]"
-                    }`}
-                  >
-                    {inner}
-                  </button>
-                );
-              }
-
-              return (
-                <div
-                  key={block.id}
-                  className={`rounded-[12px] px-2 py-1.5 ${
-                    isCurrent ? "bg-[var(--accent-soft)]/65" : ""
-                  }`}
-                >
-                  {inner}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {candidates ? (
+        <div data-no-drag="true" className="min-h-0 flex-1 overflow-y-auto">
+          <NoticeCandidatesPanel
+            compact
+            candidates={candidates}
+            onCancel={() => setCandidates(null)}
+            onConfirm={handleConfirmCandidates}
+          />
+        </div>
+      ) : (
+        <textarea
+          value={content}
+          onChange={(e) => handleChange(e.target.value)}
+          onBlur={() => {
+            if (dirty) saveNow(content, activeId);
+          }}
+          placeholder="记点什么…"
+          style={{ color: "var(--surface-note-ink)" }}
+          className="min-h-0 flex-1 resize-none bg-transparent text-[13px] leading-relaxed placeholder:opacity-45 focus:outline-none"
+        />
+      )}
     </div>
   );
 };
 
 /* -------------------------------------------------------------------------- */
-/* 4. ReviewWidget (Minimal Pending Confirmations — Zero Fluff)               */
+/* 5. ReviewWidget (Minimal Pending Confirmations)                            */
 /* -------------------------------------------------------------------------- */
 
 interface ReviewWidgetProps {
@@ -639,12 +998,17 @@ export const ReviewWidget: React.FC<ReviewWidgetProps> = ({
 
   return (
     <div className="native-widget flex h-full flex-col p-5">
-      <div className="mb-3 flex shrink-0 items-baseline justify-between">
-        <span className="text-[14px] font-semibold text-[var(--ink-primary)]">
-          待确认
-        </span>
+      <div className="mb-3 flex shrink-0 items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-7.5 w-7.5 items-center justify-center rounded-full bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]">
+            <Inbox className="h-4 w-4" strokeWidth={2} />
+          </span>
+          <span className="text-[14px] font-semibold text-[var(--ink-primary)]">
+            待确认
+          </span>
+        </div>
         <span
-          className={`tabular-nums text-[22px] leading-none font-bold tracking-[-0.025em] ${
+          className={`tabular-nums text-[24px] leading-none font-bold tracking-[-0.03em] ${
             total > 0 ? "text-[var(--accent)]" : "text-[var(--ink-faint)]"
           }`}
         >
@@ -654,8 +1018,10 @@ export const ReviewWidget: React.FC<ReviewWidgetProps> = ({
 
       <div data-no-drag="true" className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         {total === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-1.5 text-[var(--ink-faint)]">
-            <Check className="h-5 w-5" strokeWidth={1.8} />
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-[var(--ink-faint)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)]">
+              <Check className="h-4.5 w-4.5" strokeWidth={2} />
+            </span>
             <span className="text-[12.5px] font-medium">已核对</span>
           </div>
         ) : (
@@ -676,7 +1042,7 @@ export const ReviewWidget: React.FC<ReviewWidgetProps> = ({
                   type="button"
                   onClick={() => onApproveTask(task)}
                   aria-label={`采纳 ${task.title}`}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--accent)] transition-colors hover:bg-[var(--accent)] hover:text-white cursor-pointer"
+                  className="apple-press flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white cursor-pointer"
                 >
                   <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
                 </button>
@@ -707,7 +1073,7 @@ export const ReviewWidget: React.FC<ReviewWidgetProps> = ({
 };
 
 /* -------------------------------------------------------------------------- */
-/* 5. FilesWidget (Clean Tonal Drop Zone + Recent Files)                      */
+/* 6. FilesWidget (Duotone Emblem + Tonal Drop Zone + Recent Files)           */
 /* -------------------------------------------------------------------------- */
 
 interface FilesWidgetProps {
@@ -803,7 +1169,13 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
       }`}
     >
       <div className="mb-3 flex shrink-0 items-center justify-between">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
+          <span
+            style={{ backgroundColor: "var(--tonal-sage-bg)", color: "var(--tonal-sage-ink)" }}
+            className="flex h-7.5 w-7.5 items-center justify-center rounded-full"
+          >
+            <FolderOpen className="h-4 w-4" strokeWidth={2} />
+          </span>
           <span className="text-[14px] font-semibold text-[var(--ink-primary)]">文件</span>
           {inboxItems.length > 0 && (
             <span className="tabular-nums rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)]">
@@ -817,7 +1189,7 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
             disabled={busy}
             onClick={handlePick}
             aria-label="导入文件"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-tonal-hover)] cursor-pointer"
+            className="apple-press flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
           </button>
@@ -825,7 +1197,7 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
             type="button"
             onClick={onOpenFilesView}
             aria-label="文件中心"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
           >
             <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
           </button>
@@ -858,7 +1230,7 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
             onClick={handlePick}
             className="tonal-tile flex h-full min-h-[72px] w-full flex-col items-center justify-center gap-1.5 text-[var(--ink-muted)] cursor-pointer"
           >
-            <FolderUp className="h-4.5 w-4.5" strokeWidth={1.8} />
+            <FolderUp className="h-4.5 w-4.5" strokeWidth={1.85} />
             <span className="text-[12px] font-medium">
               {busy ? "归档中" : "拖入文件"}
             </span>
@@ -868,9 +1240,7 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
             <button
               key={rec.id}
               type="button"
-              onClick={() =>
-                rec.targetPath && window.baydesk.openFile(rec.targetPath)
-              }
+              onClick={() => rec.targetPath && window.baydesk.openFile(rec.targetPath)}
               className="tonal-tile flex w-full items-center justify-between gap-2 px-3 py-2 text-left cursor-pointer"
             >
               <span className="truncate text-[12.5px] font-medium text-[var(--ink-primary)]">
@@ -890,210 +1260,7 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
 };
 
 /* -------------------------------------------------------------------------- */
-/* 6. NoteWidget (Pure Keep/Notes-Style Surface — Multi-Instance)             */
-/* -------------------------------------------------------------------------- */
-
-interface NoteWidgetProps {
-  item: GridWidgetItem;
-  notes: ScratchpadNote[];
-  selectedCourse: string | null;
-  hasApiKey: boolean;
-  onOpenApiSettings: () => void;
-  onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
-}
-
-export const NoteWidget: React.FC<NoteWidgetProps> = ({
-  item,
-  notes,
-  selectedCourse,
-  hasApiKey,
-  onOpenApiSettings,
-  onToast,
-}) => {
-  const [activeId, setActiveId] = useState<string | null>(
-    () => item.config?.noteId ?? notes[0]?.id ?? null
-  );
-  const activeNote = useMemo(
-    () => notes.find((n) => n.id === activeId) ?? null,
-    [notes, activeId]
-  );
-  const [content, setContent] = useState(() => activeNote?.content ?? "");
-  const [dirty, setDirty] = useState(false);
-  const [extracting, setExtracting] = useState(false);
-  const [candidates, setCandidates] = useState<NoticeCandidate[] | null>(null);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (dirty) return;
-    if (activeNote) {
-      setContent(activeNote.content);
-    } else if (notes.length > 0 && activeId !== "__new__") {
-      setActiveId(notes[0].id);
-      setContent(notes[0].content);
-    }
-  }, [activeNote, activeId, notes, dirty]);
-
-  useEffect(() => () => {
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-  }, []);
-
-  async function saveNow(nextText: string, noteId: string | null) {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-    const trimmed = nextText.trim();
-    if (!trimmed) {
-      setDirty(false);
-      return;
-    }
-    const saved = await window.baydesk.upsertNote({
-      id: noteId && noteId !== "__new__" ? noteId : undefined,
-      content: nextText,
-      course: activeNote?.course ?? selectedCourse ?? null,
-      pinned: activeNote?.pinned ?? false,
-    });
-    setActiveId(saved.id);
-    setDirty(false);
-  }
-
-  function handleChange(nextText: string) {
-    setContent(nextText);
-    setDirty(true);
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    const idSnap = activeId;
-    saveTimerRef.current = setTimeout(() => {
-      saveNow(nextText, idSnap);
-    }, 650);
-  }
-
-  async function handleExtract() {
-    if (!content.trim()) return;
-    if (!hasApiKey) {
-      onOpenApiSettings();
-      return;
-    }
-    if (dirty) await saveNow(content, activeId);
-    setExtracting(true);
-    try {
-      const res = await window.baydesk.analyzeNotice(content.trim(), undefined, "便签");
-      const out = classifyNoticeIngestResult(res, "modal");
-      if (out.kind === "confirm" && out.candidates) {
-        setCandidates(out.candidates);
-      } else {
-        onToast(out.message, out.tone === "err" ? "error" : out.tone === "warn" ? "warn" : "success");
-      }
-    } finally {
-      setExtracting(false);
-    }
-  }
-
-  async function handleConfirmCandidates(decisions: CommitNoticeDecision[]) {
-    const res = await window.baydesk.commitNoticeBatch(decisions);
-    setCandidates(null);
-    if (res.createdCount + res.updatedCount > 0) {
-      onToast(`已提取 ${res.createdCount + res.updatedCount} 条`, "success");
-    }
-  }
-
-  return (
-    <div className="native-widget flex h-full flex-col p-5">
-      <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-        <span className="text-[14px] font-semibold text-[var(--ink-primary)]">便签</span>
-        <div className="flex items-center gap-1">
-          {content.trim().length > 0 && (
-            <button
-              type="button"
-              disabled={extracting}
-              onClick={handleExtract}
-              title="提取日程"
-              aria-label="提取日程"
-              className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)] cursor-pointer"
-            >
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setActiveId("__new__");
-              setContent("");
-              setDirty(false);
-            }}
-            aria-label="新建便签"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-tonal-hover)] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
-          </button>
-          {activeNote && item.w >= 4 && (
-            <button
-              type="button"
-              onClick={async () => {
-                await window.baydesk.deleteNote(activeNote.id);
-                setActiveId("__new__");
-                setContent("");
-              }}
-              aria-label="删除便签"
-              className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-faint)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
-            >
-              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {item.h >= 3 && notes.length > 1 && (
-        <div
-          data-no-drag="true"
-          className="mb-2 flex shrink-0 gap-1 overflow-x-auto pb-0.5"
-        >
-          {notes.slice(0, 5).map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              onClick={() => {
-                setActiveId(n.id);
-                setContent(n.content);
-                setDirty(false);
-              }}
-              className={`max-w-[96px] shrink-0 truncate rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
-                n.id === activeId
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "bg-[var(--surface-tonal)] text-[var(--ink-muted)]"
-              }`}
-            >
-              {n.title || "便签"}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {candidates ? (
-        <div data-no-drag="true" className="min-h-0 flex-1 overflow-y-auto">
-          <NoticeCandidatesPanel
-            compact
-            candidates={candidates}
-            onCancel={() => setCandidates(null)}
-            onConfirm={handleConfirmCandidates}
-          />
-        </div>
-      ) : (
-        <textarea
-          value={content}
-          onChange={(e) => handleChange(e.target.value)}
-          onBlur={() => {
-            if (dirty) saveNow(content, activeId);
-          }}
-          placeholder="记点什么…"
-          className="min-h-0 flex-1 resize-none bg-transparent text-[13px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none"
-        />
-      )}
-    </div>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
-/* 7. VaultWidget (Clean Tonal 1-Tap Copy Tiles)                              */
+/* 7. VaultWidget (Duotone Emblem + Clean Tonal 1-Tap Copy Tiles)             */
 /* -------------------------------------------------------------------------- */
 
 interface VaultWidgetProps {
@@ -1127,12 +1294,20 @@ export const VaultWidget: React.FC<VaultWidgetProps> = ({
   return (
     <div className="native-widget flex h-full flex-col p-5">
       <div className="mb-3 flex shrink-0 items-center justify-between">
-        <span className="text-[14px] font-semibold text-[var(--ink-primary)]">速取</span>
+        <div className="flex items-center gap-2.5">
+          <span
+            style={{ backgroundColor: "var(--tonal-mauve-bg)", color: "var(--tonal-mauve-ink)" }}
+            className="flex h-7.5 w-7.5 items-center justify-center rounded-full"
+          >
+            <KeyRound className="h-3.5 w-3.5" strokeWidth={2} />
+          </span>
+          <span className="text-[14px] font-semibold text-[var(--ink-primary)]">速取</span>
+        </div>
         <button
           type="button"
           onClick={onOpenProfileView}
           aria-label="资料"
-          className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+          className="apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
         >
           <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
         </button>
@@ -1193,7 +1368,7 @@ export const VaultWidget: React.FC<VaultWidgetProps> = ({
                       onClick={() =>
                         copy(key, renderLocalTemplate(tpl.body, profileFields), tpl.name)
                       }
-                      className={`h-7 max-w-[140px] truncate rounded-full px-3 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                      className={`apple-press h-7 max-w-[140px] truncate rounded-full px-3 text-[11.5px] font-medium cursor-pointer ${
                         copied
                           ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
                           : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
@@ -1213,7 +1388,7 @@ export const VaultWidget: React.FC<VaultWidgetProps> = ({
 };
 
 /* -------------------------------------------------------------------------- */
-/* 8. WorkloadWidget (Calm Single-Accent Pill Sparkline)                      */
+/* 8. WorkloadWidget (Sculptural Numeral + Calm Pill Sparkline)               */
 /* -------------------------------------------------------------------------- */
 
 interface WorkloadWidgetProps {
@@ -1238,9 +1413,14 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
 
   return (
     <div className="native-widget flex h-full flex-col justify-between p-5">
-      <div className="flex items-baseline justify-between">
-        <span className="text-[14px] font-semibold text-[var(--ink-primary)]">负载</span>
-        <span className="tabular-nums text-[22px] leading-none font-bold text-[var(--ink-primary)]">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-7.5 w-7.5 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+            <BarChart3 className="h-4 w-4" strokeWidth={2} />
+          </span>
+          <span className="text-[14px] font-semibold text-[var(--ink-primary)]">负载</span>
+        </div>
+        <span className="tabular-nums text-[28px] leading-none font-bold tracking-[-0.03em] text-[var(--ink-primary)]">
           {total}
         </span>
       </div>
@@ -1264,9 +1444,9 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
               type="button"
               onClick={() => onSelectDay(cell.dateKey)}
               title={`${cell.shortDate} · ${cell.count}`}
-              className="group flex flex-col items-center gap-1.5 cursor-pointer"
+              className="apple-press group flex flex-col items-center gap-1.5 cursor-pointer"
             >
-              <div className="flex h-12 w-full items-end justify-center">
+              <div className="flex h-11 w-full items-end justify-center">
                 <span
                   style={{ height: `${pct}%` }}
                   className={`w-full max-w-[14px] rounded-full transition-colors ${
@@ -1417,7 +1597,12 @@ export const IntakeWidget: React.FC<IntakeWidgetProps> = ({
       className="native-widget flex h-full flex-col justify-between p-5"
     >
       <div className="flex shrink-0 items-center justify-between">
-        <span className="text-[14px] font-semibold text-[var(--ink-primary)]">速录</span>
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-7.5 w-7.5 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={2.1} />
+          </span>
+          <span className="text-[14px] font-semibold text-[var(--ink-primary)]">速录</span>
+        </div>
         {(attachedDoc || composer.attachedImage) && (
           <button
             type="button"
@@ -1465,7 +1650,7 @@ export const IntakeWidget: React.FC<IntakeWidgetProps> = ({
             disabled={busy}
             onClick={handlePick}
             aria-label="附件"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-primary)] cursor-pointer"
+            className="apple-press flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
           >
             <Paperclip className="h-3.5 w-3.5" strokeWidth={2} />
           </button>
@@ -1474,7 +1659,7 @@ export const IntakeWidget: React.FC<IntakeWidgetProps> = ({
             disabled={!canSend}
             onClick={handleSubmit}
             aria-label="解析"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white transition-opacity disabled:opacity-35 cursor-pointer"
+            className="apple-press flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white disabled:opacity-35 cursor-pointer"
           >
             <Send className="h-3.5 w-3.5" strokeWidth={2} />
           </button>

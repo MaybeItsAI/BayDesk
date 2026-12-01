@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, Sparkles, User } from "lucide-react";
+import { Plus, Sparkles, User, X } from "lucide-react";
 import appIcon from "../assets/app-icon.png";
 import { APP_SHORTCUT_SPECS } from "../lib/appShortcuts";
 import { getTonalSurface } from "../lib/palette";
@@ -38,6 +38,16 @@ interface SidebarProps {
   onToggleMaximize: () => void;
 }
 
+function getCourseMonogram(course: string): string {
+  const trimmed = course.trim();
+  if (!trimmed) return "课";
+  // If ASCII letters/digits, take up to 2 uppercase characters
+  if (/^[A-Za-z0-9]/.test(trimmed)) {
+    return trimmed.slice(0, 2).toUpperCase();
+  }
+  return trimmed.slice(0, 1);
+}
+
 export const Sidebar: React.FC<SidebarProps> = ({
   nav,
   isMac,
@@ -66,29 +76,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       key: "overview",
       label: "看板",
-      renderIcon: (active) => <DashboardNavIcon active={active} />,
+      renderIcon: (active) => (
+        <DashboardNavIcon active={active} className="h-[19px] w-[19px]" />
+      ),
       badge: pendingReviewTasksCount > 0 ? pendingReviewTasksCount : undefined,
     },
     {
       key: "courses",
       label: "课程",
-      renderIcon: (active) => <CoursesNavIcon active={active} />,
+      renderIcon: (active) => (
+        <CoursesNavIcon active={active} className="h-[19px] w-[19px]" />
+      ),
     },
     {
       key: "schedule",
       label: "日程",
-      renderIcon: (active) => <CalendarNavIcon active={active} />,
+      renderIcon: (active) => (
+        <CalendarNavIcon active={active} className="h-[19px] w-[19px]" />
+      ),
     },
     {
       key: "files",
       label: "文件",
-      renderIcon: (active) => <FilesNavIcon active={active} />,
+      renderIcon: (active) => (
+        <FilesNavIcon active={active} className="h-[19px] w-[19px]" />
+      ),
       badge: pendingReviewFilesCount > 0 ? pendingReviewFilesCount : undefined,
     },
     {
       key: "profile",
       label: "资料",
-      renderIcon: (active) => <ProfileNavIcon active={active} />,
+      renderIcon: (active) => (
+        <ProfileNavIcon active={active} className="h-[19px] w-[19px]" />
+      ),
     },
   ];
 
@@ -97,52 +117,55 @@ export const Sidebar: React.FC<SidebarProps> = ({
     navItems.findIndex((i) => i.key === nav)
   );
   const displayName = (userDisplayName ?? "").trim() || "BayDesk";
+  const avatarInitial = userDisplayName?.trim()
+    ? userDisplayName.trim().slice(0, 1)
+    : null;
 
   return (
-    <aside className="flex w-[202px] shrink-0 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] px-3 pb-3.5 transition-colors duration-250 select-none">
-      {/* Brand */}
+    <aside className="flex w-[80px] shrink-0 flex-col items-center border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] pb-3.5 transition-colors duration-250 select-none">
+      {/* Brand Mark / Window Drag Area */}
       <div
         onDoubleClick={onToggleMaximize}
-        className={`drag-region flex h-[58px] shrink-0 items-center px-2.5 ${
-          isMac ? "justify-end" : "justify-start"
+        className={`drag-region flex w-full shrink-0 items-center justify-center ${
+          isMac ? "h-[74px] pt-[30px]" : "h-[58px]"
         }`}
       >
-        <div className="flex items-center gap-2.5">
+        <div
+          title="BayDesk"
+          className="no-drag flex h-9 w-9 items-center justify-center rounded-[13px] bg-[var(--surface-card)] border border-[var(--widget-edge)] shadow-[var(--shadow-pill)]"
+        >
           <img
             src={appIcon}
             alt="BayDesk"
             draggable={false}
-            className="h-6 w-6 shrink-0 object-contain"
+            className="h-[22px] w-[22px] object-contain"
           />
-          <span className="text-[15.5px] font-semibold tracking-[-0.02em] text-[var(--sidebar-ink-active)]">
-            BayDesk
-          </span>
         </div>
       </div>
 
-      {/* Primary Action Pill */}
-      <div className="mb-3 px-0.5">
+      {/* Material 3 Floating Action Button (FAB) */}
+      <div className="mt-1.5 mb-3.5 flex justify-center">
         <button
           type="button"
           onClick={onOpenCreate}
           title={`新建 (${formatShortcut(APP_SHORTCUT_SPECS.createNew, isMac)})`}
+          aria-label="新建"
           aria-keyshortcuts="Control+N Meta+N"
-          className="apple-press flex h-9 w-full items-center gap-2.5 rounded-full bg-[var(--sidebar-action-bg)] px-3.5 text-[13px] font-medium text-[var(--sidebar-ink-active)] hover:bg-[var(--sidebar-action-hover)] cursor-pointer"
+          className="apple-press flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[16px] border border-[var(--widget-tonal-edge)] bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] shadow-[var(--shadow-pill)] hover:brightness-[0.97] dark:hover:brightness-110"
         >
-          <Plus className="h-4 w-4 text-[var(--accent)]" strokeWidth={2.2} />
-          <span>新建</span>
+          <Plus className="h-[20px] w-[20px]" strokeWidth={2.25} />
         </button>
       </div>
 
-      {/* Apple Gliding Pill Navigation */}
-      <nav className="relative space-y-[2px]">
+      {/* Material 3 Navigation Rail Destinations with Gliding Capsule */}
+      <nav className="relative flex w-full flex-col items-center">
         <span
           aria-hidden="true"
           style={{
-            transform: `translate3d(0, ${activeNavIdx * 40}px, 0)`,
+            transform: `translate3d(0, ${activeNavIdx * 56}px, 0)`,
             transition: "transform 320ms var(--ease-apple-out)",
           }}
-          className="pointer-events-none absolute top-0 right-0 left-0 h-[38px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
+          className="pointer-events-none absolute top-[3px] left-1/2 -ml-[27px] h-[30px] w-[54px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
         />
 
         {navItems.map((item) => {
@@ -152,60 +175,67 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.key}
               type="button"
               onClick={() => onSelectNav(item.key)}
-              className={`apple-press group relative z-10 flex h-[38px] w-full items-center justify-between rounded-full px-3.5 text-[13.5px] cursor-pointer ${
-                active
-                  ? "font-semibold text-[var(--accent-ink)]"
-                  : "font-[460] text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-ink-active)]"
-              }`}
+              aria-current={active ? "page" : undefined}
+              className="apple-press group relative z-10 flex h-[56px] w-full cursor-pointer flex-col items-center justify-start pt-[3px] gap-[4px]"
             >
-              <span className="flex min-w-0 items-center gap-3">
-                <span
-                  className={`shrink-0 transition-colors ${
-                    active
-                      ? "text-[var(--accent)]"
-                      : "text-[var(--sidebar-icon)] group-hover:text-[var(--sidebar-ink-active)]"
-                  }`}
-                >
-                  {item.renderIcon(active)}
-                </span>
-                <span className="truncate leading-none">{item.label}</span>
+              <span
+                className={`relative flex h-[30px] w-[54px] items-center justify-center rounded-full transition-colors ${
+                  active
+                    ? "text-[var(--accent)]"
+                    : "text-[var(--sidebar-icon)] group-hover:bg-[var(--sidebar-hover)] group-hover:text-[var(--sidebar-ink-active)]"
+                }`}
+              >
+                {item.renderIcon(active)}
+
+                {item.badge !== undefined && (
+                  <span
+                    className="tabular-nums absolute -top-[2px] right-[5px] flex h-[15px] min-w-[15px] items-center justify-center rounded-full px-1 text-[9.5px] leading-none font-bold ring-2 ring-[var(--sidebar-bg)]"
+                    style={{
+                      backgroundColor: active
+                        ? "var(--sidebar-badge-active-bg)"
+                        : "var(--sidebar-badge-bg)",
+                      color: active
+                        ? "var(--sidebar-badge-active-ink)"
+                        : "var(--sidebar-badge-ink)",
+                    }}
+                  >
+                    {item.badge > 99 ? "99+" : item.badge}
+                  </span>
+                )}
               </span>
 
-              {item.badge !== undefined && (
-                <span
-                  className="tabular-nums flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[10.5px] leading-none font-semibold"
-                  style={{
-                    backgroundColor: active
-                      ? "var(--sidebar-badge-active-bg)"
-                      : "var(--sidebar-badge-bg)",
-                    color: active
-                      ? "var(--sidebar-badge-active-ink)"
-                      : "var(--sidebar-badge-ink)",
-                  }}
-                >
-                  {item.badge}
-                </span>
-              )}
+              <span
+                className={`text-[11px] leading-none tracking-[0.01em] transition-colors ${
+                  active
+                    ? "font-semibold text-[var(--sidebar-ink-active)]"
+                    : "font-[460] text-[var(--sidebar-ink)] group-hover:text-[var(--sidebar-ink-active)]"
+                }`}
+              >
+                {item.label}
+              </span>
             </button>
           );
         })}
       </nav>
 
-      {/* Optional Course Filter List */}
+      {/* Compact Morandi Course Filter Chips */}
       {showCourses && courses.length > 0 ? (
-        <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-[var(--sidebar-divider)] pt-3">
+        <div className="mt-2.5 flex min-h-0 w-full flex-1 flex-col items-center pt-2.5">
+          <div className="mb-2.5 h-px w-8 shrink-0 bg-[var(--sidebar-divider)]" />
+
           {selectedCourse && (
-            <div className="mb-1 flex justify-end px-2">
-              <button
-                type="button"
-                onClick={onClearCourse}
-                className="text-[11px] font-medium text-[var(--accent)] hover:underline cursor-pointer"
-              >
-                全部
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onClearCourse}
+              title="清除课程筛选"
+              aria-label="清除课程筛选"
+              className="apple-press mb-1.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
+            >
+              <X className="h-3 w-3" strokeWidth={2.3} />
+            </button>
           )}
-          <div className="flex-1 space-y-0.5 overflow-y-auto pr-0.5">
+
+          <div className="flex w-full flex-1 flex-col items-center gap-2 overflow-y-auto py-1">
             {courses.map((course, idx) => {
               const active = selectedCourse === course;
               const tonal = getTonalSurface(course, courses, idx);
@@ -216,28 +246,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   key={course}
                   type="button"
                   onClick={() => onToggleCourse(course)}
-                  style={
+                  title={count > 0 ? `${course} · ${count} 项待办` : course}
+                  aria-label={course}
+                  style={{
+                    backgroundColor: tonal.bg,
+                    color: tonal.ink,
+                  }}
+                  className={`apple-press relative flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[12px] text-[12px] font-semibold transition-all ${
                     active
-                      ? { backgroundColor: tonal.bg, color: tonal.ink }
-                      : undefined
-                  }
-                  className={`flex h-[32px] w-full items-center justify-between gap-2 rounded-full px-3 text-left text-[12.5px] transition-colors cursor-pointer ${
-                    active
-                      ? "font-semibold"
-                      : "font-[450] text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-ink-active)]"
+                      ? "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--sidebar-bg)]"
+                      : "opacity-85 hover:opacity-100"
                   }`}
                 >
-                  <span className="flex min-w-0 items-center gap-2.5">
+                  <span>{getCourseMonogram(course)}</span>
+                  {count > 0 && (
                     <span
                       style={{ backgroundColor: tonal.bar }}
-                      className="h-2 w-2 shrink-0 rounded-full"
+                      className="absolute -right-[2px] -bottom-[2px] h-2.5 w-2.5 rounded-full ring-2 ring-[var(--sidebar-bg)]"
                     />
-                    <span className="truncate">{course}</span>
-                  </span>
-                  {count > 0 && (
-                    <span className="tabular-nums shrink-0 text-[11px] opacity-65">
-                      {count}
-                    </span>
                   )}
                 </button>
               );
@@ -248,32 +274,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex-1" />
       )}
 
-      {/* Minimal Bottom Footer */}
-      <div className="mt-2 flex shrink-0 items-center justify-between gap-1 border-t border-[var(--sidebar-divider)] pt-2.5">
-        <button
-          type="button"
-          onClick={() => onSelectNav("profile")}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-full px-2 py-1.5 text-left transition-colors hover:bg-[var(--sidebar-hover)] cursor-pointer"
-        >
-          <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)]">
-            <User className="h-3.5 w-3.5" strokeWidth={2} />
-            {!hasApiKey && (
-              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[var(--tone-amber-dot)] ring-2 ring-[var(--sidebar-bg)]" />
-            )}
-          </span>
-          <span className="truncate text-[12.5px] font-medium text-[var(--sidebar-ink-active)]">
-            {displayName}
-          </span>
-        </button>
+      {/* Minimal Bottom Utilities & Avatar */}
+      <div className="mt-2 flex w-full shrink-0 flex-col items-center gap-2 pt-2.5">
+        <div className="mb-0.5 h-px w-8 bg-[var(--sidebar-divider)]" />
 
         <button
           type="button"
           onClick={onToggleLauncher}
-          title={formatShortcutLabel(launcherShortcut, isMac)}
+          title={`快捷悬浮框 (${formatShortcutLabel(launcherShortcut, isMac)})`}
           aria-label="快捷悬浮框"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--sidebar-icon)] transition-colors hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-ink-active)] cursor-pointer"
+          className="apple-press flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--sidebar-icon)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-ink-active)]"
         >
-          <Sparkles className="h-4 w-4" strokeWidth={1.85} />
+          <Sparkles className="h-[17px] w-[17px]" strokeWidth={1.85} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectNav("profile")}
+          title={displayName}
+          aria-label={displayName}
+          className={`apple-press relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--widget-edge)] text-[12.5px] font-semibold transition-all ${
+            nav === "profile"
+              ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]/40"
+              : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
+          }`}
+        >
+          {avatarInitial ? (
+            <span>{avatarInitial}</span>
+          ) : (
+            <User className="h-4 w-4" strokeWidth={2} />
+          )}
+          {!hasApiKey && (
+            <span
+              title="未配置 AI Key"
+              className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[var(--tone-amber-dot)] ring-2 ring-[var(--sidebar-bg)]"
+            />
+          )}
         </button>
       </div>
     </aside>

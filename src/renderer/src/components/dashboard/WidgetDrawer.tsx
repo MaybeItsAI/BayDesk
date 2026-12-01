@@ -32,34 +32,35 @@ function WidgetMiniThumb({ type }: { type: FreeWidgetType }) {
           className="flex h-[68px] w-full flex-col justify-between rounded-[14px] p-2.5"
           style={{ backgroundColor: "var(--tonal-mist-bg)" }}
         >
-          <div
-            className="text-[18px] leading-none font-bold tabular-nums"
-            style={{ color: "var(--tonal-mist-ink)" }}
-          >
-            3
-          </div>
-          <div className="space-y-1.5">
-            <div
-              className="h-1.5 w-12 rounded-full opacity-70"
-              style={{ backgroundColor: "var(--tonal-mist-ink)" }}
+          <div className="flex items-start justify-between">
+            <span
+              className="text-[19px] leading-none font-bold tabular-nums"
+              style={{ color: "var(--tonal-mist-ink)" }}
+            >
+              3
+            </span>
+            <span
+              className="h-4 w-4 rounded-full border-2"
+              style={{
+                borderColor: "var(--tonal-mist-bar)",
+                borderTopColor: "transparent",
+              }}
             />
-            <div className="h-1 w-full rounded-full bg-black/8">
-              <div
-                className="h-full w-2/3 rounded-full"
-                style={{ backgroundColor: "var(--tonal-mist-bar)" }}
-              />
-            </div>
           </div>
+          <div
+            className="h-1.5 w-12 rounded-full opacity-70"
+            style={{ backgroundColor: "var(--tonal-mist-ink)" }}
+          />
         </div>
       );
     case "todo":
       return (
         <div className="flex h-[68px] w-full flex-col justify-between rounded-[14px] bg-[var(--surface-card)] p-2.5 shadow-[var(--shadow-xs)]">
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-center justify-between">
             <span className="text-[16px] leading-none font-bold tabular-nums text-[var(--ink-primary)]">
               5
             </span>
-            <span className="h-1.5 w-6 rounded-full bg-[var(--surface-tonal)]" />
+            <span className="h-3.5 w-3.5 rounded-full bg-[var(--accent-soft)]" />
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
@@ -75,13 +76,19 @@ function WidgetMiniThumb({ type }: { type: FreeWidgetType }) {
       );
     case "today":
       return (
-        <div className="flex h-[68px] w-full flex-col justify-between rounded-[14px] bg-[var(--surface-card)] p-2.5 shadow-[var(--shadow-xs)]">
-          <span className="text-[15px] leading-none font-bold tabular-nums text-[var(--accent)]">
+        <div
+          style={{
+            backgroundColor: "var(--surface-primary-container)",
+            color: "var(--surface-primary-on-container)",
+          }}
+          className="flex h-[68px] w-full flex-col justify-between rounded-[14px] p-2.5"
+        >
+          <span className="text-[16px] leading-none font-bold tabular-nums">
             14:00
           </span>
-          <div className="space-y-1.5">
-            <div className="h-1.5 w-4/5 rounded-full bg-[var(--surface-tonal)]" />
-            <div className="h-1.5 w-3/5 rounded-full bg-[var(--surface-tonal)]" />
+          <div className="space-y-1">
+            <div className="h-2 w-4/5 rounded-full bg-white/60 dark:bg-white/15" />
+            <div className="h-2 w-3/5 rounded-full bg-white/45 dark:bg-white/10" />
           </div>
         </div>
       );
@@ -138,10 +145,22 @@ function WidgetMiniThumb({ type }: { type: FreeWidgetType }) {
       );
     case "note":
       return (
-        <div className="flex h-[68px] w-full flex-col justify-center gap-2 rounded-[14px] bg-[var(--surface-card)] p-3 shadow-[var(--shadow-xs)]">
-          <span className="h-1.5 w-4/5 rounded-full bg-[var(--ink-primary)]/20" />
-          <span className="h-1.5 w-full rounded-full bg-[var(--surface-tonal)]" />
-          <span className="h-1.5 w-2/3 rounded-full bg-[var(--surface-tonal)]" />
+        <div
+          style={{ backgroundColor: "var(--surface-note-bg)" }}
+          className="flex h-[68px] w-full flex-col justify-center gap-2 rounded-[14px] p-3 shadow-[var(--shadow-xs)]"
+        >
+          <span
+            style={{ backgroundColor: "var(--surface-note-ink)" }}
+            className="h-1.5 w-4/5 rounded-full opacity-25"
+          />
+          <span
+            style={{ backgroundColor: "var(--surface-note-tonal)" }}
+            className="h-1.5 w-full rounded-full"
+          />
+          <span
+            style={{ backgroundColor: "var(--surface-note-tonal)" }}
+            className="h-1.5 w-2/3 rounded-full"
+          />
         </div>
       );
     case "vault":

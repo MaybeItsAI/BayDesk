@@ -7,6 +7,7 @@ import {
 } from "./dashboardWidgets";
 import {
   createDefaultGridLayout,
+  GRID_LAYOUT_VERSION,
   normalizeGridLayout,
   type GridWidgetItem,
 } from "./gridLayout";
@@ -25,6 +26,7 @@ export interface UiPreferences {
   showCoursesInSidebar: boolean;
   dashboardWidgets: DashboardWidgetConfig[];
   gridLayout: GridWidgetItem[];
+  gridLayoutVersion?: number;
 }
 
 const STORAGE_KEY = "baydesk-ui-preferences";
@@ -37,6 +39,7 @@ const DEFAULT_PREFS: UiPreferences = {
   showCoursesInSidebar: true,
   dashboardWidgets: DEFAULT_DASHBOARD_WIDGETS.map((w) => ({ ...w })),
   gridLayout: createDefaultGridLayout(),
+  gridLayoutVersion: GRID_LAYOUT_VERSION,
 };
 
 const VALID_ACCENTS: AccentPreference[] = ["blue", "indigo", "teal", "violet", "slate"];
@@ -73,7 +76,11 @@ export function loadUiPreferences(): UiPreferences {
           ? parsed.showCoursesInSidebar
           : DEFAULT_PREFS.showCoursesInSidebar,
       dashboardWidgets: normalizeDashboardWidgets(parsed.dashboardWidgets),
-      gridLayout: normalizeGridLayout(parsed.gridLayout),
+      gridLayout:
+        parsed.gridLayoutVersion === GRID_LAYOUT_VERSION
+          ? normalizeGridLayout(parsed.gridLayout)
+          : createDefaultGridLayout(),
+      gridLayoutVersion: GRID_LAYOUT_VERSION,
     };
   } catch {
     return {

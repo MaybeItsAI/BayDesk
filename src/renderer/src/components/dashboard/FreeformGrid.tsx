@@ -75,6 +75,8 @@ interface ActiveResizeState {
   startClientX: number;
   startClientY: number;
   startRect: GridRect;
+  startPx: { left: number; top: number; width: number; height: number };
+  livePx: { left: number; top: number; width: number; height: number };
   targetRect: GridRect;
   previewItems: GridWidgetItem[];
 }
@@ -84,9 +86,11 @@ interface PendingPressState {
   pointerId: number;
   startClientX: number;
   startClientY: number;
-  timer: ReturnType<typeof setTimeout> | null;
+  chargeTimer: ReturnType<typeof setTimeout> | null;
+  liftTimer: ReturnType<typeof setTimeout> | null;
 }
 
+const CHARGE_START_MS = 45;
 const LONG_PRESS_MS = 220;
 const MOVE_CANCEL_PX = 6;
 const EDIT_DRAG_THRESHOLD_PX = 5;
@@ -128,6 +132,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
   ) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [containerWidth, setContainerWidth] = useState(1120);
+    const [chargingId, setChargingId] = useState<string | null>(null);
     const [dragState, setDragState] = useState<ActiveDragState | null>(null);
     const [resizeState, setResizeState] = useState<ActiveResizeState | null>(null);
     const [settledExternalGhost, setSettledExternalGhost] = useState<GridRect | null>(
@@ -194,7 +199,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
       return { x: pos.x, y: pos.y, w, h };
     }, [externalDrag, isFullGrid, canonicalMetrics, metrics]);
 
-    // Dwell-debounce neighbor displacement when dragging in from WidgetDrawer
     const rawExtKey = rawExternalGhost
       ? `${rawExternalGhost.x},${rawExternalGhost.y},${rawExternalGhost.w},${rawExternalGhost.h}`
       : null;
@@ -302,6 +306,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
       (item: GridWidgetItem, clientX: number, clientY: number) => {
         if (!isFullGrid) return;
         clearDwellTimer();
+        setChargingId(null);
         const px = rectToPixels(item, canonicalMetrics);
         const snapshot = items.map((i) => ({ ...i }));
         suppressNextClickRef.current = true;
@@ -326,10 +331,14 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
     );
 
     const clearPending = useCallback(() => {
-      if (pendingRef.current?.timer) {
-        clearTimeout(pendingRef.current.timer);
+      if (pendingRef.current?.chargeTimer) {
+        clearTimeout(pendingRef.current.chargeTimer);
+      }
+      if (pendingRef.current?.liftTimer) {
+        clearTimeout(pendingRef.current.liftTimer);
       }
       pendingRef.current = null;
+      setChargingId(null);
     }, []);
 
     // Global Pointer Move / Up listeners
@@ -361,7 +370,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           }
         }
 
-        // 2. Active Drag — 0-latency GPU pointer follow + calm dwell-debounced neighbor push
+        // 2. Active Drag — 0-latency GPU pointer follow + 175ms dwell neighbor push
         setDragState((cur) => {
           if (!cur) return null;
           const liveLeft = cur.origLeft + (e.clientX - cur.startClientX);
@@ -392,7 +401,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           );
 
           if (!hitsNeighbor) {
-            // Empty slot: immediately let neighbors rest calmly at their original homes
             const calmItems = cur.baseItems.map((it) =>
               it.instanceId === cur.instanceId
                 ? { ...it, x: nextPos.x, y: nextPos.y }
@@ -408,8 +416,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
             };
           }
 
-          // Occupied slot: keep neighbors completely still while passing through;
-          // only glide the affected neighbor aside after dwelling ~175ms on this cell
           const targetSnapX = nextPos.x;
           const targetSnapY = nextPos.y;
           const activeIdSnap = cur.instanceId;
@@ -439,7 +445,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
             });
           }, NEIGHBOR_DWELL_MS);
 
-          // Reset any previously pushed neighbors cleanly back to base while moving over a new cell
           return {
             ...cur,
             liveLeft,
@@ -450,18 +455,64 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           };
         });
 
-        // 3. Active Resize — live grid snapping + calm neighbor push
+        // 3. Active Resize — pixel-smooth pointer stretch + snapped Drop Ghost & neighbor glide
         setResizeState((cur) => {
           if (!cur) return null;
           const item = cur.baseItems.find((i) => i.instanceId === cur.instanceId);
           if (!item) return null;
           const spec = getFreeWidgetSpec(item.type);
-          const deltaCols = Math.round(
-            (e.clientX - cur.startClientX) / canonicalMetrics.stepX
-          );
-          const deltaRows = Math.round(
-            (e.clientY - cur.startClientY) / canonicalMetrics.stepY
-          );
+          const dxPx = e.clientX - cur.startClientX;
+          const dyPx = e.clientY - cur.startClientY;
+
+          const minPxW =
+            spec.minW * canonicalMetrics.colWidth +
+            (spec.minW - 1) * canonicalMetrics.gap;
+          const maxPxW =
+            Math.min(spec.maxW, GRID_COLS) * canonicalMetrics.colWidth +
+            (Math.min(spec.maxW, GRID_COLS) - 1) * canonicalMetrics.gap;
+          const minPxH =
+            spec.minH * canonicalMetrics.rowHeight +
+            (spec.minH - 1) * canonicalMetrics.gap;
+          const maxPxH =
+            spec.maxH * canonicalMetrics.rowHeight +
+            (spec.maxH - 1) * canonicalMetrics.gap;
+          const canvasMaxW =
+            GRID_COLS * canonicalMetrics.colWidth +
+            (GRID_COLS - 1) * canonicalMetrics.gap;
+
+          let { left, top, width, height } = cur.startPx;
+
+          if (cur.edge.includes("e")) {
+            width = Math.max(
+              minPxW,
+              Math.min(maxPxW, Math.min(canvasMaxW - left, cur.startPx.width + dxPx))
+            );
+          }
+          if (cur.edge.includes("w")) {
+            const rightEdge = cur.startPx.left + cur.startPx.width;
+            const rawW = cur.startPx.width - dxPx;
+            width = Math.max(minPxW, Math.min(maxPxW, Math.min(rightEdge, rawW)));
+            left = rightEdge - width;
+          }
+          if (cur.edge.includes("s")) {
+            height = Math.max(minPxH, Math.min(maxPxH, cur.startPx.height + dyPx));
+          }
+          if (cur.edge.includes("n")) {
+            const bottomEdge = cur.startPx.top + cur.startPx.height;
+            const rawH = cur.startPx.height - dyPx;
+            height = Math.max(minPxH, Math.min(maxPxH, Math.min(bottomEdge, rawH)));
+            top = bottomEdge - height;
+          }
+
+          const livePx = {
+            left: Math.round(left),
+            top: Math.round(top),
+            width: Math.round(width),
+            height: Math.round(height),
+          };
+
+          const deltaCols = Math.round(dxPx / canonicalMetrics.stepX);
+          const deltaRows = Math.round(dyPx / canonicalMetrics.stepY);
           const nextRect = computeResizedRect(
             cur.startRect,
             cur.edge,
@@ -470,21 +521,23 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
             spec,
             GRID_COLS
           );
+
           if (
             nextRect.x === cur.targetRect.x &&
             nextRect.y === cur.targetRect.y &&
             nextRect.w === cur.targetRect.w &&
             nextRect.h === cur.targetRect.h
           ) {
-            return cur;
+            return { ...cur, livePx };
           }
+
           const previewItems = resolveCollisions(
             cur.baseItems,
             cur.instanceId,
             nextRect,
             GRID_COLS
           );
-          return { ...cur, targetRect: nextRect, previewItems };
+          return { ...cur, livePx, targetRect: nextRect, previewItems };
         });
       };
 
@@ -494,7 +547,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
 
         setDragState((cur) => {
           if (!cur) return null;
-          // Always resolve final target cleanly on drop (even on quick flicks before dwell timer)
           const finalLayout = resolveCollisions(
             cur.baseItems,
             cur.instanceId,
@@ -565,16 +617,21 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           pointerId: e.pointerId,
           startClientX: e.clientX,
           startClientY: e.clientY,
-          timer: null,
+          chargeTimer: null,
+          liftTimer: null,
         };
         return;
       }
 
+      // Browse mode: 45ms tactile press-in anticipation -> 220ms soft lift
       const startX = e.clientX;
       const startY = e.clientY;
       const pointerId = e.pointerId;
       clearPending();
-      const timer = setTimeout(() => {
+      const chargeTimer = setTimeout(() => {
+        setChargingId(item.instanceId);
+      }, CHARGE_START_MS);
+      const liftTimer = setTimeout(() => {
         pendingRef.current = null;
         onEnterEditMode();
         startWidgetDrag(item, startX, startY);
@@ -584,7 +641,8 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
         pointerId,
         startClientX: startX,
         startClientY: startY,
-        timer,
+        chargeTimer,
+        liftTimer,
       };
     }
 
@@ -600,6 +658,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
       clearDwellTimer();
       const snapshot = items.map((i) => ({ ...i }));
       const startRect: GridRect = { x: item.x, y: item.y, w: item.w, h: item.h };
+      const startPx = rectToPixels(startRect, canonicalMetrics);
       setResizeState({
         instanceId: item.instanceId,
         edge,
@@ -607,6 +666,8 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
         startClientX: e.clientX,
         startClientY: e.clientY,
         startRect,
+        startPx,
+        livePx: startPx,
         targetRect: startRect,
         previewItems: snapshot,
       });
@@ -627,10 +688,12 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
         ? externalPreview.ghost.y + externalPreview.ghost.h
         : dragState
           ? dragState.hoverY + dragState.h
-          : 0;
+          : resizeState
+            ? resizeState.targetRect.y + resizeState.targetRect.h
+            : 0;
       const padRows = editMode || isInteracting ? 3 : 1;
       return Math.max(8, baseRows + padRows, ghostRows + 2);
-    }, [activeItems, externalPreview, dragState, editMode, isInteracting]);
+    }, [activeItems, externalPreview, dragState, resizeState, editMode, isInteracting]);
 
     const canvasHeightPx = totalRows * activeMetrics.stepY;
 
@@ -695,29 +758,45 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
         {activeItems.map((item) => {
           const isLifted = dragState?.instanceId === item.instanceId;
           const isResizing = resizeState?.instanceId === item.instanceId;
+          const isCharging = !isLifted && chargingId === item.instanceId;
           const isSelected = editMode && selectedId === item.instanceId;
           const px = rectToPixels(item, activeMetrics);
 
-          const left = isLifted ? dragState!.liveLeft : px.left;
-          const top = isLifted ? dragState!.liveTop : px.top;
+          const left = isLifted
+            ? dragState!.liveLeft
+            : isResizing
+              ? resizeState!.livePx.left
+              : px.left;
+          const top = isLifted
+            ? dragState!.liveTop
+            : isResizing
+              ? resizeState!.livePx.top
+              : px.top;
+          const width = isResizing ? resizeState!.livePx.width : px.width;
+          const height = isResizing ? resizeState!.livePx.height : px.height;
+
+          const scale = isLifted ? 1.028 : isCharging ? 0.982 : 1;
+          const motionClass = isLifted
+            ? "freeform-item-dragging cursor-grabbing"
+            : isResizing
+              ? "freeform-item-resizing"
+              : isCharging
+                ? "freeform-item-charging"
+                : "freeform-item-spring";
 
           return (
             <div
               key={item.instanceId}
               onPointerDown={(e) => handleWidgetPointerDown(item, e)}
               style={{
-                width: `${px.width}px`,
-                height: `${px.height}px`,
-                transform: isLifted
-                  ? `translate3d(${left}px, ${top}px, 0) scale(1.024)`
-                  : `translate3d(${left}px, ${top}px, 0) scale(1)`,
+                width: `${width}px`,
+                height: `${height}px`,
+                transform: `translate3d(${left}px, ${top}px, 0) scale(${scale})`,
                 zIndex: isLifted ? 40 : isResizing ? 35 : isSelected ? 25 : 15,
               }}
-              className={`absolute top-0 left-0 will-change-transform ${
-                isLifted
-                  ? "freeform-item-dragging cursor-grabbing"
-                  : "freeform-item-spring"
-              } ${editMode && !isLifted ? "cursor-grab" : ""}`}
+              className={`absolute top-0 left-0 will-change-transform ${motionClass} ${
+                editMode && !isLifted && !isResizing ? "cursor-grab" : ""
+              }`}
             >
               <div
                 className={`h-full w-full overflow-hidden rounded-[24px] transition-shadow duration-200 ${
@@ -727,12 +806,12 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
                 {renderItem(item, { isLifted, isSelected })}
               </div>
 
-              {/* Android 12+ Rounded Resize Frame & Handles */}
+              {/* Android 12+ Pixel-Fluid Resize Frame & Handles */}
               {editMode && isFullGrid && (
                 <>
                   <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute -inset-[3px] rounded-[27px] transition-all duration-200 ${
+                    className={`pointer-events-none absolute -inset-[3px] rounded-[27px] transition-opacity duration-200 ${
                       isSelected || isResizing
                         ? "border-2 border-[var(--accent)] opacity-100"
                         : "border border-dashed border-[var(--border-strong)]/65 opacity-80"

@@ -113,8 +113,30 @@ export default function App() {
   const [widgetDrawerOpen, setWidgetDrawerOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mainScrolled, setMainScrolled] = useState(false);
+
+  const searchExpanded = searchOpen || searchFocused || searchQuery.length > 0;
+
+  function openAndFocusSearch(selectAll = false) {
+    setSearchOpen(true);
+    requestAnimationFrame(() => {
+      searchInputRef.current?.focus();
+      if (selectAll) {
+        searchInputRef.current?.select();
+      }
+    });
+  }
+
+  useEffect(() => {
+    setMainScrolled(false);
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+  }, [nav]);
 
   const toastPresence = usePresence(toast !== null, 240);
   const renderedToast = useStickyValue(toast, toastPresence.mounted);
@@ -211,11 +233,8 @@ export default function App() {
         openSettings("appearance");
       }
     },
-    focusSearch: () => searchInputRef.current?.focus(),
-    focusSearchSlash: () => {
-      searchInputRef.current?.focus();
-      searchInputRef.current?.select();
-    },
+    focusSearch: () => openAndFocusSearch(false),
+    focusSearchSlash: () => openAndFocusSearch(true),
     prevCategory: () => cycleCategory(-1),
     nextCategory: () => cycleCategory(1),
     showShortcuts: () => {
@@ -375,18 +394,53 @@ export default function App() {
     ? getTonalSurface(selectedCourse, state.settings.courses)
     : null;
 
+  const navTitleMap: Record<NavKey, string> = {
+    overview: "看板",
+    courses: "课程",
+    schedule: "日程",
+    files: "文件",
+    profile: "资料",
+  };
+
   const searchBar = (
-    <div className="no-drag relative flex w-[184px] items-center transition-all focus-within:w-[240px]">
-      <Search
-        className="pointer-events-none absolute left-3 h-[14px] w-[14px] text-[var(--ink-faint)]"
-        strokeWidth={2}
-      />
+    <div
+      style={{
+        transition:
+          "width 260ms var(--ease-apple-out), background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease",
+      }}
+      className={`no-drag relative flex h-[34px] items-center overflow-hidden rounded-full border border-[var(--widget-edge)] bg-[var(--surface-card)] shadow-[var(--shadow-pill)] ${
+        searchExpanded
+          ? "w-[224px] ring-2 ring-[var(--accent-soft-strong)]"
+          : "w-[34px] hover:bg-[var(--surface-subtle)]"
+      }`}
+    >
+      <button
+        type="button"
+        onClick={() => openAndFocusSearch(false)}
+        tabIndex={searchExpanded ? -1 : 0}
+        title="搜索 (/)"
+        aria-label="搜索"
+        className={`flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)] ${
+          searchExpanded ? "pointer-events-none text-[var(--ink-faint)]" : ""
+        }`}
+      >
+        <Search className="h-[15px] w-[15px]" strokeWidth={2} />
+      </button>
+
       <input
         ref={searchInputRef}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        onFocus={() => setSearchFocused(true)}
-        onBlur={() => setSearchFocused(false)}
+        onFocus={() => {
+          setSearchFocused(true);
+          setSearchOpen(true);
+        }}
+        onBlur={() => {
+          setSearchFocused(false);
+          if (!searchQuery.trim()) {
+            setSearchOpen(false);
+          }
+        }}
         onKeyDown={(e) => {
           if (e.key !== "Escape") return;
           if (e.nativeEvent.isComposing) return;
@@ -395,20 +449,28 @@ export default function App() {
           if (action === "clear") {
             setSearchQuery("");
           } else {
+            setSearchOpen(false);
             e.currentTarget.blur();
           }
         }}
         placeholder="搜索"
         aria-keyshortcuts="/ Escape"
         aria-label="搜索"
-        className={`h-[34px] w-full rounded-full bg-[var(--surface-card)] pl-8.5 text-[12.5px] text-[var(--ink-primary)] shadow-[var(--shadow-pill)] placeholder:text-[var(--ink-faint)] transition-all focus:ring-2 focus:ring-[var(--accent-soft-strong)] focus:outline-none ${
-          searchFocused || searchQuery ? "pr-8" : "pr-3.5"
+        tabIndex={searchExpanded ? 0 : -1}
+        className={`h-full min-w-0 bg-transparent text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-opacity duration-180 focus:outline-none ${
+          searchExpanded
+            ? `flex-1 opacity-100 ${searchQuery ? "pr-8" : "pr-3.5"}`
+            : "pointer-events-none w-0 opacity-0"
         }`}
       />
+
       {searchQuery && (
         <button
           type="button"
-          onClick={() => setSearchQuery("")}
+          onClick={() => {
+            setSearchQuery("");
+            searchInputRef.current?.focus();
+          }}
           onMouseDown={(e) => e.preventDefault()}
           aria-label="清空"
           className="absolute right-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)]"
@@ -444,51 +506,46 @@ export default function App() {
         onToggleMaximize={() => window.baydesk.toggleMaximizeWindow()}
       />
 
-      {/* Right Calm Canvas */}
-      <div className="flex min-w-0 flex-1 flex-col bg-[var(--surface-app)]">
-        {/* Minimal Frameless Header */}
+      {/* Right Calm Canvas with Floating Scroll-Aware Frosted Header */}
+      <div className="relative flex min-w-0 flex-1 flex-col bg-[var(--surface-app)]">
+        {/* Scroll-Aware Frosted Glass Header */}
         <header
+          data-scrolled={mainScrolled ? "true" : "false"}
           onDoubleClick={() => window.baydesk.toggleMaximizeWindow()}
-          className={`drag-region flex h-[58px] shrink-0 items-center justify-between gap-4 bg-[var(--surface-app)] pl-6 select-none ${
+          className={`app-header-frosted drag-region absolute inset-x-0 top-0 z-30 flex h-[58px] items-center justify-between gap-4 pl-6 select-none ${
             isMac ? "pr-6" : "pr-1"
           }`}
         >
-          {nav === "overview" ? (
-            <div className="no-drag flex min-w-0 items-center gap-2.5">
-              <h1 className="text-[20px] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">
-                看板
-              </h1>
-              {selectedCourse && selectedCourseTonal && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedCourse(null)}
-                  style={{
-                    backgroundColor: selectedCourseTonal.bg,
-                    color: selectedCourseTonal.ink,
-                  }}
-                  className="inline-flex h-6.5 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold transition-opacity hover:opacity-85 cursor-pointer"
-                >
-                  <span className="max-w-[130px] truncate">{selectedCourse}</span>
-                  <X className="h-3 w-3" strokeWidth={2.4} />
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center">{searchBar}</div>
-          )}
+          <div className="no-drag flex min-w-0 items-center gap-2.5">
+            <h1 className="text-[20px] font-bold tracking-[-0.028em] text-[var(--ink-primary)]">
+              {navTitleMap[nav]}
+            </h1>
+            {selectedCourse && selectedCourseTonal && nav !== "profile" && (
+              <button
+                type="button"
+                onClick={() => setSelectedCourse(null)}
+                style={{
+                  backgroundColor: selectedCourseTonal.bg,
+                  color: selectedCourseTonal.ink,
+                }}
+                className="apple-press inline-flex h-[26px] items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold transition-opacity hover:opacity-85 cursor-pointer"
+              >
+                <span className="max-w-[140px] truncate">{selectedCourse}</span>
+                <X className="h-3 w-3" strokeWidth={2.4} />
+              </button>
+            )}
+          </div>
 
-          {/* Right Minimal Utilities */}
+          {/* Right Minimal Native Utilities */}
           <div className="no-drag flex h-full shrink-0 items-center">
             <div className="flex items-center gap-1.5 pr-2">
-              {nav === "overview" && (
-                <div className="hidden md:block">{searchBar}</div>
-              )}
+              {searchBar}
 
               {state.canUndoArchive && (
                 <button
                   type="button"
                   onClick={handleTopUndo}
-                  className="btn-secondary btn-sm"
+                  className="btn-secondary btn-sm apple-press"
                 >
                   <RotateCcw className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
                   <span>撤销</span>
@@ -502,10 +559,10 @@ export default function App() {
                     onClick={() => setWidgetDrawerOpen((v) => !v)}
                     title="添加小组件"
                     aria-label="添加小组件"
-                    className={`apple-press flex h-8.5 w-8.5 items-center justify-center rounded-full shadow-[var(--shadow-pill)] cursor-pointer ${
+                    className={`apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border shadow-[var(--shadow-pill)] cursor-pointer ${
                       widgetDrawerOpen
-                        ? "bg-[var(--accent)] text-white"
-                        : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                        ? "border-transparent bg-[var(--accent)] text-white"
+                        : "border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
                     <Plus
@@ -523,7 +580,7 @@ export default function App() {
                         setDashboardEditMode(false);
                         setWidgetDrawerOpen(false);
                       }}
-                      className="btn-primary apple-press !h-8.5 !px-3.5 !text-[12.5px]"
+                      className="btn-primary apple-press !h-[34px] !px-3.5 !text-[12.5px]"
                     >
                       <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
                       <span>完成</span>
@@ -534,7 +591,7 @@ export default function App() {
                       onClick={() => setDashboardEditMode(true)}
                       title="编辑布局"
                       aria-label="编辑布局"
-                      className="apple-press flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
+                      className="apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
                     </button>
@@ -546,7 +603,7 @@ export default function App() {
                 type="button"
                 onClick={toggleTheme}
                 aria-label={isDark ? "浅色" : "深色"}
-                className="apple-press flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
+                className="apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
               >
                 {isDark ? (
                   <Sun className="h-[15px] w-[15px]" strokeWidth={1.9} />
@@ -559,7 +616,7 @@ export default function App() {
                 type="button"
                 onClick={() => openSettings("appearance")}
                 aria-label="设置"
-                className="apple-press flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
+                className="apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
               >
                 <Settings className="h-[15px] w-[15px]" strokeWidth={1.9} />
               </button>
@@ -600,8 +657,17 @@ export default function App() {
           </div>
         </header>
 
-        {/* Workspace with Smooth Apple View Cross-Fade */}
-        <main className="min-h-0 flex-1 overflow-y-auto bg-[var(--surface-app)]">
+        {/* Workspace Scrolling Underneath Frosted Header */}
+        <main
+          ref={mainRef}
+          onScroll={(e) => {
+            const scrolled = e.currentTarget.scrollTop > 8;
+            if (scrolled !== mainScrolled) {
+              setMainScrolled(scrolled);
+            }
+          }}
+          className="h-full min-h-0 flex-1 overflow-y-auto bg-[var(--surface-app)] pt-[58px]"
+        >
           <div key={nav} className="ui-view-enter min-h-full">
             {nav === "overview" && (
               <OverviewView

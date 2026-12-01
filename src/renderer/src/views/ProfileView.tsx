@@ -83,7 +83,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     await window.baydesk.saveProfileFields(cleaned);
     setRevealedIds({});
     setEditingFields(false);
-    onToast("已保存个人资料", "success");
+    onToast("已保存", "success");
   }
 
   function addField() {
@@ -107,7 +107,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   async function saveTemplates() {
     await window.baydesk.saveTemplates(tplDrafts);
     setEditingTpl(false);
-    onToast("已保存模板", "success");
+    onToast("已保存", "success");
   }
 
   function addTemplate() {
@@ -138,22 +138,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   async function handleLoadPresets() {
     const res = await window.baydesk.loadPresetTemplates();
     if (res.added > 0) {
-      onToast(`已载入 ${res.added} 套校园常用模板`, "success");
+      onToast(`已载入 ${res.added} 套模板`, "success");
     } else {
-      onToast("校园预设模板均已存在", "warn");
+      onToast("预设模板已存在", "warn");
     }
   }
 
   return (
-    <div className="mx-auto max-w-[960px] space-y-6 px-6 py-5 lg:px-7 lg:py-6">
-      <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-        资料与模板
-      </h1>
-
+    <div className="mx-auto max-w-[980px] space-y-7 px-6 pt-2 pb-10 lg:px-7">
       {/* Section 1: Quick Copy Info Cards */}
-      <section className="space-y-3">
+      <section className="space-y-3.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
             常用信息
           </h2>
 
@@ -162,22 +158,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={addField}
-                className="btn-secondary btn-sm"
+                className="btn-secondary btn-sm apple-press"
               >
-                <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.1} />
                 <span>新增</span>
               </button>
               <button
                 type="button"
                 onClick={() => setEditingFields(false)}
-                className="btn-secondary btn-sm"
+                className="btn-secondary btn-sm apple-press"
               >
                 取消
               </button>
               <button
                 type="button"
                 onClick={saveFields}
-                className="btn-primary btn-sm"
+                className="btn-primary btn-sm apple-press"
               >
                 保存
               </button>
@@ -186,7 +182,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               type="button"
               onClick={startEditFields}
-              className="btn-secondary btn-sm"
+              className="btn-secondary btn-sm apple-press"
             >
               编辑
             </button>
@@ -194,12 +190,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {editingFields ? (
-          <div className="space-y-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+          <div className="native-widget space-y-2.5 p-5">
             {fieldDrafts.map((f, idx) => (
-              <div
-                key={f.id}
-                className="flex items-center gap-2"
-              >
+              <div key={f.id} className="flex items-center gap-2">
                 <input
                   value={f.label}
                   onChange={(e) => {
@@ -208,7 +201,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setFieldDrafts(next);
                   }}
                   placeholder="名称"
-                  className="ui-input w-[32%] min-w-[110px]"
+                  className="ui-input w-[32%] min-w-[110px] !rounded-[12px]"
                 />
                 <input
                   value={f.value}
@@ -218,7 +211,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setFieldDrafts(next);
                   }}
                   placeholder="内容"
-                  className="ui-input min-w-0 flex-1"
+                  className="ui-input min-w-0 flex-1 !rounded-[12px]"
                 />
                 <button
                   type="button"
@@ -228,35 +221,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setFieldDrafts(next);
                   }}
                   aria-pressed={Boolean(f.sensitive)}
-                  aria-label={f.sensitive ? "关闭敏感字段加密与打码" : "开启敏感字段加密与打码"}
-                  title={
+                  aria-label={f.sensitive ? "关闭敏感加密" : "开启敏感加密"}
+                  title={f.sensitive ? "敏感字段（已加密）" : "设为敏感字段"}
+                  className={`apple-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer ${
                     f.sensitive
-                      ? "敏感字段（已加密存储并默认打码）"
-                      : "设为敏感字段（加密存储并默认打码）"
-                  }
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border transition-colors cursor-pointer ${
-                    f.sensitive
-                      ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                      : "border-transparent text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
+                      ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
+                      : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
-                  <Shield className="h-3.5 w-3.5" strokeWidth={1.85} />
+                  <Shield className="h-3.5 w-3.5" strokeWidth={1.9} />
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     setFieldDrafts(fieldDrafts.filter((item) => item.id !== f.id))
                   }
-                  aria-label="删除字段"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                  aria-label="删除"
+                  className="apple-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                 >
-                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
                 </button>
               </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {visibleFields.map((f) => {
               const copied = copiedId === f.id;
               const hasValue = f.value.trim().length > 0;
@@ -285,14 +274,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       }
                     }
                   }}
-                  className="group flex items-center justify-between gap-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-4 py-3 text-left shadow-[var(--shadow-xs)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60 cursor-pointer"
+                  className="native-widget apple-press group flex items-center justify-between gap-3 !rounded-[20px] px-4.5 py-3.5 text-left hover:shadow-[var(--shadow-card-hover)] cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <div className="text-[11.5px] font-[500] text-[var(--ink-muted)]">
+                    <div className="text-[11.5px] font-medium text-[var(--ink-muted)]">
                       {f.label}
                     </div>
-                    <div className="tabular-nums mt-0.5 min-h-[20px] truncate text-[13.5px] font-[520] text-[var(--ink-primary)]">
-                      {isMasked ? "••••••••" : f.value}
+                    <div className="tabular-nums mt-0.5 min-h-[21px] truncate text-[14px] font-[560] text-[var(--ink-primary)]">
+                      {isMasked ? "••••••••" : f.value || "未填写"}
                     </div>
                   </div>
 
@@ -307,27 +296,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           }}
                           onKeyDown={(e) => e.stopPropagation()}
                           aria-label={isMasked ? `显示${f.label}` : `隐藏${f.label}`}
-                          title={isMasked ? "显示内容" : "隐藏内容"}
-                          className="flex h-8 w-8 items-center justify-center rounded-[7px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] transition-colors hover:border-[var(--border-default)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                          title={isMasked ? "显示" : "隐藏"}
+                          className="apple-press flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                         >
                           {isMasked ? (
-                            <Eye className="h-3.5 w-3.5" strokeWidth={1.85} />
+                            <Eye className="h-3.5 w-3.5" strokeWidth={1.9} />
                           ) : (
-                            <EyeOff className="h-3.5 w-3.5" strokeWidth={1.85} />
+                            <EyeOff className="h-3.5 w-3.5" strokeWidth={1.9} />
                           )}
                         </button>
                       )}
                       <span
-                        className={`flex h-8 w-8 items-center justify-center rounded-[7px] border transition-colors ${
+                        className={`flex h-8.5 w-8.5 items-center justify-center rounded-full transition-colors ${
                           copied
-                            ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
-                            : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]"
+                            ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                            : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]"
                         }`}
                       >
                         {copied ? (
-                          <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
                         ) : (
-                          <Copy className="h-3.5 w-3.5" strokeWidth={1.85} />
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.9} />
                         )}
                       </span>
                     </div>
@@ -340,9 +329,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </section>
 
       {/* Section 2: Local Templates */}
-      <section className="space-y-3">
+      <section className="space-y-3.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
             常用模板
           </h2>
 
@@ -351,22 +340,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={addTemplate}
-                className="btn-secondary btn-sm"
+                className="btn-secondary btn-sm apple-press"
               >
-                <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.1} />
                 <span>新建</span>
               </button>
               <button
                 type="button"
                 onClick={() => setEditingTpl(false)}
-                className="btn-secondary btn-sm"
+                className="btn-secondary btn-sm apple-press"
               >
                 取消
               </button>
               <button
                 type="button"
                 onClick={saveTemplates}
-                className="btn-primary btn-sm"
+                className="btn-primary btn-sm apple-press"
               >
                 保存
               </button>
@@ -376,15 +365,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={handleLoadPresets}
-                className="btn-secondary btn-sm"
+                className="btn-secondary btn-sm apple-press"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.9} />
-                <span>载入校园模板</span>
+                <span>预设模板</span>
               </button>
               <button
                 type="button"
                 onClick={startEditTemplates}
-                className="btn-secondary btn-sm"
+                className="btn-secondary btn-sm apple-press"
               >
                 编辑
               </button>
@@ -393,165 +382,167 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {!editingTpl && templates.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/40 py-10 text-center">
-            <div className="text-[13px] text-[var(--ink-muted)]">暂无模板</div>
-            <div className="mt-3 flex items-center gap-2">
+          <div className="native-widget flex flex-col items-center justify-center py-14 text-center">
+            <div className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              暂无模板
+            </div>
+            <div className="mt-4 flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleLoadPresets}
-                className="btn-primary btn-sm"
+                className="btn-primary btn-sm apple-press"
               >
                 <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>载入校园模板</span>
+                <span>预设模板</span>
               </button>
               <button
                 type="button"
                 onClick={addTemplate}
-                className="btn-secondary btn-sm"
+                className="btn-secondary btn-sm apple-press"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>新建模板</span>
+                <span>新建</span>
               </button>
             </div>
           </div>
         ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Template Selector */}
-          <div className="space-y-1.5 lg:col-span-4">
-            {(editingTpl ? tplDrafts : templates).map((t) => {
-              const selected = activeTemplate?.id === t.id;
-              return (
-                <div
-                  key={t.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedTplId(t.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelectedTplId(t.id);
-                    }
-                  }}
-                  className={`flex items-center justify-between gap-2 rounded-[9px] border px-3.5 py-2.5 transition-colors cursor-pointer ${
-                    selected
-                      ? "border-transparent bg-[var(--sidebar-active-bg)] text-[var(--sidebar-ink-active)]"
-                      : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-[13.5px] font-[520]">
-                      {t.name}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* Template Selector */}
+            <div className="native-widget space-y-1 p-2.5 lg:col-span-4">
+              {(editingTpl ? tplDrafts : templates).map((t) => {
+                const selected = activeTemplate?.id === t.id;
+                return (
+                  <div
+                    key={t.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedTplId(t.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedTplId(t.id);
+                      }
+                    }}
+                    className={`apple-press flex items-center justify-between gap-2 rounded-[16px] px-3.5 py-2.5 transition-colors cursor-pointer ${
+                      selected
+                        ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
+                        : "text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)]"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-[13.5px] font-[550]">
+                        {t.name}
+                      </div>
+                      <div className="mt-0.5 text-[11px] opacity-70">
+                        {t.category}
+                      </div>
                     </div>
-                    <div className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
-                      {t.category}
-                    </div>
-                  </div>
 
-                  {editingTpl && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setTplDrafts(tplDrafts.filter((x) => x.id !== t.id));
-                      }}
-                      aria-label="删除模板"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Preview / Editor */}
-          <div className="flex flex-col justify-between rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 lg:col-span-8">
-            {activeTemplate ? (
-              editingTpl ? (
-                <div className="space-y-3">
-                  <input
-                    value={activeTemplate.name}
-                    onChange={(e) =>
-                      setTplDrafts(
-                        tplDrafts.map((x) =>
-                          x.id === activeTemplate.id
-                            ? { ...x, name: e.target.value }
-                            : x
-                        )
-                      )
-                    }
-                    placeholder="模板名称"
-                    className="ui-input w-full font-[520]"
-                  />
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {fields.map((f) => (
+                    {editingTpl && (
                       <button
-                        key={f.id}
                         type="button"
-                        onClick={() => insertFieldToken(f.key)}
-                        className="h-7 rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 text-[11.5px] font-[500] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)]/40 hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setTplDrafts(tplDrafts.filter((x) => x.id !== t.id));
+                        }}
+                        aria-label="删除"
+                        className="apple-press flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                       >
-                        + {f.label}
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
                       </button>
-                    ))}
+                    )}
                   </div>
+                );
+              })}
+            </div>
 
-                  <textarea
-                    rows={8}
-                    value={activeTemplate.body}
-                    onChange={(e) =>
-                      setTplDrafts(
-                        tplDrafts.map((x) =>
-                          x.id === activeTemplate.id
-                            ? { ...x, body: e.target.value }
-                            : x
-                        )
-                      )
-                    }
-                    className="w-full resize-none rounded-[9px] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-3.5 text-[13.5px] leading-relaxed text-[var(--ink-primary)] focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none"
-                  />
-                </div>
-              ) : (
-                <>
-                  <pre className="min-h-[180px] whitespace-pre-wrap rounded-[9px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-4 font-sans text-[13.5px] leading-relaxed text-[var(--ink-primary)]">
-                    {renderedPreview}
-                  </pre>
-                  <div className="mt-3.5 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleCopy(
-                          `tpl-${activeTemplate.id}`,
-                          renderedPreview,
-                          activeTemplate.name
+            {/* Preview / Editor */}
+            <div className="native-widget flex flex-col justify-between p-5 lg:col-span-8">
+              {activeTemplate ? (
+                editingTpl ? (
+                  <div className="space-y-3">
+                    <input
+                      value={activeTemplate.name}
+                      onChange={(e) =>
+                        setTplDrafts(
+                          tplDrafts.map((x) =>
+                            x.id === activeTemplate.id
+                              ? { ...x, name: e.target.value }
+                              : x
+                          )
                         )
                       }
-                      className="btn-primary btn-sm"
-                    >
-                      {copiedId === `tpl-${activeTemplate.id}` ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
-                          <span>已复制</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" strokeWidth={1.9} />
-                          <span>复制内容</span>
-                        </>
-                      )}
-                    </button>
+                      placeholder="模板名称"
+                      className="ui-input w-full !rounded-[12px] font-[540]"
+                    />
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {fields.map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => insertFieldToken(f.key)}
+                          className="apple-press h-7 rounded-full bg-[var(--surface-tonal)] px-3 text-[11.5px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] cursor-pointer"
+                        >
+                          + {f.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <textarea
+                      rows={8}
+                      value={activeTemplate.body}
+                      onChange={(e) =>
+                        setTplDrafts(
+                          tplDrafts.map((x) =>
+                            x.id === activeTemplate.id
+                              ? { ...x, body: e.target.value }
+                              : x
+                          )
+                        )
+                      }
+                      className="w-full resize-none rounded-[16px] bg-[var(--surface-tonal)]/75 p-4 text-[13.5px] leading-relaxed text-[var(--ink-primary)] focus:ring-2 focus:ring-[var(--accent)]/40 focus:outline-none"
+                    />
                   </div>
-                </>
-              )
-            ) : (
-              <div className="flex min-h-[160px] items-center justify-center text-[13px] text-[var(--ink-muted)]">
-                点击「新建」添加模板
-              </div>
-            )}
+                ) : (
+                  <>
+                    <pre className="min-h-[180px] whitespace-pre-wrap rounded-[18px] bg-[var(--surface-tonal)]/70 p-4.5 font-sans text-[13.5px] leading-relaxed text-[var(--ink-primary)]">
+                      {renderedPreview}
+                    </pre>
+                    <div className="mt-4 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopy(
+                            `tpl-${activeTemplate.id}`,
+                            renderedPreview,
+                            activeTemplate.name
+                          )
+                        }
+                        className="btn-primary btn-sm apple-press"
+                      >
+                        {copiedId === `tpl-${activeTemplate.id}` ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+                            <span>已复制</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" strokeWidth={1.9} />
+                            <span>复制</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </>
+                )
+              ) : (
+                <div className="flex min-h-[160px] items-center justify-center text-[13px] text-[var(--ink-muted)]">
+                  暂无模板
+                </div>
+              )}
+            </div>
           </div>
-        </div>
         )}
       </section>
     </div>

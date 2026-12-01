@@ -180,19 +180,17 @@ export function getFreeWidgetSpec(type: FreeWidgetType): FreeWidgetSpec {
   return SPEC_BY_TYPE.get(type) ?? FREE_WIDGET_SPECS[0];
 }
 
+export const GRID_LAYOUT_VERSION = 2;
+
 export function createDefaultGridLayout(): GridWidgetItem[] {
   return [
-    { instanceId: "course-0", type: "course", x: 0, y: 0, w: 3, h: 2, config: { courseIndex: 0 } },
-    { instanceId: "course-1", type: "course", x: 3, y: 0, w: 3, h: 2, config: { courseIndex: 1 } },
-    { instanceId: "course-2", type: "course", x: 6, y: 0, w: 3, h: 2, config: { courseIndex: 2 } },
-    { instanceId: "course-3", type: "course", x: 9, y: 0, w: 3, h: 2, config: { courseIndex: 3 } },
-    { instanceId: "todo-main", type: "todo", x: 0, y: 2, w: 4, h: 3 },
-    { instanceId: "today-main", type: "today", x: 4, y: 2, w: 4, h: 3 },
-    { instanceId: "files-main", type: "files", x: 8, y: 2, w: 4, h: 3 },
+    { instanceId: "today-main", type: "today", x: 0, y: 0, w: 4, h: 5 },
+    { instanceId: "course-0", type: "course", x: 4, y: 0, w: 3, h: 2, config: { courseIndex: 0 } },
+    { instanceId: "course-1", type: "course", x: 7, y: 0, w: 2, h: 2, config: { courseIndex: 1 } },
+    { instanceId: "course-2", type: "course", x: 9, y: 0, w: 3, h: 2, config: { courseIndex: 2 } },
+    { instanceId: "todo-main", type: "todo", x: 4, y: 2, w: 5, h: 3 },
+    { instanceId: "note-main", type: "note", x: 9, y: 2, w: 3, h: 3 },
     { instanceId: "schedule-main", type: "schedule", x: 0, y: 5, w: 12, h: 5 },
-    { instanceId: "note-main", type: "note", x: 0, y: 10, w: 4, h: 3 },
-    { instanceId: "vault-main", type: "vault", x: 4, y: 10, w: 4, h: 3 },
-    { instanceId: "review-main", type: "review", x: 8, y: 10, w: 4, h: 3 },
   ];
 }
 
