@@ -78,6 +78,8 @@ export interface AiSettings {
   storageEncrypted: boolean;
 }
 
+export type ThemeMode = "light" | "dark" | "system";
+
 export interface AppSettings {
   ai: AiSettings;
   courses: string[];
@@ -87,6 +89,8 @@ export interface AppSettings {
   shortcutRegistered: boolean;
   shortcutFallbackMessage?: string;
   platform: string;
+  appVersion?: string;
+  themePreference?: ThemeMode;
 }
 
 export interface AppStateSnapshot {

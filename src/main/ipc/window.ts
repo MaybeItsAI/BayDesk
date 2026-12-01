@@ -1,6 +1,19 @@
-import { clipboard, ipcMain } from "electron";
+import { clipboard, ipcMain, shell } from "electron";
 import type { NoticeImageInput } from "../../shared/types";
 import type { IpcContext } from "./context";
+
+export function parseSafeExternalUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    // 非法 URL 格式时拒绝打开外部浏览器
+    return null;
+  }
+}
 
 export function registerWindowIpcHandlers(
   ctx: Pick<IpcContext, "store" | "windows">
@@ -42,8 +55,17 @@ export function registerWindowIpcHandlers(
     return { ok: true };
   });
 
-  ipcMain.handle("window:openMain", () => {
-    ctx.windows.showMainWindow();
+  ipcMain.handle("shell:openExternal", async (_e, rawUrl: string) => {
+    const safeUrl = parseSafeExternalUrl(rawUrl);
+    if (!safeUrl) {
+      return { ok: false, error: "仅支持打开 http/https 链接。" };
+    }
+    await shell.openExternal(safeUrl);
+    return { ok: true };
+  });
+
+  ipcMain.handle("window:openMain", (_e, focusTaskId?: string) => {
+    ctx.windows.showMainWindow(focusTaskId);
     return { ok: true };
   });
 
@@ -65,6 +87,10 @@ export function registerWindowIpcHandlers(
   ipcMain.handle("window:toggleMaximize", () => {
     ctx.windows.toggleMaximizeMainWindow();
     return { ok: true };
+  });
+
+  ipcMain.handle("window:isMaximized", () => {
+    return ctx.windows.isMainWindowMaximized();
   });
 
   ipcMain.handle("window:close", () => {

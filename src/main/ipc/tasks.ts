@@ -193,6 +193,14 @@ export function registerTaskIpcHandlers(ctx: IpcContext): void {
     return { ok };
   });
 
+  ipcMain.handle("task:clearCompleted", () => {
+    const removed = ctx.store.clearCompletedTasks();
+    if (removed > 0) {
+      ctx.windows.broadcastState();
+    }
+    return { ok: true, removed };
+  });
+
   ipcMain.handle("task:exportIcs", async (_e, taskId?: string) => {
     const allTasks = ctx.store.getTasks();
     const targetTasks = taskId

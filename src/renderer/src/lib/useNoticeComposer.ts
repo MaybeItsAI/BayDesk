@@ -25,6 +25,7 @@ export function readFileAsDataUrl(file: File): Promise<string> {
 export interface NoticeFeedback {
   tone: NoticeFeedbackTone;
   message: string;
+  taskId?: string;
 }
 
 interface UseNoticeComposerOptions {
@@ -84,7 +85,11 @@ export function useNoticeComposer({
           return;
         }
 
-        onFeedback({ tone: outcome.tone, message: outcome.message });
+        onFeedback({
+          tone: outcome.tone,
+          message: outcome.message,
+          taskId: outcome.task?.id,
+        });
       } finally {
         setBusy(false);
       }
@@ -126,6 +131,10 @@ export function useNoticeComposer({
   }, [onFeedback]);
 
   const handleReadClipboard = useCallback(async () => {
+    const isMac =
+      typeof window !== "undefined" && window.baydesk?.platform === "darwin";
+    const submitHint = isMac ? "⌘+Enter" : "Ctrl+Enter";
+
     const clipImg = await window.baydesk.readClipboardImage();
     if (clipImg) {
       setAttachedImage(clipImg);
@@ -136,6 +145,7 @@ export function useNoticeComposer({
             ? "已读取剪贴板图片，可点击「提取文字」或直接解析"
             : "已读取剪贴板图片，点击「解析」或「提取文字」",
       });
+      textareaRef.current?.focus();
       return;
     }
     const clip = await window.baydesk.readClipboard();
@@ -144,8 +154,12 @@ export function useNoticeComposer({
       return;
     }
     setText(clip);
-    await submitNotice(clip, attachedImage);
-  }, [attachedImage, onFeedback, style, submitNotice]);
+    onFeedback({
+      tone: "info",
+      message: `已填入剪贴板文本，核对后按 ${submitHint} 解析`,
+    });
+    textareaRef.current?.focus();
+  }, [onFeedback, style]);
 
   const attachImageFile = useCallback(
     async (file: File, fallbackName: string, errorMessage: string) => {

@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Minus,
   Moon,
-  Plus,
   RotateCcw,
   Search,
   Square,
@@ -12,32 +11,20 @@ import {
   X,
 } from "lucide-react";
 import type { AppStateSnapshot } from "../../shared/types";
-import appIcon from "./assets/app-icon.png";
 import { CreateModal } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
 import { ShortcutHelpDialog } from "./components/ShortcutHelpDialog";
-import {
-  CalendarNavIcon,
-  DashboardNavIcon,
-  FilesNavIcon,
-  ProfileNavIcon,
-  SettingsNavIcon,
-} from "./components/SidebarIcons";
+import { Sidebar, type NavKey } from "./components/Sidebar";
 import { TaskInspector } from "./components/TaskInspector";
-import {
-  APP_SHORTCUT_DEFS,
-  APP_SHORTCUT_SPECS,
-  bindAppShortcuts,
-} from "./lib/appShortcuts";
-import { getCourseTone } from "./lib/palette";
-import { formatShortcut, resolveSearchEscapeAction } from "./lib/shortcut";
+import { APP_SHORTCUT_DEFS, bindAppShortcuts } from "./lib/appShortcuts";
 import {
   applyUiPreferencesToDocument,
   loadUiPreferences,
   saveUiPreferences,
   type UiPreferences,
 } from "./lib/preferences";
+import { resolveSearchEscapeAction } from "./lib/shortcut";
 import {
   applyThemeToDocument,
   loadThemePreference,
@@ -51,7 +38,33 @@ import { FilesView } from "./views/FilesView";
 import { OverviewView } from "./views/OverviewView";
 import { ProfileView } from "./views/ProfileView";
 
-type NavKey = "overview" | "calendar" | "files" | "profile";
+function RestoreWindowIcon() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 12 12"
+      fill="none"
+      aria-hidden="true"
+      className="h-3 w-3"
+    >
+      <rect
+        x="1.5"
+        y="3.5"
+        width="7"
+        height="7"
+        rx="0.9"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+      <path
+        d="M3.5 3.5V2.4c0-.5.4-.9.9-.9h5.2c.5 0 .9.4.9.9v5.2c0 .5-.4.9-.9.9H8.5"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+    </svg>
+  );
+}
 
 export default function App() {
   const isLauncher =
@@ -76,6 +89,7 @@ export default function App() {
   const [settingsInitialTab, setSettingsInitialTab] =
     useState<SettingsTab>("appearance");
   const [theme, setTheme] = useState<ThemePreference>(() => loadThemePreference());
+  const [isMaximized, setIsMaximized] = useState(false);
   const [toast, setToast] = useState<{
     msg: string;
     tone: "success" | "warn" | "error";
@@ -101,12 +115,15 @@ export default function App() {
 
   useEffect(() => {
     applyThemeToDocument(theme);
+    if (!isLauncher) {
+      window.baydesk.syncTheme(theme);
+    }
     if (theme !== "system") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const listener = () => applyThemeToDocument("system");
     mq.addEventListener("change", listener);
     return () => mq.removeEventListener("change", listener);
-  }, [theme]);
+  }, [theme, isLauncher]);
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -125,8 +142,19 @@ export default function App() {
   useEffect(() => {
     if (isLauncher) return;
     window.baydesk.getState().then(setState);
-    const unsub = window.baydesk.onStateChanged(setState);
-    return unsub;
+    window.baydesk.isWindowMaximized().then(setIsMaximized);
+    const unsubState = window.baydesk.onStateChanged(setState);
+    const unsubMax = window.baydesk.onWindowMaximizedChanged(setIsMaximized);
+    const unsubFocusTask = window.baydesk.onFocusTask((taskId) => {
+      setNav((cur) => (cur === "calendar" ? cur : "overview"));
+      setSelectedCourse(null);
+      setSelectedTaskId(taskId);
+    });
+    return () => {
+      unsubState();
+      unsubMax();
+      unsubFocusTask();
+    };
   }, [isLauncher]);
 
   const shortcuts = bindAppShortcuts({
@@ -158,6 +186,16 @@ export default function App() {
     if (!state || !selectedTaskId) return null;
     return state.tasks.find((t) => t.id === selectedTaskId) ?? null;
   }, [state, selectedTaskId]);
+
+  const courseTaskCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!state) return counts;
+    for (const task of state.tasks) {
+      if (task.status === "completed" || !task.courseOrOrg) continue;
+      counts.set(task.courseOrOrg, (counts.get(task.courseOrOrg) ?? 0) + 1);
+    }
+    return counts;
+  }, [state]);
 
   if (isLauncher) {
     return <QuickLauncher />;
@@ -239,214 +277,37 @@ export default function App() {
   }
 
   const isDark = resolveDarkState(theme);
-  const pendingReviewCount =
-    state.tasks.filter((t) => t.status === "needs_review").length +
-    state.archives.filter((a) => a.status === "needs_review").length;
-
-  const navItems: Array<{
-    key: NavKey;
-    label: string;
-    renderIcon: (active: boolean) => React.ReactNode;
-    badge?: number;
-  }> = [
-    {
-      key: "overview",
-      label: "仪表盘",
-      renderIcon: (active) => <DashboardNavIcon active={active} />,
-      badge: pendingReviewCount > 0 ? pendingReviewCount : undefined,
-    },
-    {
-      key: "calendar",
-      label: "日历",
-      renderIcon: (active) => <CalendarNavIcon active={active} />,
-    },
-    {
-      key: "files",
-      label: "文件",
-      renderIcon: (active) => <FilesNavIcon active={active} />,
-    },
-    {
-      key: "profile",
-      label: "我的",
-      renderIcon: (active) => <ProfileNavIcon active={active} />,
-    },
-  ];
+  const pendingReviewTasksCount = state.tasks.filter(
+    (t) => t.status === "needs_review"
+  ).length;
+  const pendingReviewFilesCount = state.archives.filter(
+    (a) => a.status === "needs_review"
+  ).length;
 
   return (
     <div className="flex h-full overflow-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
-      {/* Left Navigation Sidebar (Native Desktop Style, 220px) */}
-      <aside className="flex w-[220px] shrink-0 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] px-3 pb-3 select-none">
-        {/* Brand / Safe Drag Area */}
-        <div
-          onDoubleClick={() => window.baydesk.toggleMaximizeWindow()}
-          className={`drag-region flex h-[52px] shrink-0 items-center px-2.5 ${
-            isMac ? "justify-end" : "justify-start"
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <img
-              src={appIcon}
-              alt="BayDesk"
-              draggable={false}
-              className="h-7 w-7 shrink-0 object-contain drop-shadow-[0_1px_2px_rgba(15,23,42,0.12)]"
-            />
-            <span className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--sidebar-ink-active)]">
-              BayDesk
-            </span>
-          </div>
-        </div>
-
-        {/* Compact Primary Action */}
-        <div className="mb-3.5">
-          <button
-            type="button"
-            onClick={() => setCreateModalOpen(true)}
-            title={`新建日程或归档文件（${formatShortcut(APP_SHORTCUT_SPECS.createNew, isMac)}）`}
-            aria-keyshortcuts="Control+N Meta+N"
-            className="flex h-9 w-full items-center gap-3 rounded-[10px] border border-[var(--sidebar-action-border)] bg-[var(--sidebar-action-bg)] px-[11px] text-[13.5px] font-[520] text-[var(--sidebar-ink-active)] shadow-[var(--sidebar-action-shadow)] transition-colors hover:bg-[var(--sidebar-action-hover)] active:scale-[0.99] cursor-pointer"
-          >
-            <Plus
-              className="h-[18px] w-[18px] shrink-0 text-[var(--sidebar-accent)]"
-              strokeWidth={2.1}
-            />
-            <span className="leading-none">新建</span>
-          </button>
-        </div>
-
-        {/* Primary Navigation */}
-        <nav className="space-y-1">
-          {navItems.map((item) => {
-            const active = nav === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setNav(item.key)}
-                className={`group flex h-[38px] w-full items-center justify-between rounded-[10px] px-3 text-[14px] tracking-[-0.005em] transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[var(--sidebar-active-bg)] font-[550] text-[var(--sidebar-ink-active)]"
-                    : "font-[460] text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)]"
-                }`}
-              >
-                <span className="flex min-w-0 items-center gap-3">
-                  <span
-                    className={`shrink-0 transition-colors ${
-                      active
-                        ? "text-[var(--sidebar-accent)]"
-                        : "text-[var(--sidebar-icon)] group-hover:text-[var(--sidebar-ink-active)]"
-                    }`}
-                  >
-                    {item.renderIcon(active)}
-                  </span>
-                  <span className="truncate leading-none">{item.label}</span>
-                </span>
-
-                {item.badge !== undefined && (
-                  <span
-                    className={`tabular-nums rounded-md px-1.5 py-0.5 text-[11.5px] leading-none font-medium ${
-                      active
-                        ? "bg-[var(--sidebar-badge-active-bg)] text-[var(--sidebar-badge-active-ink)]"
-                        : "bg-[var(--sidebar-badge-bg)] text-[var(--sidebar-badge-ink)]"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Courses Filter Section */}
-        {uiPrefs.showCoursesInSidebar ? (
-          <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-[var(--sidebar-divider)] pt-4">
-            <div className="mb-1.5 flex items-center justify-between px-3">
-              <span
-                title={`切换分类：${formatShortcut(APP_SHORTCUT_SPECS.prevCategory, isMac)} / ${formatShortcut(APP_SHORTCUT_SPECS.nextCategory, isMac)}`}
-                className="text-[11.5px] font-medium tracking-[0.03em] text-[var(--sidebar-muted)]"
-              >
-                课程
-              </span>
-              {selectedCourse && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedCourse(null)}
-                  className="text-[11.5px] font-medium text-[var(--sidebar-accent)] hover:underline cursor-pointer"
-                >
-                  全部
-                </button>
-              )}
-            </div>
-
-            <div className="flex-1 space-y-0.5 overflow-y-auto pr-0.5">
-              {state.settings.courses.map((course) => {
-                const active = selectedCourse === course;
-                const tone = getCourseTone(course, state.settings.courses);
-
-                return (
-                  <button
-                    key={course}
-                    type="button"
-                    onClick={() => handleToggleCourse(course)}
-                    className={`flex h-[34px] w-full items-center gap-3 rounded-[9px] px-3 text-left text-[13.5px] transition-colors cursor-pointer ${
-                      active
-                        ? "font-[550]"
-                        : "font-[450] text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)]"
-                    }`}
-                    style={
-                      active
-                        ? { backgroundColor: tone.bg, color: tone.ink }
-                        : undefined
-                    }
-                  >
-                    <span className="flex w-[18px] shrink-0 items-center justify-center">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: tone.ink }}
-                      />
-                    </span>
-                    <span className="truncate">{course}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="flex-1" />
-        )}
-
-        {/* Bottom Pinned Settings Trigger */}
-        <div className="mt-2 shrink-0 border-t border-[var(--sidebar-divider)] pt-2.5">
-          <button
-            type="button"
-            onClick={() => openSettings("appearance")}
-            title={`设置（${formatShortcut(APP_SHORTCUT_SPECS.openSettings, isMac)}）`}
-            aria-keyshortcuts="Control+, Meta+,"
-            className={`group flex h-[38px] w-full items-center justify-between rounded-[10px] px-3 text-[14px] tracking-[-0.005em] transition-colors cursor-pointer ${
-              settingsOpen
-                ? "bg-[var(--sidebar-active-bg)] font-[550] text-[var(--sidebar-ink-active)]"
-                : "font-[460] text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)]"
-            }`}
-          >
-            <span className="flex min-w-0 items-center gap-3">
-              <span
-                className={`shrink-0 transition-colors ${
-                  settingsOpen
-                    ? "text-[var(--sidebar-accent)]"
-                    : "text-[var(--sidebar-icon)] group-hover:text-[var(--sidebar-ink-active)]"
-                }`}
-              >
-                <SettingsNavIcon active={settingsOpen} />
-              </span>
-              <span className="truncate leading-none">设置</span>
-            </span>
-
-            {!state.settings.ai.hasApiKey && (
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            )}
-          </button>
-        </div>
-      </aside>
+      {/* Left Navigation Sidebar */}
+      <Sidebar
+        nav={nav}
+        isMac={isMac}
+        courses={state.settings.courses}
+        courseTaskCounts={courseTaskCounts}
+        selectedCourse={selectedCourse}
+        showCourses={uiPrefs.showCoursesInSidebar}
+        pendingReviewTasksCount={pendingReviewTasksCount}
+        pendingReviewFilesCount={pendingReviewFilesCount}
+        hasApiKey={state.settings.ai.hasApiKey}
+        settingsOpen={settingsOpen}
+        launcherShortcut={state.settings.shortcut}
+        onSelectNav={setNav}
+        onToggleCourse={handleToggleCourse}
+        onClearCourse={() => setSelectedCourse(null)}
+        onOpenCreate={() => setCreateModalOpen(true)}
+        onOpenSettings={() => openSettings("appearance")}
+        onOpenShortcutsHelp={() => setShortcutsHelpOpen(true)}
+        onToggleLauncher={() => window.baydesk.toggleLauncher()}
+        onToggleMaximize={() => window.baydesk.toggleMaximizeWindow()}
+      />
 
       {/* Right Full-Bleed Workspace */}
       <div className="flex min-w-0 flex-1 flex-col bg-[var(--surface-canvas)]">
@@ -568,10 +429,15 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => window.baydesk.toggleMaximizeWindow()}
-                  aria-label="最大化"
+                  aria-label={isMaximized ? "还原窗口" : "最大化"}
+                  title={isMaximized ? "还原" : "最大化"}
                   className="flex w-[44px] items-center justify-center text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
-                  <Square className="h-3 w-3" strokeWidth={1.8} />
+                  {isMaximized ? (
+                    <RestoreWindowIcon />
+                  ) : (
+                    <Square className="h-3 w-3" strokeWidth={1.8} />
+                  )}
                 </button>
                 <button
                   type="button"
@@ -599,6 +465,7 @@ export default function App() {
               selectedTaskId={selectedTaskId}
               onSelectTask={(id) => setSelectedTaskId(id)}
               onClearCourseFilter={() => setSelectedCourse(null)}
+              onNavigateFiles={() => setNav("files")}
               onToast={showToast}
             />
           )}

@@ -78,6 +78,8 @@ export const CreateModal: React.FC<CreateModalProps> = ({
   if (!open) return null;
 
   const noticeBusy = composer.busy || composer.ocrBusy;
+  const isMac =
+    typeof window !== "undefined" && window.baydesk?.platform === "darwin";
 
   async function handleNoticeDrop(e: React.DragEvent) {
     e.preventDefault();
@@ -287,15 +289,20 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                 </button>
               </div>
 
-              <button
-                type="button"
-                disabled={!composer.canSubmit}
-                onClick={() => composer.submitNotice(composer.text)}
-                className="btn-primary btn-sm"
-              >
-                <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>{composer.busy ? "解析中…" : "开始解析"}</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <span className="hidden text-[11px] text-[var(--ink-faint)] sm:inline">
+                  {isMac ? "⌘+Enter" : "Ctrl+Enter"}
+                </span>
+                <button
+                  type="button"
+                  disabled={!composer.canSubmit}
+                  onClick={() => composer.submitNotice(composer.text)}
+                  className="btn-primary btn-sm"
+                >
+                  <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span>{composer.busy ? "解析中…" : "开始解析"}</span>
+                </button>
+              </div>
             </div>
           </div>
         ) : (

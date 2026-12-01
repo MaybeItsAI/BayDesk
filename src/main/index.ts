@@ -44,7 +44,11 @@ if (!gotSingleInstanceLock) {
       }
     }
 
-    const store = new BayDeskStore(app.getPath("userData"), createSafeStorageCipher());
+    const store = new BayDeskStore(
+      app.getPath("userData"),
+      createSafeStorageCipher(),
+      app.getVersion()
+    );
     const winManager = createWindowManager(store);
     windows = winManager;
 

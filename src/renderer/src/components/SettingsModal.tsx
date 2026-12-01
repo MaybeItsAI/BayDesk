@@ -214,6 +214,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {activeTab === "about" && (
               <AboutTab
+                appVersion={settings.appVersion}
                 shortcut={settings.shortcut}
                 isMac={isMac}
                 platform={platform}

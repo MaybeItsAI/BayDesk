@@ -1,12 +1,14 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarPlus,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ExternalLink,
   FileText,
   Inbox,
+  Trash2,
   X,
 } from "lucide-react";
 import type {
@@ -15,9 +17,18 @@ import type {
   FileCategory,
   TaskItem,
 } from "../../../shared/types";
-import { getCountdownSummary } from "../lib/datetime";
-import { getCourseTone, getTagTone } from "../lib/palette";
 import { DateTimePicker } from "../components/DateTimePicker";
+import { SelectPopover, type SelectOption } from "../components/SelectPopover";
+import { getCountdownSummary } from "../lib/datetime";
+import {
+  computeOverviewStats,
+  extractOpenableUrl,
+  groupTasksByCourse,
+  matchesQuickFilter,
+  type OverviewGroupBy,
+  type OverviewQuickFilter,
+} from "../lib/overview";
+import { getCourseTone, getTagTone, getTagToneByColor } from "../lib/palette";
 
 interface OverviewViewProps {
   tasks: TaskItem[];
@@ -29,10 +40,11 @@ interface OverviewViewProps {
   selectedTaskId: string | null;
   onSelectTask: (taskId: string) => void;
   onClearCourseFilter: () => void;
+  onNavigateFiles: () => void;
   onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
 }
 
-const FILE_TYPE_LABELS: Array<{ value: FileCategory; label: string }> = [
+const FILE_TYPE_OPTIONS: SelectOption[] = [
   { value: "Slides", label: "课件" },
   { value: "Assignment", label: "作业" },
   { value: "Ref", label: "资料" },
@@ -48,64 +60,113 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   selectedTaskId,
   onSelectTask,
   onClearCourseFilter,
+  onNavigateFiles,
   onToast,
 }) => {
   const [showCompleted, setShowCompleted] = useState(false);
+  const [confirmClearCompleted, setConfirmClearCompleted] = useState(false);
+  const [quickFilter, setQuickFilter] = useState<OverviewQuickFilter>("all");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [groupBy, setGroupBy] = useState<OverviewGroupBy>("urgency");
+  const [reviewHighlighted, setReviewHighlighted] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [taskDateDrafts, setTaskDateDrafts] = useState<Record<string, string | null>>({});
   const [fileDrafts, setFileDrafts] = useState<
     Record<string, { course: string; fileType: FileCategory }>
   >({});
 
+  const reviewPanelRef = useRef<HTMLDivElement>(null);
+
+  // Minute-level ticker so countdown labels & urgency badges stay live
+  useEffect(() => {
+    const syncNow = () => setNowMs(Date.now());
+    const timer = setInterval(syncNow, 60_000);
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", syncNow);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", syncNow);
+    };
+  }, []);
+
   const q = searchQuery.trim().toLowerCase();
 
-  const { urgentTasks, upcomingTasks, completedTasks, reviewTasks } = useMemo(() => {
-    const filtered = tasks.filter((t) => {
-      if (selectedCourse && t.courseOrOrg !== selectedCourse) return false;
-      if (!q) return true;
-      return (
-        t.title.toLowerCase().includes(q) ||
-        (t.courseOrOrg ?? "").toLowerCase().includes(q) ||
-        (t.locationOrLink ?? "").toLowerCase().includes(q) ||
-        (t.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
-      );
-    });
+  const stats = useMemo(
+    () => computeOverviewStats(tasks, archives, nowMs),
+    [tasks, archives, nowMs]
+  );
 
-    const urgent: TaskItem[] = [];
-    const upcoming: TaskItem[] = [];
-    const completed: TaskItem[] = [];
-    const review: TaskItem[] = [];
+  const courseSelectOptions = useMemo<SelectOption[]>(() => {
+    const list: SelectOption[] = courses.map((c) => ({
+      value: c,
+      label: c,
+      dotColor: getCourseTone(c, courses).ink,
+    }));
+    list.push({ value: "未分类课程", label: "未分类课程" });
+    return list;
+  }, [courses]);
 
-    for (const item of filtered) {
-      if (item.status === "needs_review") {
-        review.push(item);
-        continue;
+  const { urgentTasks, upcomingTasks, completedTasks, reviewTasks, courseGroups } =
+    useMemo(() => {
+      const filtered = tasks.filter((t) => {
+        if (selectedCourse && t.courseOrOrg !== selectedCourse) return false;
+        if (selectedTag && !(t.tags ?? []).includes(selectedTag)) return false;
+        if (!q) return true;
+        return (
+          t.title.toLowerCase().includes(q) ||
+          (t.courseOrOrg ?? "").toLowerCase().includes(q) ||
+          (t.locationOrLink ?? "").toLowerCase().includes(q) ||
+          (t.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
+        );
+      });
+
+      const urgent: TaskItem[] = [];
+      const upcoming: TaskItem[] = [];
+      const completed: TaskItem[] = [];
+      const review: TaskItem[] = [];
+
+      for (const item of filtered) {
+        if (item.status === "needs_review") {
+          review.push(item);
+          continue;
+        }
+        if (item.status === "completed") {
+          completed.push(item);
+          continue;
+        }
+        if (!matchesQuickFilter(item.dueDatetime, quickFilter, nowMs)) {
+          continue;
+        }
+        const cd = getCountdownSummary(item.dueDatetime, nowMs);
+        if (
+          cd.urgency === "overdue" ||
+          cd.urgency === "urgent" ||
+          cd.urgency === "soon"
+        ) {
+          urgent.push(item);
+        } else {
+          upcoming.push(item);
+        }
       }
-      if (item.status === "completed") {
-        completed.push(item);
-        continue;
-      }
-      const cd = getCountdownSummary(item.dueDatetime);
-      if (cd.urgency === "overdue" || cd.urgency === "urgent" || cd.urgency === "soon") {
-        urgent.push(item);
-      } else {
-        upcoming.push(item);
-      }
-    }
 
-    const byDue = (a: TaskItem, b: TaskItem) =>
-      getCountdownSummary(a.dueDatetime).sortKey -
-      getCountdownSummary(b.dueDatetime).sortKey;
+      const byDue = (a: TaskItem, b: TaskItem) =>
+        getCountdownSummary(a.dueDatetime, nowMs).sortKey -
+        getCountdownSummary(b.dueDatetime, nowMs).sortKey;
 
-    urgent.sort(byDue);
-    upcoming.sort(byDue);
+      urgent.sort(byDue);
+      upcoming.sort(byDue);
 
-    return {
-      urgentTasks: urgent,
-      upcomingTasks: upcoming,
-      completedTasks: completed,
-      reviewTasks: review,
-    };
-  }, [tasks, selectedCourse, q]);
+      const allActive = [...urgent, ...upcoming].sort(byDue);
+
+      return {
+        urgentTasks: urgent,
+        upcomingTasks: upcoming,
+        completedTasks: completed,
+        reviewTasks: review,
+        courseGroups: groupTasksByCourse(allActive, courses),
+      };
+    }, [tasks, courses, selectedCourse, selectedTag, quickFilter, q, nowMs]);
 
   const reviewFiles = useMemo(() => {
     return archives.filter((a) => {
@@ -121,8 +182,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   }, [archives, selectedCourse, q]);
 
   const totalPendingReview = reviewTasks.length + reviewFiles.length;
-  const totalBoardTasks =
-    urgentTasks.length + upcomingTasks.length + completedTasks.length;
+  const activeBoardCount = urgentTasks.length + upcomingTasks.length;
+  const totalBoardTasks = activeBoardCount + completedTasks.length;
+  const hasNarrowFilter = quickFilter !== "all" || selectedTag !== null;
 
   async function handleExportAll() {
     const res = await window.baydesk.exportIcs();
@@ -138,6 +200,22 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     e.stopPropagation();
     const nextStatus = task.status === "completed" ? "active" : "completed";
     await window.baydesk.updateTask(task.id, { status: nextStatus });
+  }
+
+  async function handleOpenTaskLink(e: React.MouseEvent, url: string) {
+    e.stopPropagation();
+    const res = await window.baydesk.openExternalUrl(url);
+    if (!res.ok) {
+      onToast(res.error ?? "无法打开该链接", "warn");
+    }
+  }
+
+  async function handleClearCompleted() {
+    const res = await window.baydesk.clearCompletedTasks();
+    setConfirmClearCompleted(false);
+    if (res.removed > 0) {
+      onToast(`已清理 ${res.removed} 条已完成日程`, "success");
+    }
   }
 
   async function handleApproveTask(task: TaskItem) {
@@ -176,12 +254,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     }
   }
 
-  function renderTaskRow(task: TaskItem) {
-    const cd = getCountdownSummary(task.dueDatetime);
+  function focusReviewPanel() {
+    reviewPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    setReviewHighlighted(true);
+    setTimeout(() => setReviewHighlighted(false), 1100);
+  }
+
+  function renderTaskRow(task: TaskItem, hideCourseBadge = false) {
+    const cd = getCountdownSummary(task.dueDatetime, nowMs);
     const done = task.status === "completed";
     const selected = selectedTaskId === task.id;
     const tone = getCourseTone(task.courseOrOrg, courses);
     const isUrgent = !done && (cd.urgency === "overdue" || cd.urgency === "urgent");
+    const openableUrl = extractOpenableUrl(task.locationOrLink);
 
     return (
       <div
@@ -196,9 +281,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           }
         }}
         className={`group flex items-center gap-3 px-3.5 py-[var(--row-py)] transition-colors cursor-pointer ${
-          selected
-            ? "bg-[var(--accent-soft)]"
-            : "hover:bg-[var(--surface-subtle)]"
+          selected ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-subtle)]"
         }`}
       >
         {/* Crisp Rounded-Square Checkbox */}
@@ -246,8 +329,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           {task.title}
         </span>
 
+        {/* Hover Quick Link Action */}
+        {openableUrl && (
+          <button
+            type="button"
+            onClick={(e) => handleOpenTaskLink(e, openableUrl)}
+            title={`打开链接：${openableUrl}`}
+            aria-label="打开任务链接"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-[var(--ink-muted)] opacity-0 transition-all group-hover:opacity-100 focus:opacity-100 hover:bg-[var(--surface-muted)] hover:text-[var(--accent)] cursor-pointer"
+          >
+            <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.9} />
+          </button>
+        )}
+
         {/* Course Tag */}
-        {task.courseOrOrg && (
+        {!hideCourseBadge && task.courseOrOrg && (
           <span
             className="hidden shrink-0 items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[11.5px] font-[500] sm:inline-flex"
             style={{ backgroundColor: tone.bg, color: tone.ink }}
@@ -281,7 +377,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   return (
     <div className="mx-auto flex h-full max-w-[1160px] flex-col px-6 py-5 lg:px-7 lg:py-6">
       {/* View Header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
             仪表盘
@@ -312,87 +408,359 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </button>
       </div>
 
+      {/* Compact 4-Item Status Summary Capsules */}
+      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <button
+          type="button"
+          onClick={() =>
+            setQuickFilter((cur) => (cur === "today" ? "all" : "today"))
+          }
+          className={`flex items-center justify-between rounded-[10px] border px-3.5 py-2.5 text-left transition-all cursor-pointer ${
+            quickFilter === "today"
+              ? "border-[var(--accent)] bg-[var(--accent-soft)]/70 ring-1 ring-[var(--accent)]"
+              : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60"
+          }`}
+        >
+          <div>
+            <div className="text-[11.5px] font-[500] text-[var(--ink-muted)]">
+              今日截止
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-1.5">
+              <span className="tabular-nums text-[18px] leading-tight font-semibold text-[var(--ink-primary)]">
+                {stats.todayOrOverdueCount}
+              </span>
+              {stats.overdueCount > 0 && (
+                <span className="tabular-nums text-[11px] font-[520] text-[var(--tone-danger-ink)]">
+                  含 {stats.overdueCount} 逾期
+                </span>
+              )}
+            </div>
+          </div>
+          <span
+            className={`h-2 w-2 rounded-full ${
+              stats.overdueCount > 0
+                ? "bg-[var(--tone-danger-ink)]"
+                : stats.todayOrOverdueCount > 0
+                  ? "bg-[var(--accent)]"
+                  : "bg-[var(--border-strong)]"
+            }`}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setQuickFilter((cur) => (cur === "soon3d" ? "all" : "soon3d"))
+          }
+          className={`flex items-center justify-between rounded-[10px] border px-3.5 py-2.5 text-left transition-all cursor-pointer ${
+            quickFilter === "soon3d"
+              ? "border-[var(--accent)] bg-[var(--accent-soft)]/70 ring-1 ring-[var(--accent)]"
+              : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60"
+          }`}
+        >
+          <div>
+            <div className="text-[11.5px] font-[500] text-[var(--ink-muted)]">
+              3 天内到期
+            </div>
+            <div className="tabular-nums mt-0.5 text-[18px] leading-tight font-semibold text-[var(--ink-primary)]">
+              {stats.within3DaysCount}
+            </div>
+          </div>
+          <span
+            className={`h-2 w-2 rounded-full ${
+              stats.within3DaysCount > 0
+                ? "bg-[var(--tone-amber-dot)]"
+                : "bg-[var(--border-strong)]"
+            }`}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={focusReviewPanel}
+          className="flex items-center justify-between rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3.5 py-2.5 text-left transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60 cursor-pointer"
+        >
+          <div>
+            <div className="text-[11.5px] font-[500] text-[var(--ink-muted)]">
+              待确认
+            </div>
+            <div className="tabular-nums mt-0.5 text-[18px] leading-tight font-semibold text-[var(--ink-primary)]">
+              {stats.pendingReviewCount}
+            </div>
+          </div>
+          <span
+            className={`h-2 w-2 rounded-full ${
+              stats.pendingReviewCount > 0
+                ? "bg-[var(--tone-amber-dot)]"
+                : "bg-[var(--tone-success-ink)]"
+            }`}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={onNavigateFiles}
+          className="flex items-center justify-between rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3.5 py-2.5 text-left transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60 cursor-pointer"
+        >
+          <div>
+            <div className="text-[11.5px] font-[500] text-[var(--ink-muted)]">
+              本周已归档
+            </div>
+            <div className="tabular-nums mt-0.5 text-[18px] leading-tight font-semibold text-[var(--ink-primary)]">
+              {stats.archivedThisWeekCount}
+            </div>
+          </div>
+          <span className="h-2 w-2 rounded-full bg-[var(--tone-success-ink)]/80" />
+        </button>
+      </div>
+
       {/* Main Split Workspace */}
       <div className="flex min-h-0 flex-1 flex-col gap-6 xl:flex-row xl:items-start">
         {/* Left Schedule Stream */}
-        <div className="min-w-0 flex-1 space-y-5">
+        <div className="min-w-0 flex-1 space-y-4">
+          {/* Tag Filter Bar + Group Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {eventTags.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTag(null)}
+                    className={`h-7 rounded-[7px] border px-2.5 text-[12px] transition-colors cursor-pointer ${
+                      selectedTag === null
+                        ? "border-transparent bg-[var(--sidebar-active-bg)] font-[540] text-[var(--sidebar-ink-active)]"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] font-[480] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    全部标签
+                  </button>
+                  {eventTags.map((tag) => {
+                    const active = selectedTag === tag.name;
+                    const tone = getTagToneByColor(tag.color);
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedTag((cur) => (cur === tag.name ? null : tag.name))
+                        }
+                        className={`inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] transition-colors cursor-pointer ${
+                          active
+                            ? "border-transparent font-[540]"
+                            : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] font-[480] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+                        }`}
+                        style={
+                          active ? { backgroundColor: tone.bg, color: tone.ink } : undefined
+                        }
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: tone.ink }}
+                        />
+                        <span>{tag.name}</span>
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+              {quickFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setQuickFilter("all")}
+                  className="inline-flex h-7 items-center gap-1 rounded-[7px] bg-[var(--accent-soft)] px-2 text-[11.5px] font-[520] text-[var(--accent-ink)] cursor-pointer"
+                >
+                  <span>{quickFilter === "today" ? "仅看今日/逾期" : "仅看 3 天内"}</span>
+                  <X className="h-3 w-3" strokeWidth={2.2} />
+                </button>
+              )}
+            </div>
+
+            <div className="ui-segmented shrink-0">
+              {(
+                [
+                  { value: "urgency", label: "按紧急度" },
+                  { value: "course", label: "按课程" },
+                ] as Array<{ value: OverviewGroupBy; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setGroupBy(opt.value)}
+                  className={`h-[24px] rounded-[6px] px-2.5 text-[11.5px] font-[520] transition-all cursor-pointer ${
+                    groupBy === opt.value
+                      ? "bg-[var(--surface-canvas)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {totalBoardTasks === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/50 py-16 text-center">
               <div className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-[var(--ink-muted)] shadow-[var(--shadow-xs)]">
                 <Inbox className="h-5 w-5" strokeWidth={1.7} />
               </div>
               <div className="mt-3 text-[14px] font-[520] text-[var(--ink-primary)]">
-                暂无日程
+                {hasNarrowFilter ? "当前筛选条件下暂无日程" : "暂无日程"}
               </div>
               <div className="mt-1 text-[12.5px] text-[var(--ink-muted)]">
-                点击左侧「新建」粘贴通知或拖入文件
+                {hasNarrowFilter
+                  ? "可清除上方筛选条件查看全部事项"
+                  : "点击左侧「新建」粘贴通知或拖入文件"}
               </div>
+              {hasNarrowFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickFilter("all");
+                    setSelectedTag(null);
+                  }}
+                  className="btn-secondary btn-sm mt-3"
+                >
+                  清除筛选
+                </button>
+              )}
             </div>
           ) : (
-            <>
-              {urgentTasks.length > 0 && (
-                <section>
-                  <div className="mb-2 flex items-center gap-2 px-0.5">
-                    <h2 className="text-[13px] font-semibold text-[var(--ink-secondary)]">
-                      近期紧急
-                    </h2>
-                    <span className="tabular-nums rounded-[6px] bg-[var(--tone-danger-bg)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[var(--tone-danger-ink)]">
-                      {urgentTasks.length}
-                    </span>
-                  </div>
-                  <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] divide-y divide-[var(--border-subtle)] shadow-[var(--shadow-xs)]">
-                    {urgentTasks.map(renderTaskRow)}
-                  </div>
-                </section>
-              )}
+            <div className="space-y-5">
+              {groupBy === "urgency" ? (
+                <>
+                  {urgentTasks.length > 0 && (
+                    <section>
+                      <div className="mb-2 flex items-center gap-2 px-0.5">
+                        <h2 className="text-[13px] font-semibold text-[var(--ink-secondary)]">
+                          近期紧急
+                        </h2>
+                        <span className="tabular-nums rounded-[6px] bg-[var(--tone-danger-bg)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[var(--tone-danger-ink)]">
+                          {urgentTasks.length}
+                        </span>
+                      </div>
+                      <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] divide-y divide-[var(--border-subtle)] shadow-[var(--shadow-xs)]">
+                        {urgentTasks.map((t) => renderTaskRow(t))}
+                      </div>
+                    </section>
+                  )}
 
-              {upcomingTasks.length > 0 && (
-                <section>
-                  <div className="mb-2 flex items-center gap-2 px-0.5">
-                    <h2 className="text-[13px] font-semibold text-[var(--ink-secondary)]">
-                      后续日程
-                    </h2>
-                    <span className="tabular-nums rounded-[6px] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--ink-muted)]">
-                      {upcomingTasks.length}
-                    </span>
-                  </div>
-                  <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] divide-y divide-[var(--border-subtle)] shadow-[var(--shadow-xs)]">
-                    {upcomingTasks.map(renderTaskRow)}
-                  </div>
-                </section>
+                  {upcomingTasks.length > 0 && (
+                    <section>
+                      <div className="mb-2 flex items-center gap-2 px-0.5">
+                        <h2 className="text-[13px] font-semibold text-[var(--ink-secondary)]">
+                          后续日程
+                        </h2>
+                        <span className="tabular-nums rounded-[6px] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--ink-muted)]">
+                          {upcomingTasks.length}
+                        </span>
+                      </div>
+                      <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] divide-y divide-[var(--border-subtle)] shadow-[var(--shadow-xs)]">
+                        {upcomingTasks.map((t) => renderTaskRow(t))}
+                      </div>
+                    </section>
+                  )}
+                </>
+              ) : (
+                courseGroups.map((group) => {
+                  const tone = getCourseTone(group.course, courses);
+                  return (
+                    <section key={group.label}>
+                      <div className="mb-2 flex items-center gap-2 px-0.5">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{
+                            backgroundColor: group.course ? tone.ink : "var(--ink-faint)",
+                          }}
+                        />
+                        <h2 className="text-[13px] font-semibold text-[var(--ink-secondary)]">
+                          {group.label}
+                        </h2>
+                        <span className="tabular-nums rounded-[6px] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--ink-muted)]">
+                          {group.tasks.length}
+                        </span>
+                      </div>
+                      <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] divide-y divide-[var(--border-subtle)] shadow-[var(--shadow-xs)]">
+                        {group.tasks.map((t) => renderTaskRow(t, true))}
+                      </div>
+                    </section>
+                  );
+                })
               )}
 
               {completedTasks.length > 0 && (
                 <section>
-                  <button
-                    type="button"
-                    onClick={() => setShowCompleted((v) => !v)}
-                    className="mb-2 inline-flex items-center gap-1.5 rounded-[7px] px-1.5 py-1 text-[13px] font-[520] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
-                  >
-                    {showCompleted ? (
-                      <ChevronDown className="h-3.5 w-3.5" strokeWidth={2} />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCompleted((v) => !v);
+                        setConfirmClearCompleted(false);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-[7px] px-1.5 py-1 text-[13px] font-[520] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                    >
+                      {showCompleted ? (
+                        <ChevronDown className="h-3.5 w-3.5" strokeWidth={2} />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+                      )}
+                      <span>已完成</span>
+                      <span className="tabular-nums text-[11.5px] text-[var(--ink-faint)]">
+                        {completedTasks.length}
+                      </span>
+                    </button>
+
+                    {showCompleted && (
+                      <div className="flex items-center gap-1.5">
+                        {confirmClearCompleted ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmClearCompleted(false)}
+                              className="h-7 rounded-[6px] px-2 text-[11.5px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] cursor-pointer"
+                            >
+                              取消
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleClearCompleted}
+                              className="h-7 rounded-[6px] border border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] px-2.5 text-[11.5px] font-[520] text-[var(--tone-danger-ink)] transition-opacity hover:opacity-90 cursor-pointer"
+                            >
+                              确认清理全部已完成
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClearCompleted(true)}
+                            className="inline-flex h-7 items-center gap-1 rounded-[6px] px-2 text-[11.5px] font-[500] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" strokeWidth={1.9} />
+                            <span>清理已完成</span>
+                          </button>
+                        )}
+                      </div>
                     )}
-                    <span>已完成</span>
-                    <span className="tabular-nums text-[11.5px] text-[var(--ink-faint)]">
-                      {completedTasks.length}
-                    </span>
-                  </button>
+                  </div>
                   {showCompleted && (
                     <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] divide-y divide-[var(--border-subtle)]">
-                      {completedTasks.map(renderTaskRow)}
+                      {completedTasks.map((t) => renderTaskRow(t))}
                     </div>
                   )}
                 </section>
               )}
-            </>
+            </div>
           )}
         </div>
 
         {/* Right Calm Neutral "Needs Review" Panel */}
-        <aside className="w-full shrink-0 xl:w-[324px]">
-          <div className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+        <aside ref={reviewPanelRef} className="w-full shrink-0 xl:w-[324px]">
+          <div
+            className={`rounded-[12px] border bg-[var(--surface-subtle)] p-4 transition-all ${
+              reviewHighlighted
+                ? "border-[var(--accent)] ring-2 ring-[var(--accent-soft-strong)]"
+                : "border-[var(--border-subtle)]"
+            }`}
+          >
             <div className="mb-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span
@@ -542,43 +910,36 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       </div>
 
                       <div className="grid grid-cols-3 gap-2">
-                        <select
+                        <SelectPopover
+                          compact
+                          ariaLabel="选择归档课程"
                           value={draft.course}
-                          onChange={(e) =>
+                          options={courseSelectOptions}
+                          onChange={(next) =>
                             setFileDrafts((prev) => ({
                               ...prev,
-                              [rec.id]: { ...draft, course: e.target.value },
+                              [rec.id]: { ...draft, course: next },
                             }))
                           }
-                          className="ui-input col-span-2 !h-8 !rounded-[7px] !px-2 !text-[12px] cursor-pointer"
-                        >
-                          {courses.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                          <option value="未分类课程">未分类课程</option>
-                        </select>
+                          className="col-span-2"
+                        />
 
-                        <select
+                        <SelectPopover
+                          compact
+                          ariaLabel="选择文件分类"
                           value={draft.fileType}
-                          onChange={(e) =>
+                          options={FILE_TYPE_OPTIONS}
+                          onChange={(next) =>
                             setFileDrafts((prev) => ({
                               ...prev,
                               [rec.id]: {
                                 ...draft,
-                                fileType: e.target.value as FileCategory,
+                                fileType: next as FileCategory,
                               },
                             }))
                           }
-                          className="ui-input col-span-1 !h-8 !rounded-[7px] !px-2 !text-[12px] cursor-pointer"
-                        >
-                          {FILE_TYPE_LABELS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                          className="col-span-1"
+                        />
                       </div>
 
                       <div className="flex justify-end">

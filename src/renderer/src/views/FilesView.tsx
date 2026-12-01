@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ArchiveRecord, FileCategory } from "../../../shared/types";
+import { SelectPopover, type SelectOption } from "../components/SelectPopover";
 import { summarizeFileIngestResults } from "../lib/noticeComposer";
 import { getCourseTone } from "../lib/palette";
 
@@ -28,7 +29,7 @@ const FILE_TYPE_LABELS: Record<FileCategory, string> = {
   Unknown: "其他",
 };
 
-const FILE_TYPE_OPTIONS: Array<{ value: FileCategory; label: string }> = [
+const FILE_TYPE_OPTIONS: SelectOption[] = [
   { value: "Slides", label: "课件" },
   { value: "Assignment", label: "作业" },
   { value: "Ref", label: "资料" },
@@ -60,6 +61,16 @@ export const FilesView: React.FC<FilesViewProps> = ({
   >({});
 
   const q = searchQuery.trim().toLowerCase();
+
+  const courseSelectOptions = useMemo<SelectOption[]>(() => {
+    const list: SelectOption[] = courses.map((c) => ({
+      value: c,
+      label: c,
+      dotColor: getCourseTone(c, courses).ink,
+    }));
+    list.push({ value: "未分类课程", label: "未分类课程" });
+    return list;
+  }, [courses]);
 
   const courseCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -273,32 +284,23 @@ export const FilesView: React.FC<FilesViewProps> = ({
                     className="ui-input !h-8.5 !text-[13px] lg:col-span-5"
                   />
 
-                  <select
+                  <SelectPopover
+                    ariaLabel="选择归档课程"
                     value={draft.course}
-                    onChange={(e) => updateDraft(rec, { course: e.target.value })}
-                    className="ui-input !h-8.5 !text-[13px] lg:col-span-3 cursor-pointer"
-                  >
-                    {courses.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                    <option value="未分类课程">未分类课程</option>
-                  </select>
+                    options={courseSelectOptions}
+                    onChange={(next) => updateDraft(rec, { course: next })}
+                    className="lg:col-span-3"
+                  />
 
-                  <select
+                  <SelectPopover
+                    ariaLabel="选择文件分类"
                     value={draft.fileType}
-                    onChange={(e) =>
-                      updateDraft(rec, { fileType: e.target.value as FileCategory })
+                    options={FILE_TYPE_OPTIONS}
+                    onChange={(next) =>
+                      updateDraft(rec, { fileType: next as FileCategory })
                     }
-                    className="ui-input !h-8.5 !text-[13px] lg:col-span-2 cursor-pointer"
-                  >
-                    {FILE_TYPE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    className="lg:col-span-2"
+                  />
 
                   <div className="flex items-center justify-end gap-1.5 lg:col-span-2">
                     <button

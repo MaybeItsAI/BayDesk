@@ -5,16 +5,19 @@ import { groupShortcutRows } from "../../lib/shortcut";
 import { formatShortcutLabel, getPlatformLabel } from "./shared";
 
 interface AboutTabProps {
+  appVersion?: string;
   shortcut: string;
   isMac: boolean;
   platform: string;
 }
 
 export const AboutTab: React.FC<AboutTabProps> = ({
+  appVersion,
   shortcut,
   isMac,
   platform,
 }) => {
+  const versionLabel = `v${appVersion?.trim() || "0.1.0"}`;
   return (
     <div className="space-y-5">
       {/* Brand Card */}
@@ -31,7 +34,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
               BayDesk
             </span>
             <span className="tabular-nums rounded-[6px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
-              v0.1.0
+              {versionLabel}
             </span>
           </div>
           <p className="mt-1 text-[12.5px] text-[var(--ink-muted)]">

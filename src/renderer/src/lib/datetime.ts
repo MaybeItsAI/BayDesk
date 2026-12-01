@@ -70,7 +70,10 @@ export function getQuickPresets(): Array<{ label: string; value: string }> {
   ];
 }
 
-export function getCountdownSummary(dueDatetime: string | null): CountdownSummary {
+export function getCountdownSummary(
+  dueDatetime: string | null,
+  nowMs = Date.now()
+): CountdownSummary {
   const dt = parseDueDate(dueDatetime);
   if (!dt) {
     return {
@@ -80,7 +83,7 @@ export function getCountdownSummary(dueDatetime: string | null): CountdownSummar
     };
   }
 
-  const diffMs = dt.getTime() - Date.now();
+  const diffMs = dt.getTime() - nowMs;
   const totalMinutes = Math.round(diffMs / 60000);
 
   if (totalMinutes < 0) {
@@ -108,16 +111,16 @@ export function getCountdownSummary(dueDatetime: string | null): CountdownSummar
     };
   }
   return {
-    label: formatShortDateTime(dueDatetime!),
+    label: formatShortDateTime(dueDatetime!, nowMs),
     urgency: "normal",
     sortKey: dt.getTime(),
   };
 }
 
-export function formatShortDateTime(dueDatetime: string): string {
+export function formatShortDateTime(dueDatetime: string, nowMs = Date.now()): string {
   const dt = parseDueDate(dueDatetime);
   if (!dt) return dueDatetime;
-  const now = new Date();
+  const now = new Date(nowMs);
   const todayStr = formatYmd(now);
   const tomorrowStr = formatYmd(
     new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)

@@ -1,5 +1,5 @@
 import { dialog, ipcMain, type OpenDialogOptions } from "electron";
-import type { EventTag } from "../../shared/types";
+import type { EventTag, ThemeMode } from "../../shared/types";
 import { testAiConnection } from "../aiEngine";
 import type { IpcContext } from "./context";
 
@@ -63,5 +63,11 @@ export function registerSettingsIpcHandlers(ctx: IpcContext): void {
     ctx.store.clearAllData();
     ctx.windows.broadcastState();
     return ctx.store.getSnapshot();
+  });
+
+  ipcMain.handle("settings:updateTheme", (_e, theme: ThemeMode) => {
+    ctx.store.updateThemePreference(theme);
+    ctx.windows.applyTheme(theme);
+    return { ok: true };
   });
 }

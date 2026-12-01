@@ -2,13 +2,17 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarPlus,
   Check,
+  Copy,
+  ExternalLink,
   MapPin,
   Trash2,
   X,
 } from "lucide-react";
 import type { EventTag, TaskItem } from "../../../shared/types";
+import { extractOpenableUrl } from "../lib/overview";
 import { getCourseTone, getTagToneByColor } from "../lib/palette";
 import { DateTimePicker } from "./DateTimePicker";
+import { SelectPopover, type SelectOption } from "./SelectPopover";
 
 interface TaskInspectorProps {
   task: TaskItem | null;
@@ -58,10 +62,18 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [task]);
 
-  const courseOptions = useMemo(() => {
+  const courseSelectOptions = useMemo<SelectOption[]>(() => {
     const set = new Set<string>(courses);
     if (task?.courseOrOrg) set.add(task.courseOrOrg);
-    return Array.from(set);
+    const list: SelectOption[] = [{ value: "", label: "未分类" }];
+    for (const c of set) {
+      list.push({
+        value: c,
+        label: c,
+        dotColor: getCourseTone(c, courses).ink,
+      });
+    }
+    return list;
   }, [courses, task]);
 
   if (!task) return null;
@@ -69,6 +81,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
   const isCompleted = task.status === "completed";
   const isReview = task.status === "needs_review";
   const courseTone = getCourseTone(courseOrOrg || null, courses);
+  const openableUrl = extractOpenableUrl(locationOrLink);
 
   const originalTags = Array.isArray(task.tags) ? task.tags : [];
   const tagsChanged =
@@ -238,18 +251,12 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
               课程
             </label>
-            <select
+            <SelectPopover
+              ariaLabel="选择所属课程"
               value={courseOrOrg}
-              onChange={(e) => setCourseOrOrg(e.target.value)}
-              className="ui-input w-full cursor-pointer"
-            >
-              <option value="">未分类</option>
-              {courseOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              options={courseSelectOptions}
+              onChange={setCourseOrOrg}
+            />
           </div>
 
           <div>
@@ -268,12 +275,42 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               <MapPin className="h-3.5 w-3.5" strokeWidth={1.85} />
               <span>地点或链接</span>
             </label>
-            <input
-              value={locationOrLink}
-              onChange={(e) => setLocationOrLink(e.target.value)}
-              placeholder="地点或提交链接"
-              className="ui-input w-full"
-            />
+            <div className="flex items-center gap-1.5">
+              <input
+                value={locationOrLink}
+                onChange={(e) => setLocationOrLink(e.target.value)}
+                placeholder="地点或提交链接"
+                className="ui-input min-w-0 flex-1"
+              />
+              {locationOrLink.trim() && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await window.baydesk.writeClipboard(locationOrLink.trim());
+                    onToast("已复制地点或链接", "success");
+                  }}
+                  title="复制内容"
+                  aria-label="复制地点或链接"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] cursor-pointer"
+                >
+                  <Copy className="h-3.5 w-3.5" strokeWidth={1.9} />
+                </button>
+              )}
+              {openableUrl && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await window.baydesk.openExternalUrl(openableUrl);
+                    if (!res.ok) onToast(res.error ?? "无法打开链接", "warn");
+                  }}
+                  title={`在浏览器中打开：${openableUrl}`}
+                  aria-label="在浏览器中打开链接"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)] cursor-pointer"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.9} />
+                </button>
+              )}
+            </div>
           </div>
 
           {task.rawSourceText && (

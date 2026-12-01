@@ -12,6 +12,7 @@ import type {
   OcrResult,
   ProfileField,
   TaskItem,
+  ThemeMode,
   UndoArchiveResult,
 } from "../shared/types";
 
@@ -20,9 +21,12 @@ export interface BayDeskApi {
   onStateChanged: (cb: (snapshot: AppStateSnapshot) => void) => () => void;
   onLauncherOpened: (cb: () => void) => () => void;
   onLauncherClosing: (cb: () => void) => () => void;
+  onFocusTask: (cb: (taskId: string) => void) => () => void;
+  onWindowMaximizedChanged: (cb: (maximized: boolean) => void) => () => void;
   readClipboard: () => Promise<string>;
   readClipboardImage: () => Promise<NoticeImageInput | null>;
   writeClipboard: (text: string) => Promise<{ ok: boolean }>;
+  openExternalUrl: (url: string) => Promise<{ ok: boolean; error?: string }>;
   getPathForFile: (file: File) => string;
 
   // Chain A (Text + Image OCR)
@@ -31,6 +35,7 @@ export interface BayDeskApi {
   pickNoticeImage: () => Promise<NoticeImageInput | null>;
   updateTask: (id: string, patch: Partial<TaskItem>) => Promise<TaskItem | null>;
   deleteTask: (id: string) => Promise<{ ok: boolean }>;
+  clearCompletedTasks: () => Promise<{ ok: boolean; removed: number }>;
   exportIcs: (
     taskId?: string
   ) => Promise<{ ok: boolean; filePath?: string; count?: number; canceled?: boolean; error?: string }>;
@@ -64,13 +69,15 @@ export interface BayDeskApi {
   pickArchiveRoot: () => Promise<{ ok: boolean; archiveRoot?: string; canceled?: boolean }>;
   updateShortcut: (accelerator: string) => Promise<{ ok: boolean; message?: string }>;
   clearAllData: () => Promise<AppStateSnapshot>;
+  syncTheme: (theme: ThemeMode) => Promise<{ ok: boolean }>;
 
   // Window control
-  openMainWindow: () => Promise<{ ok: boolean }>;
+  openMainWindow: (focusTaskId?: string) => Promise<{ ok: boolean }>;
   toggleLauncher: () => Promise<{ ok: boolean }>;
   hideLauncher: () => Promise<{ ok: boolean }>;
   minimizeWindow: () => Promise<{ ok: boolean }>;
   toggleMaximizeWindow: () => Promise<{ ok: boolean }>;
+  isWindowMaximized: () => Promise<boolean>;
   closeWindow: () => Promise<{ ok: boolean }>;
   platform: string;
 }
@@ -93,9 +100,21 @@ const api: BayDeskApi = {
     ipcRenderer.on("baydesk:launcher-closing", handler);
     return () => ipcRenderer.removeListener("baydesk:launcher-closing", handler);
   },
+  onFocusTask: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, taskId: string) => cb(taskId);
+    ipcRenderer.on("baydesk:focus-task", handler);
+    return () => ipcRenderer.removeListener("baydesk:focus-task", handler);
+  },
+  onWindowMaximizedChanged: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, maximized: boolean) =>
+      cb(maximized);
+    ipcRenderer.on("baydesk:window-maximized", handler);
+    return () => ipcRenderer.removeListener("baydesk:window-maximized", handler);
+  },
   readClipboard: () => ipcRenderer.invoke("clipboard:read"),
   readClipboardImage: () => ipcRenderer.invoke("clipboard:readImage"),
   writeClipboard: (text) => ipcRenderer.invoke("clipboard:write", text),
+  openExternalUrl: (url) => ipcRenderer.invoke("shell:openExternal", url),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
 
   analyzeNotice: (text, image) => ipcRenderer.invoke("notice:analyze", text, image),
@@ -103,6 +122,7 @@ const api: BayDeskApi = {
   pickNoticeImage: () => ipcRenderer.invoke("notice:pickImage"),
   updateTask: (id, patch) => ipcRenderer.invoke("task:update", id, patch),
   deleteTask: (id) => ipcRenderer.invoke("task:delete", id),
+  clearCompletedTasks: () => ipcRenderer.invoke("task:clearCompleted"),
   exportIcs: (taskId) => ipcRenderer.invoke("task:exportIcs", taskId),
 
   ingestFiles: (filePaths) => ipcRenderer.invoke("file:ingest", filePaths),
@@ -122,12 +142,14 @@ const api: BayDeskApi = {
   pickArchiveRoot: () => ipcRenderer.invoke("settings:pickArchiveRoot"),
   updateShortcut: (accelerator) => ipcRenderer.invoke("settings:updateShortcut", accelerator),
   clearAllData: () => ipcRenderer.invoke("settings:clearData"),
+  syncTheme: (theme) => ipcRenderer.invoke("settings:updateTheme", theme),
 
-  openMainWindow: () => ipcRenderer.invoke("window:openMain"),
+  openMainWindow: (focusTaskId) => ipcRenderer.invoke("window:openMain", focusTaskId),
   toggleLauncher: () => ipcRenderer.invoke("window:toggleLauncher"),
   hideLauncher: () => ipcRenderer.invoke("window:hideLauncher"),
   minimizeWindow: () => ipcRenderer.invoke("window:minimize"),
   toggleMaximizeWindow: () => ipcRenderer.invoke("window:toggleMaximize"),
+  isWindowMaximized: () => ipcRenderer.invoke("window:isMaximized"),
   closeWindow: () => ipcRenderer.invoke("window:close"),
   platform: process.platform,
 };

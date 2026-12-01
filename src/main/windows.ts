@@ -1,15 +1,27 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import appIconPath from "../../build/icon.png?asset";
-import { BrowserWindow, nativeImage, screen, type WebContents } from "electron";
+import {
+  BrowserWindow,
+  nativeImage,
+  nativeTheme,
+  screen,
+  type WebContents,
+} from "electron";
+import type { ThemeMode } from "../shared/types";
 import type { BayDeskStore } from "./store";
+import {
+  getInitialWindowBackground,
+  MIN_MAIN_HEIGHT,
+  MIN_MAIN_WIDTH,
+  resolveSafeWindowBounds,
+  type WindowBounds,
+} from "./windowBounds";
 
 let cachedAppIcon: Electron.NativeImage | null = null;
 
 export function createAppIcon(): Electron.NativeImage {
-  if (cachedAppIcon && !cachedAppIcon.isEmpty()) {
-    return cachedAppIcon;
-  }
+  if (cachedAppIcon && !cachedAppIcon.isEmpty()) return cachedAppIcon;
   let img = nativeImage.createFromPath(appIconPath);
   if (img.isEmpty() && existsSync(appIconPath)) {
     img = nativeImage.createFromBuffer(readFileSync(appIconPath));
@@ -44,14 +56,13 @@ function loadWindowUrl(win: BrowserWindow, query?: string): void {
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) {
     win.loadURL(query ? `${devUrl}${query}` : devUrl);
+    return;
+  }
+  const htmlPath = join(__dirname, "../renderer/index.html");
+  if (query) {
+    win.loadFile(htmlPath, { search: query.replace(/^\?/, "") });
   } else {
-    const htmlPath = join(__dirname, "../renderer/index.html");
-    if (query) {
-      const search = query.replace(/^\?/, "");
-      win.loadFile(htmlPath, { search });
-    } else {
-      win.loadFile(htmlPath);
-    }
+    win.loadFile(htmlPath);
   }
 }
 
@@ -73,13 +84,15 @@ export interface WindowManager {
   markQuitting: () => void;
   getMainWindow: () => BrowserWindow | null;
   getDialogParent: (sender?: WebContents) => BrowserWindow | undefined;
-  showMainWindow: () => void;
+  isMainWindowMaximized: () => boolean;
+  showMainWindow: (focusTaskId?: string) => void;
   showLauncherSmooth: () => void;
   hideLauncherSmooth: () => void;
   toggleLauncherWindow: () => void;
   minimizeMainWindow: () => void;
   toggleMaximizeMainWindow: () => void;
   closeMainWindow: () => void;
+  applyTheme: (theme: ThemeMode) => void;
   broadcastState: () => void;
   withLauncherPickerGuard: <T>(
     sender: WebContents,
@@ -93,19 +106,75 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
   let hasTray = false;
   let isQuitting = false;
   let launcherHideTimer: ReturnType<typeof setTimeout> | null = null;
+  let boundsSaveTimer: ReturnType<typeof setTimeout> | null = null;
   let launcherVisibleIntent = false;
   let isPickingLauncherFile = false;
+  let lastNormalBounds: WindowBounds | null = null;
+
+  function persistMainBounds(win: BrowserWindow): void {
+    if (win.isDestroyed()) return;
+    const isMaximized = win.isMaximized();
+    const raw = isMaximized ? (lastNormalBounds ?? win.getNormalBounds()) : win.getBounds();
+    store.updateWindowBounds({
+      x: raw.x,
+      y: raw.y,
+      width: raw.width,
+      height: raw.height,
+      isMaximized,
+    });
+  }
+
+  function scheduleBoundsSave(win: BrowserWindow): void {
+    if (!win.isDestroyed() && !win.isMaximized() && !win.isMinimized()) {
+      lastNormalBounds = win.getBounds();
+    }
+    if (boundsSaveTimer) clearTimeout(boundsSaveTimer);
+    boundsSaveTimer = setTimeout(() => {
+      boundsSaveTimer = null;
+      persistMainBounds(win);
+    }, 320);
+  }
+
+  function emitMaximizedState(win: BrowserWindow): void {
+    if (!win.isDestroyed()) {
+      win.webContents.send("baydesk:window-maximized", win.isMaximized());
+    }
+  }
+
+  function applyTheme(theme: ThemeMode): void {
+    nativeTheme.themeSource = theme;
+    if (mainWindow && !mainWindow.isDestroyed() && process.platform !== "darwin") {
+      const bg = getInitialWindowBackground(
+        theme,
+        nativeTheme.shouldUseDarkColors,
+        process.platform
+      );
+      mainWindow.setBackgroundColor(bg);
+    }
+  }
 
   function createMainWindow(): BrowserWindow {
     const isMac = process.platform === "darwin";
+    const theme = store.getThemePreference();
+    nativeTheme.themeSource = theme;
+    const workAreas = screen.getAllDisplays().map((d) => d.workArea);
+    const initial = resolveSafeWindowBounds(store.getWindowBounds(), workAreas);
+
     const win = new BrowserWindow({
-      width: 1220,
-      height: 780,
-      minWidth: 940,
-      minHeight: 620,
+      width: initial.width,
+      height: initial.height,
+      ...(initial.x !== undefined && initial.y !== undefined
+        ? { x: initial.x, y: initial.y }
+        : {}),
+      minWidth: MIN_MAIN_WIDTH,
+      minHeight: MIN_MAIN_HEIGHT,
       title: "BayDesk",
       icon: createAppIcon(),
-      backgroundColor: isMac ? "#00000000" : "#f5f5f7",
+      backgroundColor: getInitialWindowBackground(
+        theme,
+        nativeTheme.shouldUseDarkColors,
+        process.platform
+      ),
       ...(isMac
         ? {
             titleBarStyle: "hiddenInset" as const,
@@ -113,9 +182,7 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
             vibrancy: "sidebar" as const,
             visualEffectState: "active" as const,
           }
-        : {
-            frame: false,
-          }),
+        : { frame: false }),
       webPreferences: {
         preload: join(__dirname, "../preload/index.js"),
         contextIsolation: true,
@@ -124,13 +191,30 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
       },
     });
 
-    if (!isMac) {
-      win.setMenuBarVisibility(false);
-    }
+    if (!isMac) win.setMenuBarVisibility(false);
+    lastNormalBounds = {
+      x: initial.x,
+      y: initial.y,
+      width: initial.width,
+      height: initial.height,
+    };
 
     loadWindowUrl(win);
+    if (initial.isMaximized) win.maximize();
+
+    win.on("resize", () => scheduleBoundsSave(win));
+    win.on("move", () => scheduleBoundsSave(win));
+    win.on("maximize", () => {
+      emitMaximizedState(win);
+      scheduleBoundsSave(win);
+    });
+    win.on("unmaximize", () => {
+      emitMaximizedState(win);
+      scheduleBoundsSave(win);
+    });
 
     win.on("close", (e) => {
+      persistMainBounds(win);
       if (!isQuitting && hasTray) {
         e.preventDefault();
         win.hide();
@@ -138,6 +222,10 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
     });
 
     win.on("closed", () => {
+      if (boundsSaveTimer) {
+        clearTimeout(boundsSaveTimer);
+        boundsSaveTimer = null;
+      }
       mainWindow = null;
     });
 
@@ -159,10 +247,7 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
       title: "BayDesk 快捷指令框",
       backgroundColor: "#00000000",
       ...(isMac
-        ? {
-            vibrancy: "popover" as const,
-            visualEffectState: "active" as const,
-          }
+        ? { vibrancy: "popover" as const, visualEffectState: "active" as const }
         : {}),
       webPreferences: {
         preload: join(__dirname, "../preload/index.js"),
@@ -193,13 +278,27 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
     return win;
   }
 
-  function showMainWindow(): void {
-    if (!mainWindow || mainWindow.isDestroyed()) {
+  function showMainWindow(focusTaskId?: string): void {
+    const createdFresh = !mainWindow || mainWindow.isDestroyed();
+    if (createdFresh) {
       mainWindow = createMainWindow();
     }
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    mainWindow.focus();
+    const win = mainWindow!;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+
+    if (focusTaskId) {
+      if (win.webContents.isLoading()) {
+        win.webContents.once("did-finish-load", () => {
+          if (!win.isDestroyed()) {
+            win.webContents.send("baydesk:focus-task", focusTaskId);
+          }
+        });
+      } else {
+        win.webContents.send("baydesk:focus-task", focusTaskId);
+      }
+    }
   }
 
   function showLauncherSmooth(): void {
@@ -212,9 +311,7 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
     }
     launcherVisibleIntent = true;
     positionLauncherOnActiveDisplay(launcherWindow);
-    if (!launcherWindow.isVisible()) {
-      launcherWindow.show();
-    }
+    if (!launcherWindow.isVisible()) launcherWindow.show();
     launcherWindow.focus();
     launcherWindow.webContents.send("baydesk:launcher-opened");
   }
@@ -271,29 +368,25 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
       if (senderWin && !senderWin.isDestroyed()) return senderWin;
       return mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
     },
+    isMainWindowMaximized: () =>
+      Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isMaximized()),
     showMainWindow,
     showLauncherSmooth,
     hideLauncherSmooth,
     toggleLauncherWindow,
     minimizeMainWindow: () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.minimize();
-      }
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
     },
     toggleMaximizeMainWindow: () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
-        if (mainWindow.isMaximized()) {
-          mainWindow.unmaximize();
-        } else {
-          mainWindow.maximize();
-        }
+        if (mainWindow.isMaximized()) mainWindow.unmaximize();
+        else mainWindow.maximize();
       }
     },
     closeMainWindow: () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.close();
-      }
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
     },
+    applyTheme,
     broadcastState,
     withLauncherPickerGuard: async <T>(
       sender: WebContents,

@@ -70,6 +70,8 @@ export const QuickLauncher: React.FC = () => {
 
   const anyBusy = composer.busy || composer.ocrBusy || fileBusy;
   const canSubmit = !fileBusy && composer.canSubmit;
+  const isMac =
+    typeof window !== "undefined" && window.baydesk?.platform === "darwin";
 
   async function handleDrop(e: React.DragEvent) {
     e.preventDefault();
@@ -196,15 +198,29 @@ export const QuickLauncher: React.FC = () => {
 
         {status && (
           <div
-            className={`mx-3.5 mb-2.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-[500] ${
+            className={`mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-[8px] border px-3 py-1.5 text-[12px] font-[500] ${
               status.tone === "ok"
                 ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
                 : status.tone === "warn"
                   ? "border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
-                  : "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
+                  : status.tone === "info"
+                    ? "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                    : "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
             }`}
           >
-            {status.message}
+            <span className="min-w-0 truncate">{status.message}</span>
+            {status.taskId && (
+              <button
+                type="button"
+                onClick={() => {
+                  window.baydesk.openMainWindow(status.taskId);
+                  window.baydesk.hideLauncher();
+                }}
+                className="shrink-0 rounded-[5px] bg-black/5 px-2 py-0.5 text-[11px] font-[540] transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 cursor-pointer"
+              >
+                查看详情
+              </button>
+            )}
           </div>
         )}
 
@@ -230,15 +246,20 @@ export const QuickLauncher: React.FC = () => {
             </button>
           </div>
 
-          <button
-            type="button"
-            disabled={!canSubmit}
-            onClick={() => composer.submitNotice(composer.text)}
-            className="btn-primary btn-sm"
-          >
-            <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
-            <span>{composer.busy || fileBusy ? "解析中…" : "解析"}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-[11px] text-[var(--ink-faint)] sm:inline">
+              {isMac ? "⌘+Enter 解析" : "Ctrl+Enter 解析"}
+            </span>
+            <button
+              type="button"
+              disabled={!canSubmit}
+              onClick={() => composer.submitNotice(composer.text)}
+              className="btn-primary btn-sm"
+            >
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
+              <span>{composer.busy || fileBusy ? "解析中…" : "解析"}</span>
+            </button>
+          </div>
         </div>
 
         {dragging && (

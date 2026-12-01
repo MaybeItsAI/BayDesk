@@ -14,12 +14,14 @@ import type {
   LocalTemplate,
   ProfileField,
   TaskItem,
+  ThemeMode,
 } from "../shared/types";
 import type { AiRuntimeConfig } from "./aiEngine";
 import {
   DEFAULT_EVENT_TAGS,
   DEFAULT_PROFILE_FIELDS,
 } from "./defaults.ts";
+import type { WindowBounds } from "./windowBounds.ts";
 
 export interface SecretCipher {
   isAvailable(): boolean;
@@ -41,6 +43,8 @@ interface PersistedData {
   eventTags: EventTag[];
   archiveRoot: string;
   shortcut: string;
+  themePreference?: ThemeMode;
+  windowBounds?: WindowBounds;
   ai: {
     baseUrl: string;
     model: string;
@@ -72,11 +76,13 @@ export class BayDeskStore {
   private cipher: SecretCipher;
   private shortcutRegistered = false;
   private shortcutFallbackMessage?: string;
+  private appVersion = "0.1.0";
 
-  constructor(userDataDir: string, cipher: SecretCipher) {
+  constructor(userDataDir: string, cipher: SecretCipher, appVersion?: string) {
     mkdirSync(userDataDir, { recursive: true });
     this.dataFile = join(userDataDir, "baydesk-data.json");
     this.cipher = cipher;
+    if (appVersion) this.appVersion = appVersion;
     this.data = this.loadOrInit();
   }
 
@@ -237,6 +243,24 @@ export class BayDeskStore {
     return this.data.archiveRoot;
   }
 
+  getThemePreference(): ThemeMode {
+    return this.data.themePreference ?? "system";
+  }
+
+  updateThemePreference(theme: ThemeMode): void {
+    this.data.themePreference = theme;
+    this.save();
+  }
+
+  getWindowBounds(): WindowBounds | undefined {
+    return this.data.windowBounds ? { ...this.data.windowBounds } : undefined;
+  }
+
+  updateWindowBounds(bounds: WindowBounds): void {
+    this.data.windowBounds = { ...bounds };
+    this.save();
+  }
+
   getAiRuntimeConfig(): AiRuntimeConfig {
     let apiKey = "";
     if (this.data.ai.apiKeyEncrypted && this.cipher.isAvailable()) {
@@ -283,6 +307,8 @@ export class BayDeskStore {
         shortcutRegistered: this.shortcutRegistered,
         shortcutFallbackMessage: this.shortcutFallbackMessage,
         platform: process.platform,
+        appVersion: this.appVersion,
+        themePreference: this.data.themePreference,
       },
     };
   }
@@ -314,6 +340,16 @@ export class BayDeskStore {
       return true;
     }
     return false;
+  }
+
+  clearCompletedTasks(): number {
+    const before = this.data.tasks.length;
+    this.data.tasks = this.data.tasks.filter((t) => t.status !== "completed");
+    const removed = before - this.data.tasks.length;
+    if (removed > 0) {
+      this.save();
+    }
+    return removed;
   }
 
   getTasks(): TaskItem[] {
