@@ -9,15 +9,21 @@ import {
   Inbox,
   X,
 } from "lucide-react";
-import type { ArchiveRecord, FileCategory, TaskItem } from "../../../shared/types";
+import type {
+  ArchiveRecord,
+  EventTag,
+  FileCategory,
+  TaskItem,
+} from "../../../shared/types";
 import { getCountdownSummary } from "../lib/datetime";
-import { getCourseTone } from "../lib/palette";
+import { getCourseTone, getTagTone } from "../lib/palette";
 import { DateTimePicker } from "../components/DateTimePicker";
 
 interface OverviewViewProps {
   tasks: TaskItem[];
   archives: ArchiveRecord[];
   courses: string[];
+  eventTags: EventTag[];
   selectedCourse: string | null;
   searchQuery: string;
   selectedTaskId: string | null;
@@ -36,6 +42,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   tasks,
   archives,
   courses,
+  eventTags,
   selectedCourse,
   searchQuery,
   selectedTaskId,
@@ -58,7 +65,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       return (
         t.title.toLowerCase().includes(q) ||
         (t.courseOrOrg ?? "").toLowerCase().includes(q) ||
-        (t.locationOrLink ?? "").toLowerCase().includes(q)
+        (t.locationOrLink ?? "").toLowerCase().includes(q) ||
+        (t.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
       );
     });
 
@@ -187,41 +195,61 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             onSelectTask(task.id);
           }
         }}
-        className={`group flex items-center gap-3.5 rounded-2xl px-4 py-3.5 transition-colors cursor-pointer ${
+        className={`group flex items-center gap-3 px-3.5 py-[var(--row-py)] transition-colors cursor-pointer ${
           selected
-            ? "bg-[var(--m3-primary-soft)]/55"
-            : "hover:bg-[var(--m3-surface-subtle)]"
+            ? "bg-[var(--accent-soft)]"
+            : "hover:bg-[var(--surface-subtle)]"
         }`}
       >
-        {/* Checkbox */}
+        {/* Crisp Rounded-Square Checkbox */}
         <button
           type="button"
           onClick={(e) => handleToggleComplete(e, task)}
           aria-label={done ? "标为未完成" : "标为已完成"}
-          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors cursor-pointer ${
+          className={`flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-colors cursor-pointer ${
             done
-              ? "border-[var(--m3-primary)] bg-[var(--m3-primary)] text-white dark:text-[#062e6f]"
-              : "border-[var(--m3-outline)] hover:border-[var(--m3-primary)]"
+              ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+              : "border-[var(--border-strong)] bg-[var(--surface-canvas)] hover:border-[var(--accent)]"
           }`}
         >
-          {done && <Check className="h-3 w-3" strokeWidth={2.6} />}
+          {done && <Check className="h-3 w-3" strokeWidth={2.7} />}
         </button>
 
-        {/* Info Point 1: Title */}
+        {/* Event Tags */}
+        {(task.tags ?? []).length > 0 && (
+          <span className="flex shrink-0 items-center gap-1">
+            {task.tags.map((tagName) => {
+              const tagTone = getTagTone(tagName, eventTags);
+              return (
+                <span
+                  key={tagName}
+                  className={`rounded-[5px] px-1.5 py-[2px] text-[11px] leading-tight font-[540] ${
+                    done ? "opacity-55" : ""
+                  }`}
+                  style={{ backgroundColor: tagTone.bg, color: tagTone.ink }}
+                >
+                  {tagName}
+                </span>
+              );
+            })}
+          </span>
+        )}
+
+        {/* Title */}
         <span
-          className={`min-w-0 flex-1 truncate text-[14px] ${
+          className={`min-w-0 flex-1 truncate text-[13.5px] ${
             done
-              ? "text-[var(--m3-on-surface-muted)] line-through"
-              : "font-medium text-[var(--m3-on-surface)]"
+              ? "font-[450] text-[var(--ink-faint)] line-through"
+              : "font-[500] text-[var(--ink-primary)]"
           }`}
         >
           {task.title}
         </span>
 
-        {/* Info Point 2: Course Color Badge */}
+        {/* Course Tag */}
         {task.courseOrOrg && (
           <span
-            className="hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium sm:inline-flex"
+            className="hidden shrink-0 items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[11.5px] font-[500] sm:inline-flex"
             style={{ backgroundColor: tone.bg, color: tone.ink }}
           >
             <span
@@ -232,16 +260,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </span>
         )}
 
-        {/* Info Point 3: Countdown / Due Time */}
+        {/* Due Countdown */}
         <span
-          className={`tabular-nums shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ${
+          className={`tabular-nums shrink-0 rounded-[6px] px-2 py-0.5 text-[11.5px] font-[520] ${
             done
-              ? "text-[var(--m3-on-surface-muted)]"
+              ? "text-[var(--ink-faint)]"
               : isUrgent
-                ? "bg-[var(--m3-urgent-bg)] text-[var(--m3-urgent-ink)]"
+                ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
                 : cd.urgency === "soon"
-                  ? "bg-[var(--m3-review-bg)] text-[var(--m3-review-ink)]"
-                  : "text-[var(--m3-on-surface-variant)]"
+                  ? "bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
+                  : "text-[var(--ink-muted)]"
           }`}
         >
           {cd.label}
@@ -251,18 +279,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   }
 
   return (
-    <div className="mx-auto flex h-full max-w-[1200px] flex-col p-6 lg:p-7">
-      {/* Canvas Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-[24px] font-medium tracking-[-0.01em] text-[var(--m3-on-surface)]">
-            日程
+    <div className="mx-auto flex h-full max-w-[1160px] flex-col px-6 py-5 lg:px-7 lg:py-6">
+      {/* View Header */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+            仪表盘
           </h1>
           {selectedCourse && (
             <button
               type="button"
               onClick={onClearCourseFilter}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium cursor-pointer"
+              className="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12px] font-[500] transition-opacity hover:opacity-85 cursor-pointer"
               style={{
                 backgroundColor: getCourseTone(selectedCourse, courses).bg,
                 color: getCourseTone(selectedCourse, courses).ink,
@@ -277,75 +305,84 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <button
           type="button"
           onClick={handleExportAll}
-          className="m3-btn-tonal m3-btn-sm"
+          className="btn-secondary btn-sm"
         >
-          <CalendarPlus className="h-4 w-4" strokeWidth={1.8} />
+          <CalendarPlus className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
           <span>导出 .ics</span>
         </button>
       </div>
 
-      {/* Main Split Body */}
+      {/* Main Split Workspace */}
       <div className="flex min-h-0 flex-1 flex-col gap-6 xl:flex-row xl:items-start">
-        {/* Left Main Stream (Directly floating on pure white canvas) */}
-        <div className="min-w-0 flex-1 space-y-6">
+        {/* Left Schedule Stream */}
+        <div className="min-w-0 flex-1 space-y-5">
           {totalBoardTasks === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--m3-surface-subtle)] text-[var(--m3-on-surface-muted)]">
-                <Inbox className="h-6 w-6" strokeWidth={1.6} />
+            <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/50 py-16 text-center">
+              <div className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-[var(--ink-muted)] shadow-[var(--shadow-xs)]">
+                <Inbox className="h-5 w-5" strokeWidth={1.7} />
               </div>
-              <div className="mt-4 text-[16px] font-medium text-[var(--m3-on-surface)]">
+              <div className="mt-3 text-[14px] font-[520] text-[var(--ink-primary)]">
                 暂无日程
+              </div>
+              <div className="mt-1 text-[12.5px] text-[var(--ink-muted)]">
+                点击左侧「新建」粘贴通知或拖入文件
               </div>
             </div>
           ) : (
             <>
               {urgentTasks.length > 0 && (
-                <section className="space-y-1.5">
-                  <div className="flex items-center gap-2 px-4 pb-1">
-                    <h2 className="text-[16px] font-medium text-[var(--m3-on-surface)]">
+                <section>
+                  <div className="mb-2 flex items-center gap-2 px-0.5">
+                    <h2 className="text-[13px] font-semibold text-[var(--ink-secondary)]">
                       近期紧急
                     </h2>
-                    <span className="tabular-nums rounded-full bg-[var(--m3-urgent-bg)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--m3-urgent-ink)]">
+                    <span className="tabular-nums rounded-[6px] bg-[var(--tone-danger-bg)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[var(--tone-danger-ink)]">
                       {urgentTasks.length}
                     </span>
                   </div>
-                  <div className="space-y-1">{urgentTasks.map(renderTaskRow)}</div>
+                  <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] divide-y divide-[var(--border-subtle)] shadow-[var(--shadow-xs)]">
+                    {urgentTasks.map(renderTaskRow)}
+                  </div>
                 </section>
               )}
 
               {upcomingTasks.length > 0 && (
-                <section className="space-y-1.5">
-                  <div className="flex items-center gap-2 px-4 pb-1">
-                    <h2 className="text-[16px] font-medium text-[var(--m3-on-surface)]">
+                <section>
+                  <div className="mb-2 flex items-center gap-2 px-0.5">
+                    <h2 className="text-[13px] font-semibold text-[var(--ink-secondary)]">
                       后续日程
                     </h2>
-                    <span className="tabular-nums rounded-full bg-[var(--m3-surface-container)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--m3-on-surface-variant)]">
+                    <span className="tabular-nums rounded-[6px] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[var(--ink-muted)]">
                       {upcomingTasks.length}
                     </span>
                   </div>
-                  <div className="space-y-1">{upcomingTasks.map(renderTaskRow)}</div>
+                  <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] divide-y divide-[var(--border-subtle)] shadow-[var(--shadow-xs)]">
+                    {upcomingTasks.map(renderTaskRow)}
+                  </div>
                 </section>
               )}
 
               {completedTasks.length > 0 && (
-                <section className="space-y-1.5">
+                <section>
                   <button
                     type="button"
                     onClick={() => setShowCompleted((v) => !v)}
-                    className="flex items-center gap-2 rounded-full px-4 py-1.5 text-[14px] font-medium text-[var(--m3-on-surface-variant)] transition-colors hover:bg-[var(--m3-surface-subtle)] cursor-pointer"
+                    className="mb-2 inline-flex items-center gap-1.5 rounded-[7px] px-1.5 py-1 text-[13px] font-[520] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                   >
                     {showCompleted ? (
-                      <ChevronDown className="h-4 w-4" strokeWidth={1.8} />
+                      <ChevronDown className="h-3.5 w-3.5" strokeWidth={2} />
                     ) : (
-                      <ChevronRight className="h-4 w-4" strokeWidth={1.8} />
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
                     )}
                     <span>已完成</span>
-                    <span className="tabular-nums text-[12px] text-[var(--m3-on-surface-muted)]">
+                    <span className="tabular-nums text-[11.5px] text-[var(--ink-faint)]">
                       {completedTasks.length}
                     </span>
                   </button>
                   {showCompleted && (
-                    <div className="space-y-1">{completedTasks.map(renderTaskRow)}</div>
+                    <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] divide-y divide-[var(--border-subtle)]">
+                      {completedTasks.map(renderTaskRow)}
+                    </div>
                   )}
                 </section>
               )}
@@ -353,30 +390,45 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           )}
         </div>
 
-        {/* Right Narrow Cream-Yellow "Needs Review" Column */}
-        <aside className="w-full shrink-0 xl:w-[336px]">
-          <div className="rounded-[24px] bg-[var(--m3-review-bg)] p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[16px] font-medium text-[var(--m3-review-ink)]">
-                待确认
-              </h2>
-              <span className="tabular-nums rounded-full bg-[var(--m3-surface-canvas)]/80 px-2.5 py-0.5 text-[12px] font-medium text-[var(--m3-review-ink)]">
+        {/* Right Calm Neutral "Needs Review" Panel */}
+        <aside className="w-full shrink-0 xl:w-[324px]">
+          <div className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+            <div className="mb-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    totalPendingReview > 0
+                      ? "bg-[var(--tone-amber-dot)]"
+                      : "bg-[var(--tone-success-ink)]"
+                  }`}
+                />
+                <h2 className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
+                  待确认
+                </h2>
+              </div>
+              <span
+                className={`tabular-nums rounded-[6px] px-1.5 py-0.5 text-[11.5px] leading-none font-medium ${
+                  totalPendingReview > 0
+                    ? "border border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
+                    : "bg-[var(--surface-muted)] text-[var(--ink-muted)]"
+                }`}
+              >
                 {totalPendingReview}
               </span>
             </div>
 
             {totalPendingReview === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl bg-[var(--m3-surface-canvas)]/70 py-10 text-center">
+              <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-[var(--border-default)] bg-[var(--surface-canvas)]/70 py-9 text-center">
                 <CheckCircle2
-                  className="h-7 w-7 text-[var(--m3-review-ink)]/70"
-                  strokeWidth={1.6}
+                  className="h-6 w-6 text-[var(--tone-success-ink)]/80"
+                  strokeWidth={1.7}
                 />
-                <div className="mt-2.5 text-[14px] font-medium text-[var(--m3-review-ink)]">
+                <div className="mt-2 text-[13px] font-[500] text-[var(--ink-secondary)]">
                   全部已确认
                 </div>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {reviewTasks.map((task) => {
                   const currentDue =
                     task.id in taskDateDrafts
@@ -387,7 +439,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   return (
                     <div
                       key={task.id}
-                      className="space-y-3 rounded-2xl bg-[var(--m3-surface-canvas)] p-4"
+                      className="space-y-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3.5 shadow-[var(--shadow-xs)]"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <button
@@ -395,19 +447,38 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           onClick={() => onSelectTask(task.id)}
                           className="min-w-0 flex-1 text-left cursor-pointer"
                         >
-                          {task.courseOrOrg && (
-                            <span
-                              className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium"
-                              style={{ color: tone.ink }}
-                            >
-                              <span
-                                className="h-1.5 w-1.5 rounded-full"
-                                style={{ backgroundColor: tone.ink }}
-                              />
-                              <span className="truncate">{task.courseOrOrg}</span>
-                            </span>
+                          {((task.tags ?? []).length > 0 || task.courseOrOrg) && (
+                            <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                              {(task.tags ?? []).map((tagName) => {
+                                const tagTone = getTagTone(tagName, eventTags);
+                                return (
+                                  <span
+                                    key={tagName}
+                                    className="rounded-[5px] px-1.5 py-[1px] text-[10.5px] font-[540]"
+                                    style={{
+                                      backgroundColor: tagTone.bg,
+                                      color: tagTone.ink,
+                                    }}
+                                  >
+                                    {tagName}
+                                  </span>
+                                );
+                              })}
+                              {task.courseOrOrg && (
+                                <span
+                                  className="inline-flex items-center gap-1 text-[11.5px] font-[520]"
+                                  style={{ color: tone.ink }}
+                                >
+                                  <span
+                                    className="h-1.5 w-1.5 rounded-full"
+                                    style={{ backgroundColor: tone.ink }}
+                                  />
+                                  <span className="truncate">{task.courseOrOrg}</span>
+                                </span>
+                              )}
+                            </div>
                           )}
-                          <div className="text-[14px] font-medium text-[var(--m3-on-surface)]">
+                          <div className="text-[13.5px] leading-snug font-[520] text-[var(--ink-primary)]">
                             {task.title}
                           </div>
                         </button>
@@ -416,9 +487,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           type="button"
                           onClick={() => window.baydesk.deleteTask(task.id)}
                           aria-label="忽略"
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--m3-on-surface-muted)] transition-colors hover:bg-[var(--m3-hover)] hover:text-[var(--m3-on-surface)] cursor-pointer"
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                         >
-                          <X className="h-4 w-4" strokeWidth={1.8} />
+                          <X className="h-3.5 w-3.5" strokeWidth={2} />
                         </button>
                       </div>
 
@@ -434,7 +505,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleApproveTask(task)}
-                          className="m3-btn-filled m3-btn-sm"
+                          className="btn-primary btn-sm"
                         >
                           确认
                         </button>
@@ -448,14 +519,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   return (
                     <div
                       key={rec.id}
-                      className="space-y-3 rounded-2xl bg-[var(--m3-surface-canvas)] p-4"
+                      className="space-y-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3.5 shadow-[var(--shadow-xs)]"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)]">
-                            <FileText className="h-4 w-4" strokeWidth={1.8} />
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[var(--surface-muted)] text-[var(--ink-secondary)]">
+                            <FileText className="h-3.5 w-3.5" strokeWidth={1.85} />
                           </div>
-                          <div className="min-w-0 truncate text-[14px] font-medium text-[var(--m3-on-surface)]">
+                          <div className="min-w-0 truncate text-[13px] font-[520] text-[var(--ink-primary)]">
                             {rec.suggestedName}
                           </div>
                         </div>
@@ -464,9 +535,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           type="button"
                           onClick={() => window.baydesk.deleteArchiveRecord(rec.id)}
                           aria-label="忽略"
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--m3-on-surface-muted)] transition-colors hover:bg-[var(--m3-hover)] hover:text-[var(--m3-on-surface)] cursor-pointer"
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                         >
-                          <X className="h-4 w-4" strokeWidth={1.8} />
+                          <X className="h-3.5 w-3.5" strokeWidth={2} />
                         </button>
                       </div>
 
@@ -479,7 +550,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                               [rec.id]: { ...draft, course: e.target.value },
                             }))
                           }
-                          className="m3-input col-span-2 !h-9 !rounded-xl !px-2.5 !text-[12px] cursor-pointer"
+                          className="ui-input col-span-2 !h-8 !rounded-[7px] !px-2 !text-[12px] cursor-pointer"
                         >
                           {courses.map((c) => (
                             <option key={c} value={c}>
@@ -500,7 +571,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                               },
                             }))
                           }
-                          className="m3-input col-span-1 !h-9 !rounded-xl !px-2.5 !text-[12px] cursor-pointer"
+                          className="ui-input col-span-1 !h-8 !rounded-[7px] !px-2 !text-[12px] cursor-pointer"
                         >
                           {FILE_TYPE_LABELS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -514,7 +585,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleApproveFile(rec)}
-                          className="m3-btn-filled m3-btn-sm"
+                          className="btn-primary btn-sm"
                         >
                           归档
                         </button>

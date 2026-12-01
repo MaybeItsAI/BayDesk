@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import type { LocalTemplate, ProfileField } from "../../../shared/types";
-import { cleanTemplateTitle, renderLocalTemplate } from "../lib/templates";
+import { renderLocalTemplate } from "../lib/templates";
 
 interface ProfileViewProps {
   fields: ProfileField[];
@@ -99,13 +99,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }
 
   function addTemplate() {
+    const base = editingTpl ? tplDrafts : templates.map((t) => ({ ...t }));
     const created: LocalTemplate = {
       id: `tpl-${Date.now()}`,
       name: "新模板",
       category: "自定义",
       body: "",
     };
-    const next = [...tplDrafts, created];
+    const next = [...base, created];
     setTplDrafts(next);
     setSelectedTplId(created.id);
     setEditingTpl(true);
@@ -123,15 +124,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }
 
   return (
-    <div className="mx-auto max-w-[960px] space-y-7 p-6 lg:p-7">
-      <h1 className="text-[24px] font-medium tracking-[-0.01em] text-[var(--m3-on-surface)]">
-        个人资料
+    <div className="mx-auto max-w-[960px] space-y-6 px-6 py-5 lg:px-7 lg:py-6">
+      <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+        我的
       </h1>
 
       {/* Section 1: Quick Copy Info Cards */}
-      <section className="space-y-4">
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-[16px] font-medium text-[var(--m3-on-surface)]">
+          <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
             常用信息
           </h2>
 
@@ -140,22 +141,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={addField}
-                className="m3-btn-tonal m3-btn-sm"
+                className="btn-secondary btn-sm"
               >
-                <Plus className="h-4 w-4" strokeWidth={1.8} />
+                <Plus className="h-3.5 w-3.5" strokeWidth={2} />
                 <span>新增</span>
               </button>
               <button
                 type="button"
                 onClick={() => setEditingFields(false)}
-                className="m3-btn-tonal m3-btn-sm"
+                className="btn-secondary btn-sm"
               >
                 取消
               </button>
               <button
                 type="button"
                 onClick={saveFields}
-                className="m3-btn-filled m3-btn-sm"
+                className="btn-primary btn-sm"
               >
                 保存
               </button>
@@ -164,7 +165,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               type="button"
               onClick={startEditFields}
-              className="m3-btn-tonal m3-btn-sm"
+              className="btn-secondary btn-sm"
             >
               编辑
             </button>
@@ -172,11 +173,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {editingFields ? (
-          <div className="space-y-2.5 rounded-[20px] bg-[var(--m3-surface-subtle)] p-5">
+          <div className="space-y-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
             {fieldDrafts.map((f, idx) => (
               <div
                 key={f.id}
-                className="grid grid-cols-12 items-center gap-2.5"
+                className="grid grid-cols-12 items-center gap-2"
               >
                 <input
                   value={f.label}
@@ -186,7 +187,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setFieldDrafts(next);
                   }}
                   placeholder="名称"
-                  className="m3-input col-span-4 bg-[var(--m3-surface-canvas)]"
+                  className="ui-input col-span-4"
                 />
                 <input
                   value={f.value}
@@ -196,7 +197,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setFieldDrafts(next);
                   }}
                   placeholder="内容"
-                  className="m3-input col-span-7 bg-[var(--m3-surface-canvas)]"
+                  className="ui-input col-span-7"
                 />
                 <div className="col-span-1 flex justify-end">
                   <button
@@ -205,44 +206,56 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       setFieldDrafts(fieldDrafts.filter((item) => item.id !== f.id))
                     }
                     aria-label="删除字段"
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--m3-on-surface-muted)] transition-colors hover:bg-[var(--m3-urgent-bg)] hover:text-[var(--m3-urgent-ink)] cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                   >
-                    <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
                   </button>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {visibleFields.map((f) => {
               const copied = copiedId === f.id;
+              const hasValue = f.value.trim().length > 0;
               return (
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => handleCopy(f.id, f.value, f.label)}
-                  className="group flex items-center justify-between gap-4 rounded-2xl bg-[var(--m3-surface-subtle)] px-5 py-4 text-left transition-colors hover:bg-[var(--m3-surface-container)] cursor-pointer"
+                  onClick={() => {
+                    if (hasValue) {
+                      handleCopy(f.id, f.value, f.label);
+                    } else {
+                      startEditFields();
+                    }
+                  }}
+                  className="group flex items-center justify-between gap-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-4 py-3 text-left shadow-[var(--shadow-xs)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60 cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <div className="text-[12px] font-medium text-[var(--m3-on-surface-muted)]">
+                    <div className="text-[11.5px] font-[500] text-[var(--ink-muted)]">
                       {f.label}
                     </div>
-                    <div className="tabular-nums mt-1 truncate text-[14px] font-medium text-[var(--m3-on-surface)]">
-                      {f.value || "未填写"}
+                    <div className="tabular-nums mt-0.5 min-h-[20px] truncate text-[13.5px] font-[520] text-[var(--ink-primary)]">
+                      {f.value}
                     </div>
                   </div>
 
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--m3-surface-canvas)]/70 text-[var(--m3-on-surface-variant)] transition-opacity">
-                    {copied ? (
-                      <Check
-                        className="h-4 w-4 text-[var(--m3-success-ink)]"
-                        strokeWidth={2.2}
-                      />
-                    ) : (
-                      <Copy className="h-4 w-4" strokeWidth={1.8} />
-                    )}
-                  </span>
+                  {hasValue && (
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border transition-colors ${
+                        copied
+                          ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                          : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]"
+                      }`}
+                    >
+                      {copied ? (
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.85} />
+                      )}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -251,9 +264,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </section>
 
       {/* Section 2: Local Templates */}
-      <section className="space-y-4">
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-[16px] font-medium text-[var(--m3-on-surface)]">
+          <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
             常用模板
           </h2>
 
@@ -262,22 +275,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={addTemplate}
-                className="m3-btn-tonal m3-btn-sm"
+                className="btn-secondary btn-sm"
               >
-                <Plus className="h-4 w-4" strokeWidth={1.8} />
+                <Plus className="h-3.5 w-3.5" strokeWidth={2} />
                 <span>新建</span>
               </button>
               <button
                 type="button"
                 onClick={() => setEditingTpl(false)}
-                className="m3-btn-tonal m3-btn-sm"
+                className="btn-secondary btn-sm"
               >
                 取消
               </button>
               <button
                 type="button"
                 onClick={saveTemplates}
-                className="m3-btn-filled m3-btn-sm"
+                className="btn-primary btn-sm"
               >
                 保存
               </button>
@@ -286,14 +299,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               type="button"
               onClick={startEditTemplates}
-              className="m3-btn-tonal m3-btn-sm"
+              className="btn-secondary btn-sm"
             >
               编辑
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {!editingTpl && templates.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/40 py-10 text-center">
+            <div className="text-[13px] text-[var(--ink-muted)]">暂无模板</div>
+            <button
+              type="button"
+              onClick={addTemplate}
+              className="btn-secondary btn-sm mt-3"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+              <span>新建模板</span>
+            </button>
+          </div>
+        ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Template Selector */}
           <div className="space-y-1.5 lg:col-span-4">
             {(editingTpl ? tplDrafts : templates).map((t) => {
@@ -310,22 +336,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       setSelectedTplId(t.id);
                     }
                   }}
-                  className={`flex items-center justify-between gap-2 rounded-2xl px-4 py-3 transition-colors cursor-pointer ${
+                  className={`flex items-center justify-between gap-2 rounded-[9px] border px-3.5 py-2.5 transition-colors cursor-pointer ${
                     selected
-                      ? "bg-[var(--m3-nav-active-bg)] text-[var(--m3-nav-active-ink)]"
-                      : "bg-[var(--m3-surface-subtle)] text-[var(--m3-on-surface)] hover:bg-[var(--m3-surface-container)]"
+                      ? "border-transparent bg-[var(--sidebar-active-bg)] text-[var(--sidebar-ink-active)]"
+                      : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-[14px] font-medium">
-                      {editingTpl ? t.name : cleanTemplateTitle(t.name)}
+                    <div className="truncate text-[13.5px] font-[520]">
+                      {t.name}
                     </div>
-                    <div className="mt-0.5 text-[12px] opacity-75">
+                    <div className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
                       {t.category}
                     </div>
                   </div>
 
-                  {editingTpl && tplDrafts.length > 1 && (
+                  {editingTpl && (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -333,9 +359,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         setTplDrafts(tplDrafts.filter((x) => x.id !== t.id));
                       }}
                       aria-label="删除模板"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-[var(--m3-urgent-bg)] hover:text-[var(--m3-urgent-ink)] cursor-pointer"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                     >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
                     </button>
                   )}
                 </div>
@@ -344,9 +370,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           {/* Preview / Editor */}
-          <div className="flex flex-col justify-between rounded-[20px] bg-[var(--m3-surface-subtle)] p-5 lg:col-span-8">
-            {activeTemplate &&
-              (editingTpl ? (
+          <div className="flex flex-col justify-between rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 lg:col-span-8">
+            {activeTemplate ? (
+              editingTpl ? (
                 <div className="space-y-3">
                   <input
                     value={activeTemplate.name}
@@ -360,7 +386,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       )
                     }
                     placeholder="模板名称"
-                    className="m3-input w-full bg-[var(--m3-surface-canvas)] font-medium"
+                    className="ui-input w-full font-[520]"
                   />
 
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -369,7 +395,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         key={f.id}
                         type="button"
                         onClick={() => insertFieldToken(f.key)}
-                        className="h-7 rounded-full bg-[var(--m3-surface-container)] px-3 text-[12px] font-medium text-[var(--m3-on-surface-variant)] transition-colors hover:bg-[var(--m3-primary-soft)] hover:text-[var(--m3-primary-on-soft)] cursor-pointer"
+                        className="h-7 rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 text-[11.5px] font-[500] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)]/40 hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] cursor-pointer"
                       >
                         + {f.label}
                       </button>
@@ -388,43 +414,49 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         )
                       )
                     }
-                    className="w-full resize-none rounded-2xl border border-[var(--m3-outline-subtle)] bg-[var(--m3-surface-canvas)] p-4 text-[14px] leading-relaxed text-[var(--m3-on-surface)] focus:border-[var(--m3-primary)] focus:outline-none"
+                    className="w-full resize-none rounded-[9px] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-3.5 text-[13.5px] leading-relaxed text-[var(--ink-primary)] focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none"
                   />
                 </div>
               ) : (
                 <>
-                  <pre className="min-h-[180px] whitespace-pre-wrap font-sans text-[14px] leading-relaxed text-[var(--m3-on-surface)]">
+                  <pre className="min-h-[180px] whitespace-pre-wrap rounded-[9px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-4 font-sans text-[13.5px] leading-relaxed text-[var(--ink-primary)]">
                     {renderedPreview}
                   </pre>
-                  <div className="mt-5 flex justify-end">
+                  <div className="mt-3.5 flex justify-end">
                     <button
                       type="button"
                       onClick={() =>
                         handleCopy(
                           `tpl-${activeTemplate.id}`,
                           renderedPreview,
-                          cleanTemplateTitle(activeTemplate.name)
+                          activeTemplate.name
                         )
                       }
-                      className="m3-btn-filled m3-btn-sm"
+                      className="btn-primary btn-sm"
                     >
                       {copiedId === `tpl-${activeTemplate.id}` ? (
                         <>
-                          <Check className="h-4 w-4" strokeWidth={2.2} />
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
                           <span>已复制</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="h-4 w-4" strokeWidth={1.8} />
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.9} />
                           <span>复制内容</span>
                         </>
                       )}
                     </button>
                   </div>
                 </>
-              ))}
+              )
+            ) : (
+              <div className="flex min-h-[160px] items-center justify-center text-[13px] text-[var(--ink-muted)]">
+                点击「新建」添加模板
+              </div>
+            )}
           </div>
         </div>
+        )}
       </section>
     </div>
   );

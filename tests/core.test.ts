@@ -139,6 +139,7 @@ test("ICS exporter produces valid RFC 5545 calendar output", () => {
     {
       id: "t-1",
       intent: "ddl",
+      tags: ["作业"],
       title: "Lab3 提交",
       courseOrOrg: "计算机系统基础",
       dueDatetime: "2026-12-08 23:59",
@@ -205,6 +206,52 @@ test("Local file parser extracts zip entry list and markdown text cleanly", asyn
     writeFileSync(mdPath, "# CSAPP Chapter 4\nPipelining and Y86-64 processor design.");
     const parsedMd = await extractLocalFileContext(mdPath);
     assert.match(parsedMd.snippet, /Pipelining/);
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+});
+
+test("Strict tag whitelist strips AI-invented tags outside configured list", () => {
+  const sample: RawNoticeModelOutput = {
+    intent: "admin",
+    tags: ["行政", "问卷调研", "不存在的标签", "作业"],
+    title: "提交调查问卷",
+    course_or_org: "辅导员陈老师",
+    time_quote: "今晚22:00",
+    due_datetime: "2026-12-01 22:00",
+    location_or_link: null,
+    confidence: 0.94,
+    needs_review: false,
+    missing_fields: [],
+    reason: "test",
+  };
+  postValidateNotice(
+    sample,
+    "请大家今晚22:00前提交调查问卷",
+    "2026-12-01",
+    ["作业", "讲座", "课程", "行政"]
+  );
+  assert.deepEqual(sample.tags, ["行政", "作业"]);
+});
+
+test("Fresh BayDeskStore starts blank and provides default event tags", () => {
+  const sandbox = mkdtempSync(join(tmpdir(), "baydesk-blank-"));
+  const mockCipher: SecretCipher = {
+    isAvailable: () => false,
+    encrypt: (s) => s,
+    decrypt: (s) => s,
+  };
+  try {
+    const store = new BayDeskStore(sandbox, mockCipher);
+    const snap = store.getSnapshot();
+    assert.equal(snap.tasks.length, 0);
+    assert.equal(snap.archives.length, 0);
+    assert.equal(snap.templates.length, 0);
+    assert.equal(snap.settings.courses.length, 0);
+    assert.ok(snap.profileFields.every((f) => f.value === ""));
+    assert.ok(snap.settings.eventTags.length >= 4);
+    assert.ok(snap.settings.eventTags.some((t) => t.name === "作业"));
+    assert.ok(snap.settings.eventTags.some((t) => t.name === "行政"));
   } finally {
     rmSync(sandbox, { recursive: true, force: true });
   }

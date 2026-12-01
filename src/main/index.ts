@@ -12,15 +12,19 @@ import {
   Menu,
   nativeImage,
   safeStorage,
+  screen,
   shell,
   Tray,
 } from "electron";
 import type {
   ArchiveRecord,
+  EventTag,
   FileCategory,
   FileIngestResult,
   LocalTemplate,
+  NoticeImageInput,
   NoticeIngestResult,
+  OcrResult,
   ProfileField,
   TaskItem,
   UndoArchiveResult,
@@ -28,11 +32,14 @@ import type {
 import {
   analyzeFileSnippet,
   analyzeNoticeText,
+  analyzeNoticeWithVision,
+  isLikelyVisionModel,
   testAiConnection,
 } from "./aiEngine";
 import { archiveFileToCourseDir, undoArchivedFile } from "./archiver";
 import { extractLocalFileContext } from "./fileParser";
 import { generateIcsContent } from "./icsExporter";
+import { extractTextFromImageDataUrl } from "./ocrEngine";
 import { BayDeskStore, type SecretCipher } from "./store";
 
 let mainWindow: BrowserWindow | null = null;
@@ -40,6 +47,9 @@ let launcherWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let store: BayDeskStore;
 let isQuitting = false;
+let launcherHideTimer: ReturnType<typeof setTimeout> | null = null;
+let launcherVisibleIntent = false;
+let isPickingLauncherFile = false;
 
 let cachedAppIcon: Electron.NativeImage | null = null;
 
@@ -165,14 +175,58 @@ function createMainWindow(): BrowserWindow {
   return win;
 }
 
+function positionLauncherOnActiveDisplay(win: BrowserWindow): void {
+  const cursor = screen.getCursorScreenPoint();
+  const display = screen.getDisplayNearestPoint(cursor);
+  const { x, y, width, height } = display.workArea;
+  const [winW, winH] = win.getSize();
+  const targetX = Math.round(x + (width - winW) / 2);
+  const targetY = Math.round(y + Math.max(48, Math.min(height * 0.2, height - winH - 48)));
+  win.setPosition(targetX, targetY, false);
+}
+
+function showLauncherSmooth(): void {
+  if (!launcherWindow || launcherWindow.isDestroyed()) {
+    launcherWindow = createLauncherWindow();
+  }
+  if (launcherHideTimer) {
+    clearTimeout(launcherHideTimer);
+    launcherHideTimer = null;
+  }
+  launcherVisibleIntent = true;
+  positionLauncherOnActiveDisplay(launcherWindow);
+  if (!launcherWindow.isVisible()) {
+    launcherWindow.show();
+  }
+  launcherWindow.focus();
+  launcherWindow.webContents.send("baydesk:launcher-opened");
+}
+
+function hideLauncherSmooth(): void {
+  if (!launcherWindow || launcherWindow.isDestroyed()) return;
+  if (!launcherVisibleIntent && !launcherWindow.isVisible()) return;
+  launcherVisibleIntent = false;
+  if (launcherHideTimer) {
+    clearTimeout(launcherHideTimer);
+    launcherHideTimer = null;
+  }
+  launcherWindow.webContents.send("baydesk:launcher-closing");
+  launcherHideTimer = setTimeout(() => {
+    launcherHideTimer = null;
+    if (!launcherVisibleIntent && launcherWindow && !launcherWindow.isDestroyed()) {
+      launcherWindow.hide();
+    }
+  }, 150);
+}
+
 function createLauncherWindow(): BrowserWindow {
   const isMac = process.platform === "darwin";
   const win = new BrowserWindow({
-    width: 660,
-    height: 356,
+    width: 680,
+    height: 400,
     frame: false,
     transparent: true,
-    hasShadow: isMac,
+    hasShadow: false,
     resizable: false,
     alwaysOnTop: true,
     skipTaskbar: true,
@@ -196,12 +250,18 @@ function createLauncherWindow(): BrowserWindow {
   loadWindowUrl(win, "?mode=launcher");
 
   win.on("blur", () => {
-    if (!win.isDestroyed() && win.isVisible()) {
-      win.hide();
+    if (isPickingLauncherFile) return;
+    if (!win.isDestroyed() && launcherVisibleIntent) {
+      hideLauncherSmooth();
     }
   });
 
   win.on("closed", () => {
+    if (launcherHideTimer) {
+      clearTimeout(launcherHideTimer);
+      launcherHideTimer = null;
+    }
+    launcherVisibleIntent = false;
     launcherWindow = null;
   });
 
@@ -218,17 +278,11 @@ function showMainWindow(): void {
 }
 
 function toggleLauncherWindow(): void {
-  if (!launcherWindow || launcherWindow.isDestroyed()) {
-    launcherWindow = createLauncherWindow();
-  }
-  if (launcherWindow.isVisible()) {
-    launcherWindow.hide();
+  if (launcherWindow && !launcherWindow.isDestroyed() && launcherVisibleIntent) {
+    hideLauncherSmooth();
     return;
   }
-  launcherWindow.center();
-  launcherWindow.show();
-  launcherWindow.focus();
-  launcherWindow.webContents.send("baydesk:launcher-opened");
+  showLauncherSmooth();
 }
 
 function registerAppShortcut(accelerator: string): { ok: boolean; message?: string } {
@@ -278,21 +332,69 @@ function setupTray(): void {
   }
 }
 
-async function handleNoticeIngest(text: string): Promise<NoticeIngestResult> {
-  const trimmed = text.trim();
-  if (!trimmed) {
-    return { ok: false, error: "输入内容为空，请粘贴通知文本或点击读取剪贴板。" };
+async function handleNoticeIngest(
+  text: string,
+  image?: NoticeImageInput
+): Promise<NoticeIngestResult> {
+  const trimmed = (text ?? "").trim();
+  const hasImage = Boolean(image?.dataUrl);
+  if (!trimmed && !hasImage) {
+    return { ok: false, error: "请输入通知文本，或粘贴/上传一张通知图片。" };
   }
 
   const aiConfig = store.getAiRuntimeConfig();
   const courses = store.getCourses();
-  const result = await analyzeNoticeText(aiConfig, trimmed, courses);
+  const eventTags = store.getEventTags();
+
+  let result;
+  let ocrText: string | undefined;
+  let rawSourceText = trimmed;
+
+  if (hasImage && image) {
+    if (isLikelyVisionModel(aiConfig.model)) {
+      result = await analyzeNoticeWithVision(
+        aiConfig,
+        image.dataUrl,
+        trimmed,
+        courses,
+        eventTags
+      );
+      if (result.parsed?.ocr_text) {
+        ocrText = result.parsed.ocr_text.trim();
+        rawSourceText = [ocrText, trimmed].filter(Boolean).join("\n\n");
+      }
+      // Graceful fallback to local OS OCR if provider/relay rejects multimodal payload
+      if (!result.blockedByPrivacy && (!result.parsed || result.error)) {
+        const ocr = await extractTextFromImageDataUrl(image.dataUrl);
+        if (ocr.ok && ocr.text) {
+          ocrText = ocr.text;
+          rawSourceText = [ocr.text, trimmed].filter(Boolean).join("\n\n");
+          result = await analyzeNoticeText(aiConfig, rawSourceText, courses, eventTags);
+        }
+      }
+    } else {
+      const ocr = await extractTextFromImageDataUrl(image.dataUrl);
+      if (!ocr.ok || !ocr.text) {
+        return {
+          ok: false,
+          error: ocr.error ?? "图片文字识别失败，请确认图片清晰或改用视觉模型。",
+          latencyMs: 0,
+        };
+      }
+      ocrText = ocr.text;
+      rawSourceText = [ocr.text, trimmed].filter(Boolean).join("\n\n");
+      result = await analyzeNoticeText(aiConfig, rawSourceText, courses, eventTags);
+    }
+  } else {
+    result = await analyzeNoticeText(aiConfig, trimmed, courses, eventTags);
+  }
 
   if (result.blockedByPrivacy) {
     return {
       ok: false,
       blockedByPrivacy: true,
       privacyReason: result.privacyReason,
+      ocrText,
       latencyMs: 0,
     };
   }
@@ -301,6 +403,7 @@ async function handleNoticeIngest(text: string): Promise<NoticeIngestResult> {
     return {
       ok: false,
       error: result.error ?? "解析失败，请稍后重试。",
+      ocrText,
       latencyMs: result.latencyMs,
     };
   }
@@ -311,6 +414,7 @@ async function handleNoticeIngest(text: string): Promise<NoticeIngestResult> {
       ok: true,
       ignored: true,
       ignoreReason: p.reason || "识别为日常闲聊或非校园事务消息，已自动忽略。",
+      ocrText,
       latencyMs: result.latencyMs,
     };
   }
@@ -319,6 +423,7 @@ async function handleNoticeIngest(text: string): Promise<NoticeIngestResult> {
   const task: TaskItem = {
     id: randomUUID(),
     intent: p.intent,
+    tags: Array.isArray(p.tags) ? p.tags : [],
     title: p.title || "未命名校园事项",
     courseOrOrg: p.course_or_org,
     dueDatetime: p.due_datetime,
@@ -328,7 +433,7 @@ async function handleNoticeIngest(text: string): Promise<NoticeIngestResult> {
     missingFields: p.missing_fields,
     validationWarnings: result.validationWarnings,
     reason: p.reason,
-    rawSourceText: trimmed,
+    rawSourceText: rawSourceText || image?.name || "图片通知",
     createdAt: nowIso,
     updatedAt: nowIso,
   };
@@ -338,6 +443,7 @@ async function handleNoticeIngest(text: string): Promise<NoticeIngestResult> {
   return {
     ok: true,
     task,
+    ocrText,
     latencyMs: result.latencyMs,
   };
 }
@@ -445,14 +551,88 @@ async function handleSingleFileIngest(filePath: string): Promise<FileIngestResul
 function registerIpcHandlers(): void {
   ipcMain.handle("state:get", () => store.getSnapshot());
 
-  ipcMain.handle("clipboard:read", () => clipboard.readText());
-  ipcMain.handle("clipboard:write", (_e, text: string) => {
-    clipboard.writeText(String(text ?? ""));
+  ipcMain.handle("clipboard:read", async () => {
+    try {
+      return await clipboard.readText();
+    } catch {
+      return "";
+    }
+  });
+  ipcMain.handle("clipboard:readImage", async (): Promise<NoticeImageInput | null> => {
+    try {
+      const items = await clipboard.read();
+      for (const item of items) {
+        const imgType = item.types.find((t) => t.startsWith("image/"));
+        if (!imgType) continue;
+        const blob = await item.getType(imgType);
+        if (!("arrayBuffer" in blob)) continue;
+        const buf = Buffer.from(await blob.arrayBuffer());
+        if (buf.length === 0) continue;
+        return {
+          dataUrl: `data:${imgType};base64,${buf.toString("base64")}`,
+          name: imgType.includes("jpeg") ? "剪贴板截图.jpg" : "剪贴板截图.png",
+        };
+      }
+    } catch {
+      // ignore empty or unsupported clipboard content
+    }
+    return null;
+  });
+  ipcMain.handle("clipboard:write", async (_e, text: string) => {
+    await clipboard.writeText(String(text ?? ""));
     return { ok: true };
   });
 
-  // Chain A
-  ipcMain.handle("notice:analyze", (_e, text: string) => handleNoticeIngest(text));
+  // Chain A (Text + Image OCR)
+  ipcMain.handle(
+    "notice:analyze",
+    (_e, text: string, image?: NoticeImageInput) => handleNoticeIngest(text, image)
+  );
+  ipcMain.handle(
+    "notice:ocrImage",
+    (_e, dataUrl: string): Promise<OcrResult> => extractTextFromImageDataUrl(dataUrl)
+  );
+  ipcMain.handle(
+    "notice:pickImage",
+    async (e): Promise<NoticeImageInput | null> => {
+      const senderWin = BrowserWindow.fromWebContents(e.sender);
+      const isLauncherSender = senderWin === launcherWindow;
+      if (isLauncherSender) isPickingLauncherFile = true;
+      try {
+        const { canceled, filePaths } = await dialog.showOpenDialog(senderWin ?? mainWindow!, {
+          title: "选择通知图片或截图",
+          properties: ["openFile"],
+          filters: [
+            { name: "图片文件", extensions: ["png", "jpg", "jpeg", "webp", "bmp"] },
+          ],
+        });
+        if (canceled || filePaths.length === 0) return null;
+        const fp = filePaths[0];
+        const lower = fp.toLowerCase();
+        const mime = lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+          ? "image/jpeg"
+          : lower.endsWith(".webp")
+            ? "image/webp"
+            : lower.endsWith(".bmp")
+              ? "image/bmp"
+              : "image/png";
+        const b64 = readFileSync(fp).toString("base64");
+        return {
+          dataUrl: `data:${mime};base64,${b64}`,
+          name: basename(fp),
+        };
+      } finally {
+        if (isLauncherSender) {
+          setTimeout(() => {
+            isPickingLauncherFile = false;
+            if (launcherWindow && !launcherWindow.isDestroyed() && launcherVisibleIntent) {
+              launcherWindow.focus();
+            }
+          }, 80);
+        }
+      }
+    }
+  );
   ipcMain.handle("task:update", (_e, id: string, patch: Partial<TaskItem>) => {
     const updated = store.updateTask(id, patch);
     broadcastState();
@@ -535,7 +715,7 @@ function registerIpcHandlers(): void {
       if (!existsSync(existing.originalPath)) {
         return {
           ok: false,
-          error: `原文件路径不存在（若为演示占位记录，请拖入真实本地文件）：${existing.originalPath}`,
+          error: `原文件路径不存在：${existing.originalPath}`,
         };
       }
       try {
@@ -642,6 +822,11 @@ function registerIpcHandlers(): void {
     broadcastState();
     return store.getSnapshot().settings;
   });
+  ipcMain.handle("settings:updateEventTags", (_e, tags: EventTag[]) => {
+    store.updateEventTags(tags);
+    broadcastState();
+    return store.getSnapshot().settings;
+  });
   ipcMain.handle("settings:pickArchiveRoot", async () => {
     const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
     const { canceled, filePaths } = await dialog.showOpenDialog(parent!, {
@@ -660,8 +845,8 @@ function registerIpcHandlers(): void {
     broadcastState();
     return res;
   });
-  ipcMain.handle("settings:resetDemo", () => {
-    store.resetDemoData();
+  ipcMain.handle("settings:clearData", () => {
+    store.clearAllData();
     broadcastState();
     return store.getSnapshot();
   });
@@ -676,9 +861,7 @@ function registerIpcHandlers(): void {
     return { ok: true };
   });
   ipcMain.handle("window:hideLauncher", () => {
-    if (launcherWindow && !launcherWindow.isDestroyed()) {
-      launcherWindow.hide();
-    }
+    hideLauncherSmooth();
     return { ok: true };
   });
   ipcMain.handle("window:minimize", () => {

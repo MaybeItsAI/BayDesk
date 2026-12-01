@@ -7,7 +7,6 @@ directories:
 files:
   - out/**/*
   - package.json
-  - "!benchmark/**"
   - "!tests/**"
   - "!.github/**"
 asarUnpack:

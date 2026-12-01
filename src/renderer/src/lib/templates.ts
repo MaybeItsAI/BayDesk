@@ -7,7 +7,3 @@ export function renderLocalTemplate(body: string, fields: ProfileField[]): strin
     return found !== undefined ? found : match;
   });
 }
-
-export function cleanTemplateTitle(name: string): string {
-  return name.replace(/[（(][^）)]*本地[^）)]*[）)]/g, "").trim() || name;
-}

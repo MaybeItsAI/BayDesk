@@ -36,12 +36,12 @@ const FILE_TYPE_OPTIONS: Array<{ value: FileCategory; label: string }> = [
 function renderFileGlyph(fileType: FileCategory, filename: string) {
   const lower = filename.toLowerCase();
   if (lower.endsWith(".zip") || lower.endsWith(".rar") || lower.endsWith(".7z")) {
-    return <FileArchive className="h-5 w-5" strokeWidth={1.8} />;
+    return <FileArchive className="h-4 w-4" strokeWidth={1.85} />;
   }
   if (fileType === "Slides" || lower.endsWith(".pptx") || lower.endsWith(".ppt")) {
-    return <Presentation className="h-5 w-5" strokeWidth={1.8} />;
+    return <Presentation className="h-4 w-4" strokeWidth={1.85} />;
   }
-  return <FileText className="h-5 w-5" strokeWidth={1.8} />;
+  return <FileText className="h-4 w-4" strokeWidth={1.85} />;
 }
 
 export const FilesView: React.FC<FilesViewProps> = ({
@@ -193,34 +193,34 @@ export const FilesView: React.FC<FilesViewProps> = ({
         }
       }}
       onDrop={handleDrop}
-      className="relative mx-auto flex min-h-full max-w-[1200px] flex-col p-6 lg:p-7"
+      className="relative mx-auto flex min-h-full max-w-[1160px] flex-col px-6 py-5 lg:px-7 lg:py-6"
     >
       {/* Header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[24px] font-medium tracking-[-0.01em] text-[var(--m3-on-surface)]">
-          课程文件
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          文件
         </h1>
 
         <button
           type="button"
           disabled={busy}
           onClick={handlePick}
-          className="m3-btn-filled m3-btn-sm"
+          className="btn-primary btn-sm"
         >
-          <FileUp className="h-4 w-4" strokeWidth={1.8} />
+          <FileUp className="h-3.5 w-3.5" strokeWidth={2} />
           <span>{busy ? "归档中…" : "导入文件"}</span>
         </button>
       </div>
 
-      {/* Course Filter Pills (Modern Flat M3 Chips) */}
-      <div className="mb-6 flex flex-wrap items-center gap-2">
+      {/* Course Filter Tabs */}
+      <div className="mb-5 flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={() => onSelectCourse(null)}
-          className={`h-9 rounded-full px-4 text-[14px] font-medium transition-colors cursor-pointer ${
+          className={`h-8 rounded-[8px] border px-3 text-[12.5px] transition-colors cursor-pointer ${
             selectedCourse === null
-              ? "bg-[var(--m3-nav-active-bg)] text-[var(--m3-nav-active-ink)]"
-              : "bg-[var(--m3-surface-subtle)] text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container)]"
+              ? "border-transparent bg-[var(--sidebar-active-bg)] font-[550] text-[var(--sidebar-ink-active)]"
+              : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] font-[480] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
           }`}
         >
           全部
@@ -236,19 +236,19 @@ export const FilesView: React.FC<FilesViewProps> = ({
               key={course}
               type="button"
               onClick={() => onSelectCourse(active ? null : course)}
-              className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors cursor-pointer ${
+              className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-3 text-[12.5px] transition-colors cursor-pointer ${
                 active
-                  ? ""
-                  : "bg-[var(--m3-surface-subtle)] text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container)]"
+                  ? "border-transparent font-[550]"
+                  : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] font-[480] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
               }`}
               style={active ? { backgroundColor: tone.bg, color: tone.ink } : undefined}
             >
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: tone.ink }}
               />
               <span>{course}</span>
-              <span className="tabular-nums text-[12px] opacity-75">{count}</span>
+              <span className="tabular-nums text-[11.5px] opacity-65">{count}</span>
             </button>
           );
         })}
@@ -256,36 +256,37 @@ export const FilesView: React.FC<FilesViewProps> = ({
 
       {/* Pending Review Queue */}
       {pendingReviews.length > 0 && (
-        <section className="mb-6 rounded-[20px] bg-[var(--m3-review-bg)] p-5">
-          <div className="mb-4 flex items-center gap-2">
-            <h2 className="text-[16px] font-medium text-[var(--m3-review-ink)]">
+        <section className="mb-5 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-[var(--tone-amber-dot)]" />
+            <h2 className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
               待确认归档
             </h2>
-            <span className="tabular-nums rounded-full bg-[var(--m3-surface-canvas)]/80 px-2.5 py-0.5 text-[12px] font-medium text-[var(--m3-review-ink)]">
+            <span className="tabular-nums rounded-[6px] border border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] px-1.5 py-0.5 text-[11.5px] leading-none font-medium text-[var(--tone-amber-ink)]">
               {pendingReviews.length}
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {pendingReviews.map((rec) => {
               const draft = getDraft(rec);
               return (
                 <div
                   key={rec.id}
-                  className="grid grid-cols-1 items-center gap-3 rounded-2xl bg-[var(--m3-surface-canvas)] p-4 lg:grid-cols-12"
+                  className="grid grid-cols-1 items-center gap-2.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3 shadow-[var(--shadow-xs)] lg:grid-cols-12"
                 >
                   <input
                     value={draft.suggestedName}
                     onChange={(e) =>
                       updateDraft(rec, { suggestedName: e.target.value })
                     }
-                    className="m3-input lg:col-span-5"
+                    className="ui-input !h-8.5 !text-[13px] lg:col-span-5"
                   />
 
                   <select
                     value={draft.course}
                     onChange={(e) => updateDraft(rec, { course: e.target.value })}
-                    className="m3-input lg:col-span-3 cursor-pointer"
+                    className="ui-input !h-8.5 !text-[13px] lg:col-span-3 cursor-pointer"
                   >
                     {courses.map((c) => (
                       <option key={c} value={c}>
@@ -300,7 +301,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                     onChange={(e) =>
                       updateDraft(rec, { fileType: e.target.value as FileCategory })
                     }
-                    className="m3-input lg:col-span-2 cursor-pointer"
+                    className="ui-input !h-8.5 !text-[13px] lg:col-span-2 cursor-pointer"
                   >
                     {FILE_TYPE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -313,7 +314,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleConfirm(rec)}
-                      className="m3-btn-filled m3-btn-sm"
+                      className="btn-primary btn-sm"
                     >
                       归档
                     </button>
@@ -321,9 +322,9 @@ export const FilesView: React.FC<FilesViewProps> = ({
                       type="button"
                       onClick={() => window.baydesk.deleteArchiveRecord(rec.id)}
                       aria-label="删除"
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--m3-on-surface-muted)] transition-colors hover:bg-[var(--m3-urgent-bg)] hover:text-[var(--m3-urgent-ink)] cursor-pointer"
+                      className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                     >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
                     </button>
                   </div>
                 </div>
@@ -333,119 +334,124 @@ export const FilesView: React.FC<FilesViewProps> = ({
         </section>
       )}
 
-      {/* Drive-style File List */}
+      {/* Structured File Table */}
       <section className="flex-1">
         {historyList.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--m3-surface-subtle)] text-[var(--m3-on-surface-muted)]">
-              <FolderOpen className="h-6 w-6" strokeWidth={1.6} />
+          <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/50 py-16 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-[var(--ink-muted)] shadow-[var(--shadow-xs)]">
+              <FolderOpen className="h-5 w-5" strokeWidth={1.7} />
             </div>
-            <div className="mt-4 text-[16px] font-medium text-[var(--m3-on-surface)]">
+            <div className="mt-3 text-[14px] font-[520] text-[var(--ink-primary)]">
               暂无文件
+            </div>
+            <div className="mt-1 text-[12.5px] text-[var(--ink-muted)]">
+              拖入任意课件或作业文件即可自动归档
             </div>
           </div>
         ) : (
-          <div className="space-y-1">
-            <div className="grid grid-cols-12 items-center px-4 pb-2 text-[12px] font-medium text-[var(--m3-on-surface-muted)]">
+          <div className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] shadow-[var(--shadow-xs)]">
+            <div className="grid grid-cols-12 items-center border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-2 text-[12px] font-[520] text-[var(--ink-muted)]">
               <span className="col-span-6">名称</span>
               <span className="col-span-3">课程与分类</span>
               <span className="col-span-3 text-right">状态与操作</span>
             </div>
 
-            {historyList.map((rec) => {
-              const archived = rec.status === "archived";
-              const tone = getCourseTone(rec.course, courses);
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {historyList.map((rec) => {
+                const archived = rec.status === "archived";
+                const tone = getCourseTone(rec.course, courses);
 
-              return (
-                <div
-                  key={rec.id}
-                  className="group grid grid-cols-12 items-center gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-[var(--m3-surface-subtle)]"
-                >
-                  <div className="col-span-6 flex min-w-0 items-center gap-3">
-                    <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                      style={{ backgroundColor: tone.bg, color: tone.ink }}
-                    >
-                      {renderFileGlyph(rec.fileType, rec.suggestedName)}
-                    </div>
-                    <span className="truncate text-[14px] font-medium text-[var(--m3-on-surface)]">
-                      {rec.suggestedName}
-                    </span>
-                  </div>
-
-                  <div className="col-span-3 flex min-w-0 items-center gap-1.5">
-                    {rec.course && (
-                      <span
-                        className="truncate rounded-full px-2.5 py-1 text-[12px] font-medium"
+                return (
+                  <div
+                    key={rec.id}
+                    className="group grid grid-cols-12 items-center gap-3 px-4 py-[var(--row-py)] transition-colors hover:bg-[var(--surface-subtle)]/70"
+                  >
+                    <div className="col-span-6 flex min-w-0 items-center gap-3">
+                      <div
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px]"
                         style={{ backgroundColor: tone.bg, color: tone.ink }}
                       >
-                        {rec.course}
+                        {renderFileGlyph(rec.fileType, rec.suggestedName)}
+                      </div>
+                      <span className="truncate text-[13.5px] font-[500] text-[var(--ink-primary)]">
+                        {rec.suggestedName}
                       </span>
-                    )}
-                    <span className="shrink-0 rounded-full bg-[var(--m3-surface-container)] px-2.5 py-1 text-[12px] text-[var(--m3-on-surface-variant)]">
-                      {FILE_TYPE_LABELS[rec.fileType]}
-                    </span>
-                  </div>
+                    </div>
 
-                  <div className="col-span-3 flex items-center justify-end gap-1.5">
-                    <span
-                      className={`mr-1 rounded-full px-2.5 py-1 text-[12px] font-medium ${
-                        archived
-                          ? "bg-[var(--m3-success-bg)] text-[var(--m3-success-ink)]"
-                          : "bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-muted)]"
-                      }`}
-                    >
-                      {archived ? "已归档" : "已撤销"}
-                    </span>
-
-                    {archived && rec.targetPath && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => window.baydesk.revealInFolder(rec.targetPath!)}
-                          title="打开所在目录"
-                          aria-label="打开所在目录"
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--m3-on-surface-variant)] transition-colors hover:bg-[var(--m3-surface-container)] cursor-pointer"
+                    <div className="col-span-3 flex min-w-0 items-center gap-1.5">
+                      {rec.course && (
+                        <span
+                          className="truncate rounded-[6px] px-2 py-0.5 text-[11.5px] font-[500]"
+                          style={{ backgroundColor: tone.bg, color: tone.ink }}
                         >
-                          <FolderOpen className="h-4 w-4" strokeWidth={1.8} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleUndo(rec.id)}
-                          title="撤销归档"
-                          aria-label="撤销归档"
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--m3-on-surface-variant)] transition-colors hover:bg-[var(--m3-surface-container)] cursor-pointer"
-                        >
-                          <RotateCcw className="h-4 w-4" strokeWidth={1.8} />
-                        </button>
-                      </>
-                    )}
+                          {rec.course}
+                        </span>
+                      )}
+                      <span className="shrink-0 rounded-[6px] bg-[var(--surface-muted)] px-2 py-0.5 text-[11.5px] text-[var(--ink-secondary)]">
+                        {FILE_TYPE_LABELS[rec.fileType]}
+                      </span>
+                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => window.baydesk.deleteArchiveRecord(rec.id)}
-                      title="删除记录"
-                      aria-label="删除记录"
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--m3-on-surface-muted)] transition-colors hover:bg-[var(--m3-urgent-bg)] hover:text-[var(--m3-urgent-ink)] cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.8} />
-                    </button>
+                    <div className="col-span-3 flex items-center justify-end gap-1">
+                      <span
+                        className={`mr-1.5 rounded-[6px] px-2 py-0.5 text-[11.5px] font-[500] ${
+                          archived
+                            ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                            : "bg-[var(--surface-muted)] text-[var(--ink-muted)]"
+                        }`}
+                      >
+                        {archived ? "已归档" : "已撤销"}
+                      </span>
+
+                      {archived && rec.targetPath && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => window.baydesk.revealInFolder(rec.targetPath!)}
+                            title="打开所在目录"
+                            aria-label="打开所在目录"
+                            className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                          >
+                            <FolderOpen className="h-3.5 w-3.5" strokeWidth={1.85} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUndo(rec.id)}
+                            title="撤销归档"
+                            aria-label="撤销归档"
+                            className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.85} />
+                          </button>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => window.baydesk.deleteArchiveRecord(rec.id)}
+                        title="删除记录"
+                        aria-label="删除记录"
+                        className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-faint)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         )}
       </section>
 
       {/* Drag Drop Overlay */}
       {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-[var(--m3-primary-soft)]/75">
-          <div className="m3-dialog flex flex-col items-center rounded-[28px] px-12 py-10">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--m3-primary)] text-white dark:text-[#062e6f]">
-              <FileUp className="h-6 w-6" strokeWidth={1.8} />
+        <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-slate-950/20 backdrop-blur-[2px]">
+          <div className="ui-dialog flex flex-col items-center rounded-[14px] px-10 py-8">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent)]">
+              <FileUp className="h-6 w-6" strokeWidth={1.9} />
             </div>
-            <div className="mt-4 text-[16px] font-medium text-[var(--m3-on-surface)]">
+            <div className="mt-3 text-[15px] font-semibold text-[var(--ink-primary)]">
               松开归档文件
             </div>
           </div>

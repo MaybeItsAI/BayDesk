@@ -10,18 +10,16 @@ import { homedir } from "node:os";
 import type {
   AppStateSnapshot,
   ArchiveRecord,
+  EventTag,
   LocalTemplate,
   ProfileField,
   TaskItem,
 } from "../shared/types";
 import type { AiRuntimeConfig } from "./aiEngine";
 import {
-  createDemoArchives,
-  createDemoTasks,
-  DEFAULT_COURSES,
+  DEFAULT_EVENT_TAGS,
   DEFAULT_PROFILE_FIELDS,
-  DEFAULT_TEMPLATES,
-} from "./demoData.ts";
+} from "./defaults.ts";
 
 export interface SecretCipher {
   isAvailable(): boolean;
@@ -36,6 +34,7 @@ interface PersistedData {
   profileFields: ProfileField[];
   templates: LocalTemplate[];
   courses: string[];
+  eventTags: EventTag[];
   archiveRoot: string;
   shortcut: string;
   ai: {
@@ -46,11 +45,21 @@ interface PersistedData {
   };
 }
 
+const CURRENT_DATA_VERSION = 2;
+
 function maskApiKey(key: string): string {
   const trimmed = key.trim();
   if (!trimmed) return "";
   if (trimmed.length <= 8) return "****";
   return `${trimmed.slice(0, 5)}••••${trimmed.slice(-4)}`;
+}
+
+function cloneDefaultProfileFields(): ProfileField[] {
+  return DEFAULT_PROFILE_FIELDS.map((f) => ({ ...f }));
+}
+
+function cloneDefaultEventTags(): EventTag[] {
+  return DEFAULT_EVENT_TAGS.map((t) => ({ ...t }));
 }
 
 export class BayDeskStore {
@@ -69,12 +78,13 @@ export class BayDeskStore {
 
   private defaultData(): PersistedData {
     return {
-      version: 1,
-      tasks: createDemoTasks(),
-      archives: createDemoArchives(),
-      profileFields: DEFAULT_PROFILE_FIELDS,
-      templates: DEFAULT_TEMPLATES,
-      courses: [...DEFAULT_COURSES],
+      version: CURRENT_DATA_VERSION,
+      tasks: [],
+      archives: [],
+      profileFields: cloneDefaultProfileFields(),
+      templates: [],
+      courses: [],
+      eventTags: cloneDefaultEventTags(),
       archiveRoot: join(homedir(), "Documents", "BayDesk_Archive"),
       shortcut: "CommandOrControl+Shift+B",
       ai: {
@@ -95,20 +105,41 @@ export class BayDeskStore {
     try {
       const raw = JSON.parse(readFileSync(this.dataFile, "utf-8")) as Partial<PersistedData>;
       const defaults = this.defaultData();
+
+      const tasks: TaskItem[] = (Array.isArray(raw.tasks) ? raw.tasks : defaults.tasks).map(
+        (t) => ({
+          ...t,
+          tags: Array.isArray(t.tags) ? t.tags : [],
+        })
+      );
+      const archives: ArchiveRecord[] = Array.isArray(raw.archives)
+        ? raw.archives
+        : defaults.archives;
+      const profileFields: ProfileField[] = Array.isArray(raw.profileFields)
+        ? raw.profileFields
+        : defaults.profileFields;
+      const templates: LocalTemplate[] = Array.isArray(raw.templates)
+        ? raw.templates
+        : defaults.templates;
+      const courses: string[] = Array.isArray(raw.courses) ? raw.courses : defaults.courses;
+      const eventTags: EventTag[] = Array.isArray(raw.eventTags)
+        ? raw.eventTags
+        : defaults.eventTags;
+
       return {
         ...defaults,
         ...raw,
+        version: CURRENT_DATA_VERSION,
         ai: {
           ...defaults.ai,
           ...(raw.ai ?? {}),
         },
-        tasks: Array.isArray(raw.tasks) ? raw.tasks : defaults.tasks,
-        archives: Array.isArray(raw.archives) ? raw.archives : defaults.archives,
-        profileFields: Array.isArray(raw.profileFields)
-          ? raw.profileFields
-          : defaults.profileFields,
-        templates: Array.isArray(raw.templates) ? raw.templates : defaults.templates,
-        courses: Array.isArray(raw.courses) ? raw.courses : defaults.courses,
+        tasks,
+        archives,
+        profileFields,
+        templates,
+        courses,
+        eventTags,
       };
     } catch {
       const fresh = this.defaultData();
@@ -140,6 +171,10 @@ export class BayDeskStore {
     return [...this.data.courses];
   }
 
+  getEventTags(): EventTag[] {
+    return this.data.eventTags.map((t) => ({ ...t }));
+  }
+
   getArchiveRoot(): string {
     return this.data.archiveRoot;
   }
@@ -154,8 +189,6 @@ export class BayDeskStore {
       }
     } else if (this.data.ai.apiKeyPlainFallback) {
       apiKey = this.data.ai.apiKeyPlainFallback;
-    } else if (process.env.DEEPSEEK_API_KEY) {
-      apiKey = process.env.DEEPSEEK_API_KEY;
     }
 
     return {
@@ -186,6 +219,7 @@ export class BayDeskStore {
           storageEncrypted: this.cipher.isAvailable(),
         },
         courses: [...this.data.courses],
+        eventTags: this.getEventTags(),
         archiveRoot: this.data.archiveRoot,
         shortcut: this.data.shortcut,
         shortcutRegistered: this.shortcutRegistered,
@@ -304,6 +338,24 @@ export class BayDeskStore {
     this.save();
   }
 
+  updateEventTags(tags: EventTag[]): void {
+    const seen = new Set<string>();
+    const cleaned: EventTag[] = [];
+    for (const tag of tags) {
+      const name = tag.name.trim();
+      if (!name || seen.has(name)) continue;
+      seen.add(name);
+      cleaned.push({
+        id: tag.id || `tag-${Date.now()}-${cleaned.length}`,
+        name,
+        examples: tag.examples.trim(),
+        color: tag.color || "blue",
+      });
+    }
+    this.data.eventTags = cleaned;
+    this.save();
+  }
+
   updateArchiveRoot(dir: string): void {
     this.data.archiveRoot = dir;
     this.save();
@@ -314,12 +366,13 @@ export class BayDeskStore {
     this.save();
   }
 
-  resetDemoData(): void {
-    this.data.tasks = createDemoTasks();
-    this.data.archives = createDemoArchives();
-    this.data.courses = [...DEFAULT_COURSES];
-    this.data.profileFields = DEFAULT_PROFILE_FIELDS;
-    this.data.templates = DEFAULT_TEMPLATES;
+  clearAllData(): void {
+    this.data.tasks = [];
+    this.data.archives = [];
+    this.data.courses = [];
+    this.data.profileFields = cloneDefaultProfileFields();
+    this.data.templates = [];
+    this.data.eventTags = cloneDefaultEventTags();
     this.save();
   }
 }

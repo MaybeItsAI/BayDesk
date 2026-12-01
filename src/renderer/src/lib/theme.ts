@@ -1,6 +1,6 @@
 export type ThemePreference = "light" | "dark" | "system";
 
-const STORAGE_KEY = "baydesk-m3-theme";
+const STORAGE_KEY = "baydesk-theme";
 
 export function loadThemePreference(): ThemePreference {
   try {

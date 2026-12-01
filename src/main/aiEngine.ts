@@ -1,12 +1,14 @@
-import type { FileCategory, NoticeIntent } from "../shared/types";
+import type { EventTag, FileCategory, NoticeIntent } from "../shared/types";
 
 export interface RawNoticeModelOutput {
   intent: NoticeIntent;
+  tags?: string[];
   title: string;
   course_or_org: string | null;
   time_quote?: string | null;
   due_datetime: string | null;
   location_or_link: string | null;
+  ocr_text?: string | null;
   confidence: number;
   needs_review: boolean;
   missing_fields: string[];
@@ -113,6 +115,25 @@ export function detectSensitiveContent(text: string): {
   return { sensitive: false };
 }
 
+export function isLikelyVisionModel(modelName: string): boolean {
+  const lower = modelName.trim().toLowerCase();
+  if (!lower) return false;
+  return (
+    lower.includes("gpt-4o") ||
+    lower.includes("gpt-4.1") ||
+    lower.includes("gpt-5") ||
+    lower.includes("gemini") ||
+    lower.includes("-vl") ||
+    lower.includes("vision") ||
+    lower.includes("glm-4v") ||
+    lower.includes("claude-3") ||
+    lower.includes("claude-4") ||
+    lower.includes("claude-sonnet") ||
+    lower.includes("claude-opus") ||
+    lower.includes("kimi-latest")
+  );
+}
+
 function stripJsonPayload(text: string): string {
   let cleaned = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
   const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -125,18 +146,25 @@ function stripJsonPayload(text: string): string {
   return cleaned;
 }
 
+type LlmUserContent =
+  | string
+  | Array<
+      | { type: "text"; text: string }
+      | { type: "image_url"; image_url: { url: string } }
+    >;
+
 async function callLlm(
   config: AiRuntimeConfig,
   systemPrompt: string,
-  userPrompt: string
+  userContent: LlmUserContent
 ): Promise<{ content: string; latencyMs: number }> {
   const start = performance.now();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30_000);
+  const timeout = setTimeout(() => controller.abort(), 35_000);
 
   try {
     if (!config.apiKey.trim()) {
-      throw new Error("尚未配置 API Key，请先在「设置」中填写 DeepSeek API Key。");
+      throw new Error("尚未配置 API Key，请先在「设置 → 接口」中填写 API Key。");
     }
 
     const url = `${config.baseUrl.replace(/\/$/, "")}/chat/completions`;
@@ -153,7 +181,7 @@ async function callLlm(
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
+          { role: "user", content: userContent },
         ],
       }),
     });
@@ -161,10 +189,10 @@ async function callLlm(
     if (!res.ok) {
       const errText = await res.text();
       if (res.status === 401) {
-        throw new Error("API Key 无效或已过期（HTTP 401），请在「设置」中检查 DeepSeek Key。");
+        throw new Error("API Key 无效或已过期（HTTP 401），请在「设置 → 接口」中检查密钥。");
       }
       if (res.status === 402) {
-        throw new Error("API 账户余额不足（HTTP 402），请检查 DeepSeek 控制台额度。");
+        throw new Error("API 账户余额不足（HTTP 402），请检查对应服务商控制台额度。");
       }
       throw new Error(`API 返回 HTTP ${res.status}: ${errText.slice(0, 200)}`);
     }
@@ -178,7 +206,7 @@ async function callLlm(
     };
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      throw new Error("请求超时（超过 30 秒），请检查网络连接或 API 服务状态。");
+      throw new Error("请求超时（超过 35 秒），请检查网络连接或 API 服务状态。");
     }
     throw err;
   } finally {
@@ -187,16 +215,35 @@ async function callLlm(
 }
 
 /**
- * Local deterministic validation + anti-hallucination verification for Chain A.
+ * Local deterministic validation + anti-hallucination + strict tag whitelist guardrail.
  */
 export function postValidateNotice(
   parsed: RawNoticeModelOutput,
   originalText: string,
-  referenceDateStr: string
+  referenceDateStr: string,
+  allowedTagNames?: string[]
 ): string[] {
   const warnings: string[] = [];
   if (!Array.isArray(parsed.missing_fields)) {
     parsed.missing_fields = [];
+  }
+
+  // Strict Tag Whitelist Guardrail: AI can NEVER attach any tag outside user's configured list
+  const rawTags = Array.isArray(parsed.tags)
+    ? parsed.tags.map((t) => String(t).trim()).filter(Boolean)
+    : [];
+  if (allowedTagNames !== undefined) {
+    const allowedSet = new Set(allowedTagNames.map((t) => t.trim()).filter(Boolean));
+    const filtered: string[] = [];
+    for (const tag of rawTags) {
+      if (allowedSet.has(tag) && !filtered.includes(tag)) {
+        filtered.push(tag);
+      }
+      if (filtered.length >= 2) break;
+    }
+    parsed.tags = filtered;
+  } else {
+    parsed.tags = Array.from(new Set(rawTags)).slice(0, 2);
   }
 
   if (parsed.intent === "ignore") {
@@ -205,13 +252,12 @@ export function postValidateNotice(
   }
 
   // Anti-hallucination grounding check: if model produced a date, verify it cited real text
-  if (parsed.due_datetime) {
+  if (parsed.due_datetime && originalText.trim()) {
     const quote = (parsed.time_quote ?? "").trim();
     const normalizedText = originalText.replace(/\s+/g, "");
     const normalizedQuote = quote.replace(/\s+/g, "");
 
     if (!quote || (normalizedQuote.length >= 2 && !normalizedText.includes(normalizedQuote))) {
-      // Fallback check: does original text contain any date/time cue at all?
       const hasAnyTimeCue =
         /(?:今天|明天|后天|本周|这周|下周|下下周|周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}月\d{1,2}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}:\d{2}|[早中晚上下]午?\d{1,2}点|月底|周末|Tonight|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i.test(
           originalText
@@ -255,10 +301,69 @@ export function postValidateNotice(
   return warnings;
 }
 
+function buildNoticeSystemPrompt(
+  referenceDateStr: string,
+  courses: string[],
+  eventTags: EventTag[],
+  withImage: boolean
+): string {
+  const calendarTable = buildCalendarLookupTable(referenceDateStr);
+  const tagLines =
+    eventTags.length > 0
+      ? eventTags
+          .map((t) =>
+            t.examples.trim()
+              ? `- "${t.name}"（适用示例：${t.examples.trim()}）`
+              : `- "${t.name}"`
+          )
+          .join("\n")
+      : "（当前无预设标签，tags 必须输出空数组 []）";
+
+  return `你是 BayDesk 的校园通知解析引擎。只输出严格合法的单个 JSON 对象，不输出任何多余解释。
+
+当前日期参考表（请直接查表换算相对日期，禁止心算出错）：
+${calendarTable}
+
+已配置课程列表：${courses.join("、") || "（暂未预设）"}
+
+可选事件标签列表（严格白名单，绝对禁止编造、改写或输出列表以外的任何标签！只能从以下标签名中精确选取最匹配的 1 个（最多 2 个），都不匹配则输出 []）：
+${tagLines}
+
+解析规则：
+1. intent 只能是 "ddl"（作业/实验/报名截止）、"event"（讲座/活动/会议）、"admin"（行政/问卷/调课通知）、"ignore"（日常闲聊噪音）。
+2. tags 必须严格从上方「可选事件标签列表」中按示例语境精确匹配；绝不允许自创标签。
+3. 若通知说“原定X推迟/改到Y”，只取最终生效的新时间 Y，忽略旧时间与顺带提到的无关日期。
+4. time_quote 必须摘抄原文里表示生效时间的原词片段（如 "下周二晚23:59"），如果原文压根没有时间（例如只说“尽快”），time_quote 和 due_datetime 必须都填 null，绝对禁止编造日期！
+5. due_datetime 格式严格为 "YYYY-MM-DD HH:mm" 或 "YYYY-MM-DD" 或 null。
+6. 缺少时间或信息模糊时，把缺失字段名放进 missing_fields，并将 needs_review 设为 true。${
+    withImage
+      ? "\n7. 请先准确识别图片中的全部通知文字并放入 ocr_text 字段，再结合附带文字完成结构化提取。"
+      : ""
+  }
+
+输出 JSON 结构：
+{
+  "intent": "ddl" | "event" | "admin" | "ignore",
+  "tags": ["精确匹配自上方白名单的标签名"],
+  "title": "简洁事项标题",
+  "course_or_org": "所属课程或主办方，无则 null",
+  "time_quote": "原文时间片段或 null",
+  "due_datetime": "YYYY-MM-DD HH:mm 或 YYYY-MM-DD 或 null",
+  "location_or_link": "地点/提交方式/链接或 null",${
+    withImage ? '\n  "ocr_text": "图片识别出的完整文本",' : ""
+  }
+  "confidence": 0.0~1.0,
+  "needs_review": true/false,
+  "missing_fields": [],
+  "reason": "一句话说明依据"
+}`;
+}
+
 export async function analyzeNoticeText(
   config: AiRuntimeConfig,
   text: string,
   courses: string[],
+  eventTags: EventTag[] = [],
   referenceDateStr = formatLocalDate(new Date())
 ): Promise<EngineCallResult<RawNoticeModelOutput>> {
   const privacy = detectSensitiveContent(text);
@@ -272,34 +377,7 @@ export async function analyzeNoticeText(
     };
   }
 
-  const calendarTable = buildCalendarLookupTable(referenceDateStr);
-  const systemPrompt = `你是 BayDesk 的校园通知解析引擎。只输出严格合法的单个 JSON 对象，不输出任何多余解释。
-
-当前日期参考表（请直接查表换算相对日期，禁止心算出错）：
-${calendarTable}
-
-本学期课程列表：${courses.join("、") || "（暂未预设）"}
-
-解析规则：
-1. intent 只能是 "ddl"（作业/实验/报名截止）、"event"（讲座/活动/会议）、"admin"（行政/调课通知）、"ignore"（日常闲聊噪音）。
-2. 若通知说“原定X推迟/改到Y”，只取最终生效的新时间 Y，忽略旧时间与顺带提到的无关日期。
-3. time_quote 必须摘抄原文里表示生效时间的原词片段（如 "下周二晚23:59"），如果原文压根没有时间（例如只说“尽快”），time_quote 和 due_datetime 必须都填 null，绝对禁止编造日期！
-4. due_datetime 格式严格为 "YYYY-MM-DD HH:mm" 或 "YYYY-MM-DD" 或 null。
-5. 缺少时间或信息模糊时，把缺失字段名放进 missing_fields，并将 needs_review 设为 true。
-
-输出 JSON 结构：
-{
-  "intent": "ddl" | "event" | "admin" | "ignore",
-  "title": "简洁事项标题",
-  "course_or_org": "所属课程或主办方，无则 null",
-  "time_quote": "原文时间片段或 null",
-  "due_datetime": "YYYY-MM-DD HH:mm 或 YYYY-MM-DD 或 null",
-  "location_or_link": "地点/提交方式/链接或 null",
-  "confidence": 0.0~1.0,
-  "needs_review": true/false,
-  "missing_fields": [],
-  "reason": "一句话说明依据"
-}`;
+  const systemPrompt = buildNoticeSystemPrompt(referenceDateStr, courses, eventTags, false);
 
   try {
     const { content, latencyMs } = await callLlm(
@@ -309,7 +387,73 @@ ${calendarTable}
     );
 
     const parsed = JSON.parse(stripJsonPayload(content)) as RawNoticeModelOutput;
-    const warnings = postValidateNotice(parsed, text, referenceDateStr);
+    const allowedTagNames = eventTags.map((t) => t.name);
+    const warnings = postValidateNotice(parsed, text, referenceDateStr, allowedTagNames);
+    return {
+      blockedByPrivacy: false,
+      parsed,
+      validationWarnings: warnings,
+      latencyMs,
+    };
+  } catch (err) {
+    return {
+      blockedByPrivacy: false,
+      parsed: null,
+      validationWarnings: [],
+      latencyMs: 0,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function analyzeNoticeWithVision(
+  config: AiRuntimeConfig,
+  imageDataUrl: string,
+  extraText: string,
+  courses: string[],
+  eventTags: EventTag[] = [],
+  referenceDateStr = formatLocalDate(new Date())
+): Promise<EngineCallResult<RawNoticeModelOutput>> {
+  if (extraText.trim()) {
+    const privacy = detectSensitiveContent(extraText);
+    if (privacy.sensitive) {
+      return {
+        blockedByPrivacy: true,
+        privacyReason: privacy.reason,
+        parsed: null,
+        validationWarnings: [],
+        latencyMs: 0,
+      };
+    }
+  }
+
+  const systemPrompt = buildNoticeSystemPrompt(referenceDateStr, courses, eventTags, true);
+  const userContent: LlmUserContent = [
+    {
+      type: "text",
+      text: extraText.trim()
+        ? `请识别图片中的通知文字并结合以下补充文本完成解析：\n"""\n${extraText.trim().slice(0, 2000)}\n"""`
+        : "请识别这张图片中的通知文字，并按要求提取结构化日程信息。",
+    },
+    {
+      type: "image_url",
+      image_url: { url: imageDataUrl },
+    },
+  ];
+
+  try {
+    const { content, latencyMs } = await callLlm(config, systemPrompt, userContent);
+    const parsed = JSON.parse(stripJsonPayload(content)) as RawNoticeModelOutput;
+    const combinedSource = [parsed.ocr_text ?? "", extraText.trim()]
+      .filter(Boolean)
+      .join("\n");
+    const allowedTagNames = eventTags.map((t) => t.name);
+    const warnings = postValidateNotice(
+      parsed,
+      combinedSource,
+      referenceDateStr,
+      allowedTagNames
+    );
     return {
       blockedByPrivacy: false,
       parsed,
@@ -378,8 +522,8 @@ export async function analyzeFileSnippet(
 
   const systemPrompt = `你是 BayDesk 的学习文件分类与命名引擎。只输出严格合法的单个 JSON 对象，不输出多余文字。
 
-本学期可选课程列表（course 必须从下方精确选一个，无法归属则填 null）：
-${courses.map((c) => `- ${c}`).join("\n")}
+可选课程列表（course 必须从下方精确选一个，无法归属则填 null）：
+${courses.length > 0 ? courses.map((c) => `- ${c}`).join("\n") : "（暂未预设课程）"}
 
 规则：
 1. file_type 只能是 "Slides"（讲义/课件）、"Assignment"（作业/实验/解答）、"Ref"（参考资料/书籍/论文）、"Unknown"。
@@ -410,7 +554,7 @@ ${courses.map((c) => `- ${c}`).join("\n")}
 
     if (!parsed.course || !courses.includes(parsed.course)) {
       parsed.needs_review = true;
-      warnings.push("未能可靠匹配到本学期预设课程，已转入待确认队列");
+      warnings.push("未能可靠匹配到已配置课程，已转入待确认队列");
     }
     if (typeof parsed.confidence !== "number" || parsed.confidence < 0.75) {
       parsed.needs_review = true;

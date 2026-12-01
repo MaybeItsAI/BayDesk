@@ -16,13 +16,10 @@ pnpm-debug.log*
 *.pem
 *.key
 
-# Local Models & Team-Agreed Local Test Areas
-*.gguf
+# Local Scratch & Personal Test Areas
 local/
 scratch/
 *.local.*
-benchmark/results/*
-!benchmark/results/.gitkeep
 
 # OS & Editor Personal Configs
 .DS_Store

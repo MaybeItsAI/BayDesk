@@ -40,24 +40,24 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
   }
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <input
           type="date"
           value={date}
           onChange={(e) => handleDateChange(e.target.value)}
-          className={`m3-input tabular-nums min-w-0 flex-1 ${
-            compact ? "!h-9 !rounded-xl !px-2.5 !text-[12px]" : "!h-10 !text-[14px]"
+          className={`ui-input tabular-nums min-w-0 flex-1 ${
+            compact ? "!h-8 !rounded-[7px] !px-2 !text-[12px]" : "!h-9 !text-[13px]"
           }`}
         />
         <input
           type="time"
           value={time || (date ? "23:59" : "")}
           onChange={(e) => handleTimeChange(e.target.value)}
-          className={`m3-input tabular-nums ${
+          className={`ui-input tabular-nums ${
             compact
-              ? "!h-9 w-[104px] !rounded-xl !px-2.5 !text-[12px]"
-              : "!h-10 w-[122px] !text-[14px]"
+              ? "!h-8 w-[98px] !rounded-[7px] !px-2 !text-[12px]"
+              : "!h-9 w-[114px] !text-[13px]"
           }`}
         />
         {allowClear && value && (
@@ -65,9 +65,9 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
             type="button"
             onClick={() => onChange(null)}
             aria-label="清除时间"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--m3-on-surface-muted)] transition-colors hover:bg-[var(--m3-hover)] hover:text-[var(--m3-on-surface)]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
           >
-            <X className="h-4 w-4" strokeWidth={1.8} />
+            <X className="h-3.5 w-3.5" strokeWidth={1.9} />
           </button>
         )}
       </div>
@@ -80,10 +80,10 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
               key={preset.label}
               type="button"
               onClick={() => onChange(preset.value)}
-              className={`h-7 rounded-full px-3 text-[12px] font-medium transition-colors cursor-pointer ${
+              className={`h-6.5 rounded-[6px] border px-2 text-[11.5px] font-[500] transition-colors cursor-pointer ${
                 active
-                  ? "bg-[var(--m3-primary-soft)] text-[var(--m3-primary-on-soft)]"
-                  : "bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-high)]"
+                  ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                  : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-default)] hover:text-[var(--ink-primary)]"
               }`}
             >
               {preset.label}
