@@ -888,35 +888,47 @@ function registerIpcHandlers(): void {
   });
 }
 
-app.whenReady().then(() => {
-  if (process.platform === "darwin") {
-    const dockIcon = createAppIcon();
-    if (!dockIcon.isEmpty()) {
-      app.dock?.setIcon(dockIcon);
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (app.isReady()) {
+      showMainWindow();
     }
-  }
-  store = new BayDeskStore(app.getPath("userData"), createSafeStorageCipher());
-  registerIpcHandlers();
-  mainWindow = createMainWindow();
-  launcherWindow = createLauncherWindow();
-  setupTray();
-  registerAppShortcut(store.getShortcut());
-
-  app.on("activate", () => {
-    showMainWindow();
   });
-});
 
-app.on("before-quit", () => {
-  isQuitting = true;
-});
+  app.whenReady().then(() => {
+    if (process.platform === "darwin") {
+      const dockIcon = createAppIcon();
+      if (!dockIcon.isEmpty()) {
+        app.dock?.setIcon(dockIcon);
+      }
+    }
+    store = new BayDeskStore(app.getPath("userData"), createSafeStorageCipher());
+    registerIpcHandlers();
+    mainWindow = createMainWindow();
+    launcherWindow = createLauncherWindow();
+    setupTray();
+    registerAppShortcut(store.getShortcut());
 
-app.on("will-quit", () => {
-  globalShortcut.unregisterAll();
-});
+    app.on("activate", () => {
+      showMainWindow();
+    });
+  });
 
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") {
-    app.quit();
-  }
-});
+  app.on("before-quit", () => {
+    isQuitting = true;
+  });
+
+  app.on("will-quit", () => {
+    globalShortcut.unregisterAll();
+  });
+
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") {
+      app.quit();
+    }
+  });
+}

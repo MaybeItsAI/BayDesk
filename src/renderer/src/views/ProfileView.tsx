@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Check, Copy, Plus, Trash2 } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, Plus, Shield, Trash2 } from "lucide-react";
 import type { LocalTemplate, ProfileField } from "../../../shared/types";
 import { renderLocalTemplate } from "../lib/templates";
 
@@ -17,6 +17,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onToast,
 }) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
 
   const [editingFields, setEditingFields] = useState(false);
   const [fieldDrafts, setFieldDrafts] = useState<ProfileField[]>(fields);
@@ -55,6 +56,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1500);
   }
 
+  function toggleReveal(id: string) {
+    setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
   function startEditFields() {
     setFieldDrafts(fields.map((f) => ({ ...f })));
     setEditingFields(true);
@@ -62,14 +67,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   async function saveFields() {
     const cleaned = fieldDrafts
-      .map((f, idx) => ({
-        ...f,
-        key: f.key.trim() || `CUSTOM_${idx + 1}`,
-        label: f.label.trim() || "未命名",
-        value: f.value.trim(),
-      }))
+      .map((f, idx) => {
+        const next: ProfileField = {
+          ...f,
+          key: f.key.trim() || `CUSTOM_${idx + 1}`,
+          label: f.label.trim() || "未命名",
+          value: f.value.trim(),
+        };
+        if (!next.sensitive) {
+          delete next.sensitive;
+        }
+        return next;
+      })
       .filter((f) => f.label);
     await window.baydesk.saveProfileFields(cleaned);
+    setRevealedIds({});
     setEditingFields(false);
     onToast("已保存个人资料", "success");
   }
@@ -177,7 +189,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {fieldDrafts.map((f, idx) => (
               <div
                 key={f.id}
-                className="grid grid-cols-12 items-center gap-2"
+                className="flex items-center gap-2"
               >
                 <input
                   value={f.label}
@@ -187,7 +199,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setFieldDrafts(next);
                   }}
                   placeholder="名称"
-                  className="ui-input col-span-4"
+                  className="ui-input w-[32%] min-w-[110px]"
                 />
                 <input
                   value={f.value}
@@ -197,20 +209,40 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setFieldDrafts(next);
                   }}
                   placeholder="内容"
-                  className="ui-input col-span-7"
+                  className="ui-input min-w-0 flex-1"
                 />
-                <div className="col-span-1 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFieldDrafts(fieldDrafts.filter((item) => item.id !== f.id))
-                    }
-                    aria-label="删除字段"
-                    className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = [...fieldDrafts];
+                    next[idx] = { ...f, sensitive: !f.sensitive };
+                    setFieldDrafts(next);
+                  }}
+                  aria-pressed={Boolean(f.sensitive)}
+                  aria-label={f.sensitive ? "关闭敏感字段加密与打码" : "开启敏感字段加密与打码"}
+                  title={
+                    f.sensitive
+                      ? "敏感字段（已加密存储并默认打码）"
+                      : "设为敏感字段（加密存储并默认打码）"
+                  }
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border transition-colors cursor-pointer ${
+                    f.sensitive
+                      ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                      : "border-transparent text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <Shield className="h-3.5 w-3.5" strokeWidth={1.85} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFieldDrafts(fieldDrafts.filter((item) => item.id !== f.id))
+                  }
+                  aria-label="删除字段"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
+                </button>
               </div>
             ))}
           </div>
@@ -219,15 +251,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {visibleFields.map((f) => {
               const copied = copiedId === f.id;
               const hasValue = f.value.trim().length > 0;
+              const isSensitive = Boolean(f.sensitive);
+              const isMasked = isSensitive && hasValue && !revealedIds[f.id];
               return (
-                <button
+                <div
                   key={f.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => {
                     if (hasValue) {
                       handleCopy(f.id, f.value, f.label);
                     } else {
                       startEditFields();
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      if (hasValue) {
+                        handleCopy(f.id, f.value, f.label);
+                      } else {
+                        startEditFields();
+                      }
                     }
                   }}
                   className="group flex items-center justify-between gap-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-4 py-3 text-left shadow-[var(--shadow-xs)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60 cursor-pointer"
@@ -237,26 +283,47 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       {f.label}
                     </div>
                     <div className="tabular-nums mt-0.5 min-h-[20px] truncate text-[13.5px] font-[520] text-[var(--ink-primary)]">
-                      {f.value}
+                      {isMasked ? "••••••••" : f.value}
                     </div>
                   </div>
 
                   {hasValue && (
-                    <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border transition-colors ${
-                        copied
-                          ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
-                          : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]"
-                      }`}
-                    >
-                      {copied ? (
-                        <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" strokeWidth={1.85} />
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {isSensitive && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleReveal(f.id);
+                          }}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          aria-label={isMasked ? `显示${f.label}` : `隐藏${f.label}`}
+                          title={isMasked ? "显示内容" : "隐藏内容"}
+                          className="flex h-8 w-8 items-center justify-center rounded-[7px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] transition-colors hover:border-[var(--border-default)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                        >
+                          {isMasked ? (
+                            <Eye className="h-3.5 w-3.5" strokeWidth={1.85} />
+                          ) : (
+                            <EyeOff className="h-3.5 w-3.5" strokeWidth={1.85} />
+                          )}
+                        </button>
                       )}
-                    </span>
+                      <span
+                        className={`flex h-8 w-8 items-center justify-center rounded-[7px] border transition-colors ${
+                          copied
+                            ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                            : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]"
+                        }`}
+                      >
+                        {copied ? (
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.85} />
+                        )}
+                      </span>
+                    </div>
                   )}
-                </button>
+                </div>
               );
             })}
           </div>

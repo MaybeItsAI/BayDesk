@@ -156,11 +156,48 @@ test("ICS exporter produces valid RFC 5545 calendar output", () => {
   ]);
 
   assert.match(ics, /BEGIN:VCALENDAR/);
+  assert.match(ics, /BEGIN:VTIMEZONE\r\nTZID:Asia\/Shanghai\r\nBEGIN:STANDARD/);
+  assert.match(ics, /TZOFFSETFROM:\+0800\r\nTZOFFSETTO:\+0800/);
+  assert.match(ics, /END:STANDARD\r\nEND:VTIMEZONE/);
   assert.match(ics, /BEGIN:VEVENT/);
   assert.match(ics, /DTSTART;TZID=Asia\/Shanghai:20261208T235900/);
+  assert.match(ics, /DTEND;TZID=Asia\/Shanghai:20261209T002900/);
   assert.match(ics, /SUMMARY:\[计算机系统基础\] Lab3 提交/);
   assert.match(ics, /BEGIN:VALARM/);
   assert.match(ics, /END:VCALENDAR/);
+});
+
+test("ICS exporter uses exclusive next-day DTEND for all-day events across day, month, and year boundaries", () => {
+  const now = new Date().toISOString();
+  const makeAllDayTask = (id: string, title: string, dueDatetime: string) => ({
+    id,
+    intent: "ddl" as const,
+    tags: ["作业"],
+    title,
+    courseOrOrg: null,
+    dueDatetime,
+    locationOrLink: null,
+    confidence: 0.95,
+    status: "active" as const,
+    missingFields: [],
+    validationWarnings: [],
+    reason: "test",
+    rawSourceText: title,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const ics = generateIcsContent([
+    makeAllDayTask("d-1", "普通全天", "2026-12-08"),
+    makeAllDayTask("d-2", "跨月一月三十一", "2026-01-31"),
+    makeAllDayTask("d-3", "跨月二月二十八", "2026-02-28"),
+    makeAllDayTask("d-4", "跨年十二月三十一", "2026-12-31"),
+  ]);
+
+  assert.match(ics, /DTSTART;VALUE=DATE:20261208\r\nDTEND;VALUE=DATE:20261209/);
+  assert.match(ics, /DTSTART;VALUE=DATE:20260131\r\nDTEND;VALUE=DATE:20260201/);
+  assert.match(ics, /DTSTART;VALUE=DATE:20260228\r\nDTEND;VALUE=DATE:20260301/);
+  assert.match(ics, /DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101/);
 });
 
 test("BayDeskStore persists encrypted API key and tasks atomically", () => {
@@ -252,6 +289,115 @@ test("Fresh BayDeskStore starts blank and provides default event tags", () => {
     assert.ok(snap.settings.eventTags.length >= 4);
     assert.ok(snap.settings.eventTags.some((t) => t.name === "作业"));
     assert.ok(snap.settings.eventTags.some((t) => t.name === "行政"));
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+});
+
+test("BayDeskStore encrypts sensitive profile fields on disk, decrypts on reload, and migrates legacy plaintext", () => {
+  const sandbox = mkdtempSync(join(tmpdir(), "baydesk-profile-sec-"));
+  const mockCipher: SecretCipher = {
+    isAvailable: () => true,
+    encrypt: (s) => Buffer.from(`ENC:${s}`).toString("base64"),
+    decrypt: (b) => Buffer.from(b, "base64").toString("utf-8").replace(/^ENC:/, ""),
+  };
+  const unavailableCipher: SecretCipher = {
+    isAvailable: () => false,
+    encrypt: () => {
+      throw new Error("should not encrypt when unavailable");
+    },
+    decrypt: () => {
+      throw new Error("should not decrypt when unavailable");
+    },
+  };
+
+  try {
+    // 1. Sensitive non-empty fields are encrypted on disk and transparently decrypted in snapshot
+    const store1 = new BayDeskStore(sandbox, mockCipher);
+    store1.saveProfileFields([
+      { id: "pf-name", key: "STUDENT_NAME", label: "姓名", value: "张三" },
+      { id: "pf-phone", key: "PHONE", label: "联系电话", value: "13800138000", sensitive: true },
+      { id: "pf-empty", key: "ID_CARD", label: "证件号", value: "", sensitive: true },
+    ]);
+
+    const dataFile = join(sandbox, "baydesk-data.json");
+    const rawJson = readFileSync(dataFile, "utf-8");
+    assert.equal(rawJson.includes("13800138000"), false);
+    assert.equal(rawJson.includes("张三"), true);
+
+    const parsedDisk = JSON.parse(rawJson) as {
+      profileFields: Array<Record<string, unknown>>;
+    };
+    const diskPhone = parsedDisk.profileFields.find((f) => f.id === "pf-phone");
+    const diskEmpty = parsedDisk.profileFields.find((f) => f.id === "pf-empty");
+    assert.equal(diskPhone?.value, "");
+    assert.equal(typeof diskPhone?.valueEncrypted, "string");
+    assert.equal(diskEmpty?.valueEncrypted, undefined);
+
+    // Snapshot exposes decrypted plaintext without leaking valueEncrypted
+    const snap1 = store1.getSnapshot();
+    const snapPhone1 = snap1.profileFields.find((f) => f.id === "pf-phone");
+    assert.equal(snapPhone1?.value, "13800138000");
+    assert.equal(snapPhone1?.sensitive, true);
+    assert.equal("valueEncrypted" in (snapPhone1 ?? {}), false);
+
+    // Reload from disk and verify transparent decryption
+    const store2 = new BayDeskStore(sandbox, mockCipher);
+    const snapPhone2 = store2.getSnapshot().profileFields.find((f) => f.id === "pf-phone");
+    assert.equal(snapPhone2?.value, "13800138000");
+
+    // 2. Backward compatibility with legacy plaintext JSON + auto-encryption on next save
+    const legacySandbox = mkdtempSync(join(tmpdir(), "baydesk-profile-legacy-"));
+    try {
+      const legacyFile = join(legacySandbox, "baydesk-data.json");
+      writeFileSync(
+        legacyFile,
+        JSON.stringify({
+          version: 2,
+          profileFields: [
+            { id: "pf-name", key: "STUDENT_NAME", label: "姓名", value: "李四" },
+            { id: "pf-phone", key: "PHONE", label: "联系电话", value: "13912345678", sensitive: true },
+          ],
+        }),
+        "utf-8"
+      );
+
+      const legacyStore = new BayDeskStore(legacySandbox, mockCipher);
+      const legacySnap = legacyStore.getSnapshot();
+      assert.equal(
+        legacySnap.profileFields.find((f) => f.id === "pf-phone")?.value,
+        "13912345678"
+      );
+
+      // Any subsequent save automatically encrypts the legacy plaintext sensitive field
+      legacyStore.updateCourses(["高等数学"]);
+      const upgradedJson = readFileSync(legacyFile, "utf-8");
+      assert.equal(upgradedJson.includes("13912345678"), false);
+
+      const reloadedLegacy = new BayDeskStore(legacySandbox, mockCipher);
+      assert.equal(
+        reloadedLegacy.getSnapshot().profileFields.find((f) => f.id === "pf-phone")?.value,
+        "13912345678"
+      );
+    } finally {
+      rmSync(legacySandbox, { recursive: true, force: true });
+    }
+
+    // 3. Graceful downgrade when cipher is unavailable
+    const plainSandbox = mkdtempSync(join(tmpdir(), "baydesk-profile-plain-"));
+    try {
+      const plainStore1 = new BayDeskStore(plainSandbox, unavailableCipher);
+      plainStore1.saveProfileFields([
+        { id: "pf-phone", key: "PHONE", label: "联系电话", value: "13700001111", sensitive: true },
+      ]);
+      const plainStore2 = new BayDeskStore(plainSandbox, unavailableCipher);
+      assert.equal(
+        plainStore2.getSnapshot().profileFields.find((f) => f.id === "pf-phone")?.value,
+        "13700001111"
+      );
+    } finally {
+      rmSync(plainSandbox, { recursive: true, force: true });
+    }
   } finally {
     rmSync(sandbox, { recursive: true, force: true });
   }

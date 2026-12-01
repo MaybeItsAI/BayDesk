@@ -27,11 +27,15 @@ export interface SecretCipher {
   decrypt(encoded: string): string;
 }
 
+interface PersistedProfileField extends ProfileField {
+  valueEncrypted?: string;
+}
+
 interface PersistedData {
   version: number;
   tasks: TaskItem[];
   archives: ArchiveRecord[];
-  profileFields: ProfileField[];
+  profileFields: PersistedProfileField[];
   templates: LocalTemplate[];
   courses: string[];
   eventTags: EventTag[];
@@ -115,7 +119,7 @@ export class BayDeskStore {
       const archives: ArchiveRecord[] = Array.isArray(raw.archives)
         ? raw.archives
         : defaults.archives;
-      const profileFields: ProfileField[] = Array.isArray(raw.profileFields)
+      const profileFields: PersistedProfileField[] = Array.isArray(raw.profileFields)
         ? raw.profileFields
         : defaults.profileFields;
       const templates: LocalTemplate[] = Array.isArray(raw.templates)
@@ -148,6 +152,57 @@ export class BayDeskStore {
     }
   }
 
+  private encodeProfileField(field: PersistedProfileField): PersistedProfileField {
+    const { valueEncrypted, ...base } = field;
+    const rawValue = typeof base.value === "string" ? base.value : "";
+    if (base.sensitive) {
+      if (rawValue && this.cipher.isAvailable()) {
+        try {
+          return {
+            ...base,
+            value: "",
+            valueEncrypted: this.cipher.encrypt(rawValue),
+          };
+        } catch {
+          // 加密异常时平稳降级为明文落盘，避免保存失败丢失用户资料
+          return { ...base, value: rawValue };
+        }
+      }
+      if (!rawValue && valueEncrypted) {
+        return {
+          ...base,
+          value: "",
+          valueEncrypted,
+        };
+      }
+      return { ...base, value: rawValue };
+    }
+    return { ...base, value: rawValue };
+  }
+
+  private decodeProfileField(field: PersistedProfileField): ProfileField {
+    const { valueEncrypted, ...clean } = field;
+    const fallbackValue = typeof clean.value === "string" ? clean.value : "";
+    if (valueEncrypted && this.cipher.isAvailable()) {
+      try {
+        return {
+          ...clean,
+          value: this.cipher.decrypt(valueEncrypted),
+        };
+      } catch {
+        // 密文损坏或系统密钥环变更导致解密失败时安全降级，避免阻断应用启动
+        return {
+          ...clean,
+          value: fallbackValue,
+        };
+      }
+    }
+    return {
+      ...clean,
+      value: fallbackValue,
+    };
+  }
+
   private writeAtomic(payload: PersistedData): void {
     const tmp = `${this.dataFile}.tmp`;
     writeFileSync(tmp, JSON.stringify(payload, null, 2), "utf-8");
@@ -155,6 +210,9 @@ export class BayDeskStore {
   }
 
   private save(): void {
+    this.data.profileFields = this.data.profileFields.map((f) =>
+      this.encodeProfileField(f)
+    );
     this.writeAtomic(this.data);
   }
 
@@ -206,7 +264,7 @@ export class BayDeskStore {
     return {
       tasks: this.data.tasks,
       archives: this.data.archives,
-      profileFields: this.data.profileFields,
+      profileFields: this.data.profileFields.map((f) => this.decodeProfileField(f)),
       templates: this.data.templates,
       canUndoArchive: Boolean(latestUndoableArchive),
       latestUndoableArchive,
@@ -300,7 +358,7 @@ export class BayDeskStore {
 
   // ---- Profile & Local Templates (Chain C) ----
   saveProfileFields(fields: ProfileField[]): void {
-    this.data.profileFields = fields;
+    this.data.profileFields = fields.map((f) => ({ ...f }));
     this.save();
   }
 

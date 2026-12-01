@@ -8,6 +8,44 @@ function escapeIcsText(str: string): string {
     .replace(/\r?\n/g, "\\n");
 }
 
+const ASIA_SHANGHAI_VTIMEZONE = [
+  "BEGIN:VTIMEZONE",
+  "TZID:Asia/Shanghai",
+  "BEGIN:STANDARD",
+  "DTSTART:19700101T000000",
+  "TZOFFSETFROM:+0800",
+  "TZOFFSETTO:+0800",
+  "TZNAME:CST",
+  "END:STANDARD",
+  "END:VTIMEZONE",
+];
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function formatUtcDate(dt: Date): string {
+  return `${dt.getUTCFullYear()}${pad2(dt.getUTCMonth() + 1)}${pad2(dt.getUTCDate())}`;
+}
+
+function formatUtcDateTime(dt: Date): string {
+  return `${formatUtcDate(dt)}T${pad2(dt.getUTCHours())}${pad2(dt.getUTCMinutes())}00`;
+}
+
+function formatAllDayRange(year: number, month: number, day: number): {
+  dtStart: string;
+  dtEnd: string;
+  allDay: true;
+} {
+  const start = new Date(Date.UTC(year, month - 1, day));
+  const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
+  return {
+    dtStart: formatUtcDate(start),
+    dtEnd: formatUtcDate(nextDay),
+    allDay: true,
+  };
+}
+
 function formatIcsDateTime(dueDatetime: string): {
   dtStart: string;
   dtEnd: string;
@@ -16,36 +54,32 @@ function formatIcsDateTime(dueDatetime: string): {
   const m = dueDatetime.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?$/);
   if (!m) {
     const today = new Date();
-    const y = today.getFullYear();
-    const mo = String(today.getMonth() + 1).padStart(2, "0");
-    const d = String(today.getDate()).padStart(2, "0");
-    return { dtStart: `${y}${mo}${d}`, dtEnd: `${y}${mo}${d}`, allDay: true };
+    return formatAllDayRange(
+      today.getFullYear(),
+      today.getMonth() + 1,
+      today.getDate()
+    );
   }
   const [, y, mo, d, hh, mm] = m;
   if (!hh || !mm) {
-    return {
-      dtStart: `${y}${mo}${d}`,
-      dtEnd: `${y}${mo}${d}`,
-      allDay: true,
-    };
+    return formatAllDayRange(Number(y), Number(mo), Number(d));
   }
-  const startDt = new Date(Number(y), Number(mo) - 1, Number(d), Number(hh), Number(mm));
+  // Use UTC calendar math so wall-clock arithmetic for Asia/Shanghai is deterministic across host/CI timezones
+  const startDt = new Date(
+    Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(hh), Number(mm))
+  );
   const endDt = new Date(startDt.getTime() + 30 * 60 * 1000);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const fmt = (dt: Date) =>
-    `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`;
 
   return {
-    dtStart: fmt(startDt),
-    dtEnd: fmt(endDt),
+    dtStart: formatUtcDateTime(startDt),
+    dtEnd: formatUtcDateTime(endDt),
     allDay: false,
   };
 }
 
 function nowUtcStamp(): string {
   const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+  return `${formatUtcDate(d)}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}Z`;
 }
 
 export function generateIcsContent(tasks: TaskItem[]): string {
@@ -59,6 +93,7 @@ export function generateIcsContent(tasks: TaskItem[]): string {
     "METHOD:PUBLISH",
     "X-WR-CALNAME:BayDesk 校园日程",
     "X-WR-TIMEZONE:Asia/Shanghai",
+    ...ASIA_SHANGHAI_VTIMEZONE,
   ];
 
   for (const task of exportable) {

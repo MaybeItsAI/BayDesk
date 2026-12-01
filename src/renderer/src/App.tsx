@@ -109,6 +109,20 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.storageArea && e.storageArea !== window.localStorage) return;
+      if (e.key === null || e.key === "baydesk-theme") {
+        setTheme(loadThemePreference());
+      }
+      if (e.key === null || e.key === "baydesk-ui-preferences") {
+        setUiPrefs(loadUiPreferences());
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  useEffect(() => {
     if (isLauncher) return;
     window.baydesk.getState().then(setState);
     const unsub = window.baydesk.onStateChanged(setState);
