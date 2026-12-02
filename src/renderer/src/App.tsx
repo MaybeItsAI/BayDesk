@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   AlertCircle,
   Check,
@@ -37,6 +38,7 @@ import {
   applyThemeToDocument,
   loadThemePreference,
   resolveDarkState,
+  runWithSmoothThemeTransition,
   saveThemePreference,
   type ThemePreference,
 } from "./lib/theme";
@@ -294,13 +296,33 @@ export default function App() {
   }
 
   function handleChangeTheme(next: ThemePreference) {
-    // Flip document dark class atomically before React commits to prevent 1-frame stagger flicker
-    applyThemeToDocument(next);
     saveThemePreference(next);
-    setTheme(next);
+    const isDarkNext = resolveDarkState(next);
+    const root = document.documentElement;
+    if (root.classList.contains("dark") !== isDarkNext) {
+      runWithSmoothThemeTransition(() => {
+        root.classList.toggle("dark", isDarkNext);
+        flushSync(() => {
+          setTheme(next);
+        });
+      });
+    } else {
+      setTheme(next);
+    }
   }
 
   function handleChangePrefs(patch: Partial<UiPreferences>) {
+    if (patch.accent !== undefined && patch.accent !== uiPrefs.accent) {
+      const next = { ...uiPrefs, ...patch };
+      saveUiPreferences(next);
+      runWithSmoothThemeTransition(() => {
+        document.documentElement.dataset.accent = next.accent;
+        flushSync(() => {
+          setUiPrefs(next);
+        });
+      });
+      return;
+    }
     setUiPrefs((prev) => {
       const next = { ...prev, ...patch };
       saveUiPreferences(next);
@@ -485,7 +507,10 @@ export default function App() {
           }`}
         >
           <div className="no-drag flex min-w-0 items-center gap-3">
-            <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[var(--ink-primary)]">
+            <h1
+              key={nav}
+              className="ui-tab-enter text-[22px] font-bold tracking-[-0.03em] text-[var(--ink-primary)]"
+            >
               {navTitleMap[nav]}
             </h1>
           </div>

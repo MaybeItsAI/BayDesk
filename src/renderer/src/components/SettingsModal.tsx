@@ -116,6 +116,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     },
   ];
 
+  const activeTabIdx = Math.max(
+    0,
+    navTabs.findIndex((t) => t.key === activeTab)
+  );
+
   return (
     <div
       onClick={onClose}
@@ -132,7 +137,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="px-3 pt-1.5 pb-3 text-[12px] font-semibold tracking-[0.02em] text-[var(--sidebar-muted)]">
             设置
           </div>
-          <nav className="space-y-1">
+          <nav className="relative space-y-1">
+            <span
+              aria-hidden="true"
+              style={{
+                transform: `translate3d(0, ${activeTabIdx * 40}px, 0)`,
+                transition: "transform 220ms var(--motion-effects)",
+              }}
+              className="pointer-events-none absolute top-0 right-0 left-0 z-0 h-[36px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
+            />
             {navTabs.map((item) => {
               const active = activeTab === item.key;
               return (
@@ -140,15 +153,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   key={item.key}
                   type="button"
                   onClick={() => setActiveTab(item.key)}
-                  className={`group flex h-[36px] w-full items-center justify-between rounded-full px-3.5 text-[13.5px] cursor-pointer ${
+                  className={`group relative z-10 flex h-[36px] w-full items-center justify-between rounded-full px-3.5 text-[13.5px] transition-colors duration-160 cursor-pointer ${
                     active
-                      ? "bg-[var(--sidebar-active-bg)] font-semibold text-[var(--surface-primary-on-container)]"
+                      ? "font-semibold text-[var(--surface-primary-on-container)]"
                       : "font-medium text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)]"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
                     <span
-                      className={`shrink-0 ${
+                      className={`shrink-0 transition-colors duration-160 ${
                         active
                           ? "text-[var(--surface-primary-on-container)]"
                           : "text-[var(--sidebar-icon)] group-hover:text-[var(--sidebar-ink-active)]"

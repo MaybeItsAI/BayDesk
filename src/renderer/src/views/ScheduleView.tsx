@@ -83,7 +83,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               aria-hidden="true"
               style={{
                 transform: `translate3d(${mode === "timeline" ? 100 : 0}%, 0, 0)`,
-                transition: "transform 200ms var(--motion-effects)",
+                transition: "transform 240ms var(--motion-effects)",
               }}
               className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/2)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
             />
@@ -129,7 +129,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       </div>
 
       {/* Consistent Full-Width Content Container */}
-      <div className="min-w-0">
+      <div key={mode} className="ui-tab-enter min-w-0">
         {mode === "calendar" ? (
           <ScheduleMatrixWidget
             standalone

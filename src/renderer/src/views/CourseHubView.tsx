@@ -278,7 +278,10 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
   // ---- Mode 1: All Courses Overview Grid ----
   if (!activeCourse) {
     return (
-      <div className="mx-auto flex min-h-full max-w-[1220px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7">
+      <div
+        key="course-grid"
+        className="ui-tab-enter mx-auto flex min-h-full max-w-[1220px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7"
+      >
         <CourseSetupBanner tasks={tasks} courses={courses} onToast={onToast} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
@@ -592,6 +595,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
 
   return (
     <div
+      key="course-detail"
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);
@@ -602,7 +606,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
         }
       }}
       onDrop={handleDropFiles}
-      className="relative mx-auto flex min-h-full max-w-[1260px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7"
+      className="ui-tab-enter relative mx-auto flex min-h-full max-w-[1260px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7"
     >
       {/* Tonal Course Header Banner */}
       <div

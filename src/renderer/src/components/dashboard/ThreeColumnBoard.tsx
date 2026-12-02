@@ -518,7 +518,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
             aria-hidden="true"
             style={{
               transform: `translate3d(${Math.max(0, activeLaneIdx) * 100}%, 0, 0)`,
-              transition: "transform 200ms var(--motion-effects)",
+              transition: "transform 240ms var(--motion-effects)",
             }}
             className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
           />

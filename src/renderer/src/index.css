@@ -1054,11 +1054,13 @@
   }
 
   .ui-view-enter {
-    animation: none;
+    animation: m3ViewEnter 220ms var(--motion-effects);
+    transform-origin: center top;
   }
 
   .ui-tab-enter {
-    animation: none;
+    animation: m3TabEnter 180ms var(--motion-effects);
+    transform-origin: center top;
   }
 
   .ui-popover-enter {
@@ -1257,8 +1259,8 @@
 
 @keyframes m3ViewEnter {
   from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    opacity: 0.15;
+    transform: scale(0.992);
   }
   to {
     opacity: 1;
@@ -1268,12 +1270,12 @@
 
 @keyframes m3TabEnter {
   from {
-    opacity: 0;
-    transform: translate3d(0, 4px, 0);
+    opacity: 0.25;
+    transform: scale(0.995);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -1288,6 +1290,13 @@
   }
 }
 
+/* Whole-window GPU-composited cross-fade for Light <-> Dark & palette switches */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--motion-effects);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1295,6 +1304,11 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms !important;
   }
 }
 
