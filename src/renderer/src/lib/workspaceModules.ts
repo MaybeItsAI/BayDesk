@@ -47,7 +47,6 @@ export interface WorkspaceModuleContext {
 export interface WorkspaceModuleManifest {
   id: string;
   title: string;
-  subtitle: string;
   category: WorkspaceModuleCategory;
   tonal: WorkspaceTonalKey;
   defaultEnabled: boolean;
@@ -100,7 +99,6 @@ export const BUILTIN_WORKSPACE_MODULES: readonly WorkspaceModuleManifest[] = [
   {
     id: "homework",
     title: "作业聚焦",
-    subtitle: "专注待做作业，联动左侧今日看板进度",
     category: "focus",
     tonal: "mist",
     defaultEnabled: true,
@@ -110,24 +108,22 @@ export const BUILTIN_WORKSPACE_MODULES: readonly WorkspaceModuleManifest[] = [
       );
       const running = pending.filter((t) => isTaskMarkedInProgress(t)).length;
       if (running > 0) return { badge: `专注中 ${running}`, tone: "accent" };
-      return { badge: pending.length > 0 ? `${pending.length} 项待做` : "已清零" };
+      if (pending.length > 0) return { badge: `${pending.length} 项` };
+      return null;
     },
   },
   {
     id: "plan",
     title: "灵感与计划",
-    subtitle: "随手记下思路，AI 一键拆解入日程",
     category: "capture",
     tonal: "sand",
     defaultEnabled: true,
-    getMetric: (ctx) => ({
-      badge: ctx.notes.length > 0 ? `${ctx.notes.length} 篇便签` : "空白便签",
-    }),
+    getMetric: (ctx) =>
+      ctx.notes.length > 0 ? { badge: `${ctx.notes.length} 篇` } : null,
   },
   {
     id: "files",
     title: "文件快归",
-    subtitle: "拖入课件与资料，自动归类并随时直达",
     category: "capture",
     tonal: "sage",
     defaultEnabled: true,
@@ -138,22 +134,22 @@ export const BUILTIN_WORKSPACE_MODULES: readonly WorkspaceModuleManifest[] = [
         return { badge: `${reviewFiles + inboxCount} 待处理`, tone: "urgent" };
       }
       const archived = ctx.archives.filter((a) => a.status === "archived").length;
-      return { badge: archived > 0 ? `${archived} 已归档` : "拖入即归档" };
+      return archived > 0 ? { badge: `${archived} 文件` } : null;
     },
   },
   {
     id: "workload",
     title: "时间负载",
-    subtitle: "未来 7/14 日节律热力，点击直达当天日程",
     category: "insight",
     tonal: "primary",
     defaultEnabled: true,
     getMetric: (ctx) => {
       const days = buildDailyWorkload(ctx.tasks, ctx.nowMs, 7);
       const total = days.reduce((sum, d) => sum + d.count, 0);
+      if (total === 0) return null;
       const peak = days.some((d) => d.intensity >= 3);
       return {
-        badge: total > 0 ? `7日 ${total} 项` : "节奏平稳",
+        badge: `${total} 项`,
         tone: peak ? "urgent" : "default",
       };
     },
@@ -161,7 +157,6 @@ export const BUILTIN_WORKSPACE_MODULES: readonly WorkspaceModuleManifest[] = [
   {
     id: "review",
     title: "AI 待确认",
-    subtitle: "集中核对 AI 提取草稿，一键采纳入看板",
     category: "insight",
     tonal: "clay",
     defaultEnabled: true,
@@ -169,21 +164,17 @@ export const BUILTIN_WORKSPACE_MODULES: readonly WorkspaceModuleManifest[] = [
       const count =
         ctx.tasks.filter((t) => t.status === "needs_review").length +
         ctx.archives.filter((a) => a.status === "needs_review").length;
-      return count > 0
-        ? { badge: `${count} 待核对`, tone: "urgent" }
-        : { badge: "全部已核对" };
+      return count > 0 ? { badge: `${count} 待核对`, tone: "urgent" } : null;
     },
   },
   {
     id: "courses",
     title: "课程速览",
-    subtitle: "快速切换课程空间、待办与排课时间",
     category: "hub",
     tonal: "mauve",
     defaultEnabled: true,
-    getMetric: (ctx) => ({
-      badge: ctx.courses.length > 0 ? `${ctx.courses.length} 门课程` : "去添加",
-    }),
+    getMetric: (ctx) =>
+      ctx.courses.length > 0 ? { badge: `${ctx.courses.length} 门` } : null,
   },
 ];
 

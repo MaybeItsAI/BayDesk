@@ -670,7 +670,6 @@ export default function App() {
                 tasks={state.tasks}
                 archives={state.archives}
                 timetable={state.timetable ?? []}
-                notes={state.notes ?? []}
                 eventTags={state.settings.eventTags}
                 initialCourse={pendingCourseOpen}
                 searchQuery={searchQuery}

@@ -223,9 +223,11 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
           <span className="tabular-nums text-[36px] leading-none font-bold tracking-[-0.045em]">
             {active.length}
           </span>
-          <span style={{ color: tonal.muted }} className="text-[12px] font-semibold">
-            {active.length > 0 ? "待办" : "已清零"}
-          </span>
+          {active.length > 0 && (
+            <span style={{ color: tonal.muted }} className="text-[12px] font-semibold">
+              待办
+            </span>
+          )}
         </div>
         <ProgressRing
           percent={progress > 0 ? progress : active.length > 0 ? 12 : 100}

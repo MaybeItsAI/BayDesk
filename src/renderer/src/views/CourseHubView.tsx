@@ -13,7 +13,6 @@ import {
   Pencil,
   Plus,
   SlidersHorizontal,
-  StickyNote,
   Trash2,
 } from "lucide-react";
 import type {
@@ -22,7 +21,6 @@ import type {
   CourseScheduleItem,
   EventTag,
   FileCategory,
-  ScratchpadNote,
   TaskItem,
 } from "../../../shared/types";
 import { isCourseTask } from "../../../shared/courseFilter";
@@ -42,7 +40,6 @@ interface CourseHubViewProps {
   tasks: TaskItem[];
   archives: ArchiveRecord[];
   timetable: CourseScheduleItem[];
-  notes: ScratchpadNote[];
   eventTags: EventTag[];
   initialCourse?: string | null;
   searchQuery: string;
@@ -68,7 +65,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
   tasks,
   archives,
   timetable,
-  notes,
   eventTags,
   initialCourse = null,
   searchQuery,
@@ -88,8 +84,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
   }>({ open: false, mode: "create", course: null });
 
   const [dragging, setDragging] = useState(false);
-  const [noteDraft, setNoteDraft] = useState("");
-  const [savingNote, setSavingNote] = useState(false);
   const [exitingIds, setExitingIds] = useState<Record<string, "checking" | "collapsing">>({});
   const exitTimersRef = useRef<number[]>([]);
   const nowMs = Date.now();
@@ -109,7 +103,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
     };
   }, []);
 
-  // If the currently viewed course was deleted, return gracefully to the list
   useEffect(() => {
     if (activeCourse && !courses.includes(activeCourse)) {
       setActiveCourse(null);
@@ -144,7 +137,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
         const slots = timetable
           .filter((s) => s.course === course)
           .sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime));
-        const noteCount = notes.filter((n) => n.course === course).length;
         const meta = courseMetas?.[course];
 
         return {
@@ -156,15 +148,13 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
           nextTask,
           fileCount,
           slots,
-          noteCount,
         };
       });
-  }, [courses, courseMetas, tasks, archives, timetable, notes, q, nowMs]);
+  }, [courses, courseMetas, tasks, archives, timetable, q, nowMs]);
 
   async function handleSaveCourse(payload: CourseEditorSavePayload) {
     const { originalName, name, icon, semester, slots } = payload;
 
-    // 1. Update configured course list
     let nextCourses: string[];
     if (originalName) {
       nextCourses = courses.map((c) => (c === originalName ? name : c));
@@ -174,7 +164,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
     }
     await window.baydesk.updateCourses(nextCourses);
 
-    // 2. Update course metadata (icon + semester)
     const nextMetas: Record<string, CourseMeta> = { ...(courseMetas ?? {}) };
     if (originalName && originalName !== name) {
       delete nextMetas[originalName];
@@ -185,27 +174,15 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
     };
     await window.baydesk.updateCourseMetas(nextMetas);
 
-    // 3. Sync linked timetable slots
     const unaffectedSlots = timetable.filter(
       (s) => s.course !== name && (originalName ? s.course !== originalName : true)
     );
     await window.baydesk.saveTimetable([...unaffectedSlots, ...slots]);
 
-    // 4. Migrate existing tasks & notes if course was renamed
     if (originalName && originalName !== name) {
       const boundTasks = tasks.filter((t) => t.courseOrOrg === originalName);
       for (const task of boundTasks) {
         await window.baydesk.updateTask(task.id, { courseOrOrg: name });
-      }
-      const boundNotes = notes.filter((n) => n.course === originalName);
-      for (const note of boundNotes) {
-        await window.baydesk.upsertNote({
-          id: note.id,
-          title: note.title,
-          content: note.content,
-          course: name,
-          pinned: note.pinned,
-        });
       }
       if (activeCourse === originalName) {
         setActiveCourse(name);
@@ -219,22 +196,18 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
   }
 
   async function handleDeleteCourse(courseName: string) {
-    // 1. Remove from courses list
     const nextCourses = courses.filter((c) => c !== courseName);
     await window.baydesk.updateCourses(nextCourses);
 
-    // 2. Clean course metadata
     const nextMetas: Record<string, CourseMeta> = { ...(courseMetas ?? {}) };
     delete nextMetas[courseName];
     await window.baydesk.updateCourseMetas(nextMetas);
 
-    // 3. Remove timetable slots belonging to this course
     const nextTimetable = timetable.filter((s) => s.course !== courseName);
     if (nextTimetable.length !== timetable.length) {
       await window.baydesk.saveTimetable(nextTimetable);
     }
 
-    // 4. Safely unlink course reference from tasks (preserve user's tasks!)
     const boundTasks = tasks.filter((t) => t.courseOrOrg === courseName);
     for (const task of boundTasks) {
       await window.baydesk.updateTask(task.id, { courseOrOrg: null });
@@ -288,22 +261,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
     if (firstError) onToast(firstError, "error");
   }
 
-  async function handleAddCourseNote(e: React.FormEvent) {
-    e.preventDefault();
-    if (!activeCourse || !noteDraft.trim()) return;
-    setSavingNote(true);
-    try {
-      await window.baydesk.upsertNote({
-        content: noteDraft.trim(),
-        course: activeCourse,
-      });
-      setNoteDraft("");
-      onToast("已保存", "success");
-    } finally {
-      setSavingNote(false);
-    }
-  }
-
   const editorModal = (
     <CourseEditorModal
       open={editorState.open}
@@ -324,16 +281,9 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
       <div className="mx-auto flex min-h-full max-w-[1220px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7">
         <CourseSetupBanner tasks={tasks} courses={courses} onToast={onToast} />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
-              {courseSummaries.length} 门课程
-            </span>
-            {manageMode && (
-              <span className="rounded-full bg-[var(--surface-primary-container)] px-3 py-1 text-[12px] font-semibold text-[var(--surface-primary-on-container)]">
-                管理模式 · 可编辑或删除课程
-              </span>
-            )}
-          </div>
+          <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
+            {courseSummaries.length} 门课程
+          </span>
 
           <div className="flex items-center gap-2">
             <button
@@ -361,7 +311,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                 {manageMode ? (
                   <>
                     <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
-                    <span>完成管理</span>
+                    <span>完成</span>
                   </>
                 ) : (
                   <>
@@ -492,7 +442,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                       )}
                     </div>
 
-                    {/* Class schedule pills */}
                     {item.slots.length > 0 && (
                       <div className="mt-3.5 flex flex-wrap gap-1.5">
                         {item.slots.slice(0, 2).map((slot) => (
@@ -514,7 +463,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                       </div>
                     )}
 
-                    {/* Next upcoming task */}
                     {!manageMode && item.nextTask && nextCountdown && (
                       <div className="mt-3.5 rounded-[16px] bg-[var(--surface-tonal)]/75 px-3.5 py-2.5">
                         <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -538,7 +486,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                     )}
                   </div>
 
-                  {/* Footer: Metrics OR Manage Actions */}
                   {manageMode ? (
                     <div
                       onClick={(e) => e.stopPropagation()}
@@ -595,12 +542,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                           {item.fileCount}
                         </strong>
                       </span>
-                      <span className="tabular-nums">
-                        便签{" "}
-                        <strong className="font-semibold text-[var(--ink-primary)]">
-                          {item.noteCount}
-                        </strong>
-                      </span>
                     </div>
                   )}
                 </div>
@@ -647,7 +588,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
     .filter((s) => s.course === activeCourse)
     .sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime));
 
-  const courseNotes = notes.filter((n) => n.course === activeCourse);
   const activeTaskCount = courseTasks.filter((t) => t.status !== "completed").length;
 
   return (
@@ -685,17 +625,15 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
               <CourseIconGlyph iconKey={activeIconKey} className="h-5 w-5" strokeWidth={2} />
             </span>
 
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[20px] font-bold tracking-[-0.025em]">
-                  {activeCourse}
-                </h2>
-                {activeSemester && (
-                  <span className="rounded-full bg-white/60 px-2.5 py-0.5 text-[11.5px] font-semibold dark:bg-black/20">
-                    {activeSemester}
-                  </span>
-                )}
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-[20px] font-bold tracking-[-0.025em]">
+                {activeCourse}
+              </h2>
+              {activeSemester && (
+                <span className="rounded-full bg-white/60 px-2.5 py-0.5 text-[11.5px] font-semibold dark:bg-black/20">
+                  {activeSemester}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -759,7 +697,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
         </div>
       </div>
 
-      {/* Two-Column Course Hub Workspace */}
+      {/* Two-Column Course Hub: Tasks & Files */}
       <div className="grid flex-1 grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Left: Course Tasks */}
         <section className="native-widget p-5 lg:col-span-7">
@@ -875,145 +813,69 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
           )}
         </section>
 
-        {/* Right: Course Files + Warm Paper Course Notes */}
-        <div className="space-y-4 lg:col-span-5">
-          {/* Course Files */}
-          <section className="native-widget p-5">
-            <div className="mb-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
-                  <FolderOpen className="h-4 w-4" strokeWidth={2} />
-                </span>
-                <h3 className="text-[15px] font-semibold text-[var(--ink-primary)]">
-                  课件与文件
-                </h3>
-              </div>
-              <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--ink-secondary)]">
-                {courseFiles.length}
+        {/* Right: Course Files */}
+        <section className="native-widget p-5 lg:col-span-5">
+          <div className="mb-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
+                <FolderOpen className="h-4 w-4" strokeWidth={2} />
               </span>
+              <h3 className="text-[15px] font-semibold text-[var(--ink-primary)]">
+                课件与文件
+              </h3>
             </div>
+            <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--ink-secondary)]">
+              {courseFiles.length}
+            </span>
+          </div>
 
-            {courseFiles.length === 0 ? (
-              <div className="rounded-[18px] bg-[var(--surface-tonal)]/55 py-8 text-center text-[12.5px] text-[var(--ink-muted)]">
-                拖入文件
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                {courseFiles.map((file) => (
-                  <div
-                    key={file.id}
-                    className="tonal-tile group flex items-center justify-between gap-2 px-3 py-2"
+          {courseFiles.length === 0 ? (
+            <div className="rounded-[18px] bg-[var(--surface-tonal)]/55 py-12 text-center text-[12.5px] text-[var(--ink-muted)]">
+              拖入文件
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {courseFiles.map((file) => (
+                <div
+                  key={file.id}
+                  className="tonal-tile group flex items-center justify-between gap-2 px-3 py-2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => file.targetPath && window.baydesk.openFile(file.targetPath)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
                   >
-                    <button
-                      type="button"
-                      onClick={() => file.targetPath && window.baydesk.openFile(file.targetPath)}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
+                    <span
+                      style={{ backgroundColor: tonal.bg, color: tonal.ink }}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px]"
                     >
-                      <span
-                        style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px]"
+                      <FileText className="h-3.5 w-3.5" strokeWidth={1.9} />
+                    </span>
+                    <span className="truncate text-[13px] font-[520] text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
+                      {file.suggestedName}
+                    </span>
+                  </button>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span className="rounded-full bg-[var(--surface-card)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--ink-muted)]">
+                      {FILE_TYPE_LABELS[file.fileType]}
+                    </span>
+                    {file.targetPath && (
+                      <button
+                        type="button"
+                        onClick={() => window.baydesk.openFile(file.targetPath!)}
+                        title="打开"
+                        className="m3-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
                       >
-                        <FileText className="h-3.5 w-3.5" strokeWidth={1.9} />
-                      </span>
-                      <span className="truncate text-[13px] font-[520] text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
-                        {file.suggestedName}
-                      </span>
-                    </button>
-
-                    <div className="flex shrink-0 items-center gap-1">
-                      <span className="rounded-full bg-[var(--surface-card)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--ink-muted)]">
-                        {FILE_TYPE_LABELS[file.fileType]}
-                      </span>
-                      {file.targetPath && (
-                        <button
-                          type="button"
-                          onClick={() => window.baydesk.openFile(file.targetPath!)}
-                          title="打开"
-                          className="m3-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.9} />
-                        </button>
-                      )}
-                    </div>
+                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.9} />
+                      </button>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Warm Paper Course Notes */}
-          <section
-            style={{
-              backgroundColor: "var(--surface-note-bg)",
-              color: "var(--surface-note-ink)",
-            }}
-            className="native-widget-tonal p-5"
-          >
-            <div className="mb-3.5 flex items-center gap-2.5">
-              <span
-                style={{
-                  backgroundColor: "var(--surface-note-tonal)",
-                  color: "var(--surface-note-ink)",
-                }}
-                className="flex h-8 w-8 items-center justify-center rounded-full"
-              >
-                <StickyNote className="h-4 w-4" strokeWidth={2} />
-              </span>
-              <h3 className="text-[15px] font-semibold">便签</h3>
+                </div>
+              ))}
             </div>
-
-            <form onSubmit={handleAddCourseNote} className="mb-3 flex gap-2">
-              <input
-                value={noteDraft}
-                onChange={(e) => setNoteDraft(e.target.value)}
-                placeholder="记一条…"
-                style={{
-                  backgroundColor: "var(--surface-note-tonal)",
-                  color: "var(--surface-note-ink)",
-                }}
-                className="h-9 min-w-0 flex-1 rounded-full px-3.5 text-[12.5px] placeholder:opacity-55 focus:ring-2 focus:ring-[var(--accent)]/40 focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={savingNote || !noteDraft.trim()}
-                className="btn-primary m3-press !h-9 !px-3.5 !text-[12px]"
-              >
-                保存
-              </button>
-            </form>
-
-            {courseNotes.length === 0 ? (
-              <div
-                style={{ color: "var(--surface-note-muted)" }}
-                className="py-3 text-center text-[12.5px]"
-              >
-                暂无便签
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                {courseNotes.map((note) => (
-                  <div
-                    key={note.id}
-                    style={{ backgroundColor: "var(--surface-note-tonal)" }}
-                    className="group flex items-start justify-between gap-2 rounded-[14px] px-3.5 py-2.5"
-                  >
-                    <p className="min-w-0 flex-1 whitespace-pre-wrap text-[12.5px] leading-relaxed opacity-90">
-                      {note.content}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => window.baydesk.deleteNote(note.id)}
-                      aria-label="删除"
-                      className="m3-press flex h-6 w-6 shrink-0 items-center justify-center rounded-full opacity-0 transition-opacity hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] group-hover:opacity-100 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+          )}
+        </section>
       </div>
 
       {dragging && (

@@ -70,7 +70,7 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     minH: 3,
     maxW: 12,
     maxH: 8,
-    defaultW: 5,
+    defaultW: 6,
     defaultH: 4,
   },
   {
@@ -81,7 +81,7 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     minH: 4,
     maxW: 12,
     maxH: 14,
-    defaultW: 7,
+    defaultW: 6,
     defaultH: 12,
   },
   {
@@ -92,7 +92,7 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     minH: 4,
     maxW: 12,
     maxH: 10,
-    defaultW: 5,
+    defaultW: 6,
     defaultH: 6,
   },
   {
@@ -169,7 +169,7 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     minH: 2,
     maxW: 12,
     maxH: 3,
-    defaultW: 5,
+    defaultW: 6,
     defaultH: 2,
   },
   {
@@ -204,17 +204,17 @@ export function getFreeWidgetSpec(type: FreeWidgetType): FreeWidgetSpec {
   return SPEC_BY_TYPE.get(type) ?? FREE_WIDGET_SPECS[0];
 }
 
-// v7: Atomic 5:7 modular dashboard layout —
-// Left 5 cols (vertical breathing room): Hero (2) + Today Board (4) + Golden-Hours Schedule (6) = 12 rows;
-// Right 7 cols (full-height flush aligned): Extensible Modular Workspace Hub (12 rows).
-export const GRID_LAYOUT_VERSION = 7;
+// v8: Balanced 6:6 equal-width modular dashboard layout —
+// Left 6 cols: Hero (2) + Today Board (4) + Golden-Hours Schedule (6) = 12 rows;
+// Right 6 cols: Full-height Extensible Modular Workspace Hub (12 rows).
+export const GRID_LAYOUT_VERSION = 8;
 
 export function createDefaultGridLayout(): GridWidgetItem[] {
   return [
-    { instanceId: "hero-main", type: "hero", x: 0, y: 0, w: 5, h: 2 },
-    { instanceId: "board-main", type: "board", x: 0, y: 2, w: 5, h: 4 },
-    { instanceId: "schedule-main", type: "schedule", x: 0, y: 6, w: 5, h: 6 },
-    { instanceId: "workspace-main", type: "workspace", x: 5, y: 0, w: 7, h: 12 },
+    { instanceId: "hero-main", type: "hero", x: 0, y: 0, w: 6, h: 2 },
+    { instanceId: "board-main", type: "board", x: 0, y: 2, w: 6, h: 4 },
+    { instanceId: "schedule-main", type: "schedule", x: 0, y: 6, w: 6, h: 6 },
+    { instanceId: "workspace-main", type: "workspace", x: 6, y: 0, w: 6, h: 12 },
   ];
 }
 

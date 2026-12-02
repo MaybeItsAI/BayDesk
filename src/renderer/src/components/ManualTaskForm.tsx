@@ -308,26 +308,24 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         <button
           type="button"
           onClick={() => handleSelectKind("task")}
-          className={`m3-press flex flex-col items-start rounded-[18px] px-3.5 py-2.5 text-left transition-all cursor-pointer ${
+          className={`m3-press flex h-10 items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-all cursor-pointer ${
             kind === "task"
               ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
               : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
         >
-          <span className="text-[13px] font-semibold">任务</span>
-          <span className="mt-0.5 text-[11px] opacity-80">有截止时间，可提前完成（作业、问卷）</span>
+          任务
         </button>
         <button
           type="button"
           onClick={() => handleSelectKind("event")}
-          className={`m3-press flex flex-col items-start rounded-[18px] px-3.5 py-2.5 text-left transition-all cursor-pointer ${
+          className={`m3-press flex h-10 items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-all cursor-pointer ${
             kind === "event"
               ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
               : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
         >
-          <span className="text-[13px] font-semibold">日程</span>
-          <span className="mt-0.5 text-[11px] opacity-80">到点进行，过时间自动结束（讲座、课程）</span>
+          日程
         </button>
       </div>
 
@@ -358,11 +356,11 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         })}
       </div>
 
-      {/* Course Selector (Only bound to homework tasks) */}
+      {/* Course Selector */}
       {schema.showCourse && (
         <div className="space-y-1.5">
           <div className="text-[11.5px] font-medium text-[var(--ink-muted)]">
-            所属课程（仅作业绑定课程）
+            所属课程
           </div>
           {courses.length === 0 ? (
             <div className="flex items-center gap-2 rounded-[12px] bg-[var(--surface-tonal)] p-2">
@@ -375,7 +373,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                     void handleQuickAddCourse();
                   }
                 }}
-                placeholder="尚未设置课程，可输入课程名快速添加（可选）"
+                placeholder="输入课程名"
                 className="min-w-0 flex-1 bg-transparent px-1.5 text-[12px] text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none"
               />
               <button

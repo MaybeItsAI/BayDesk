@@ -496,14 +496,9 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
         </div>
       ) : (
         <div className="mb-4 flex shrink-0 items-center justify-between gap-2 select-none">
-          <div className="flex min-w-0 items-center gap-2">
-            <h3 className="text-[16px] font-semibold tracking-[-0.018em] text-[var(--ink-primary)]">
-              工作区
-            </h3>
-            <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--ink-secondary)]">
-              {visibleModules.length} 模块
-            </span>
-          </div>
+          <h3 className="text-[16px] font-semibold tracking-[-0.018em] text-[var(--ink-primary)]">
+            工作区
+          </h3>
 
           <div data-widget-control="true" className="flex items-center gap-1.5">
             {onChangeEnabledModules && (
@@ -540,10 +535,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           <div key="launcher" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3.5">
             {/* Inline Module Customization Bar */}
             {configuringModules && onChangeEnabledModules && (
-              <div className="shrink-0 rounded-[20px] bg-[var(--surface-subtle)] p-3.5">
-                <div className="mb-2 text-[12px] font-semibold text-[var(--ink-secondary)]">
-                  自由勾选工作区显示的功能模块（后续插件将自动注册到此列表）
-                </div>
+              <div className="shrink-0 rounded-[20px] bg-[var(--surface-subtle)] p-3">
                 <div className="flex flex-wrap gap-2">
                   {allModules.map((mod) => {
                     const enabled = resolvedEnabledIds.includes(mod.id);
@@ -608,7 +600,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                       type="button"
                       onClick={() => setActiveModuleId(mod.id)}
                       style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-                      className="m3-press group relative flex min-h-[138px] flex-col justify-between rounded-[24px] p-5 text-left transition-shadow hover:shadow-[var(--shadow-card-hover)] cursor-pointer"
+                      className="m3-press group relative flex min-h-[112px] flex-col justify-between rounded-[24px] p-5 text-left transition-shadow hover:shadow-[var(--shadow-card-hover)] cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-white/70 text-current shadow-[var(--shadow-xs)] dark:bg-black/25">
@@ -636,42 +628,24 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                         </div>
                       </div>
 
-                      <div className="mt-4 min-w-0">
-                        <div className="truncate text-[16px] font-bold tracking-[-0.02em]">
-                          {mod.title}
-                        </div>
-                        <div
-                          style={{ color: tonal.muted }}
-                          className="mt-1 line-clamp-2 text-[12px] leading-snug font-medium"
-                        >
-                          {mod.subtitle}
-                        </div>
+                      <div className="mt-4 truncate text-[16px] font-bold tracking-[-0.02em]">
+                        {mod.title}
                       </div>
                     </button>
                   );
                 })}
 
-                {/* Extensible Plugin Architecture Slot */}
+                {/* Extensible Plugin Slot */}
                 <button
                   type="button"
                   onClick={() => setConfiguringModules(true)}
-                  className="m3-press flex min-h-[138px] flex-col justify-between rounded-[24px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)] p-5 text-left text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  className="m3-press flex min-h-[112px] flex-col justify-between rounded-[24px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)] p-5 text-left text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
-                  <div className="flex items-start justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-[var(--surface-card)] text-[var(--accent)] shadow-[var(--shadow-xs)]">
-                      <Puzzle className="h-5 w-5" strokeWidth={2} />
-                    </span>
-                    <span className="rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
-                      模块化扩展
-                    </span>
-                  </div>
-                  <div className="mt-4">
-                    <div className="text-[15px] font-bold tracking-[-0.015em] text-[var(--ink-primary)]">
-                      扩展与插件位
-                    </div>
-                    <div className="mt-1 text-[12px] leading-snug text-[var(--ink-muted)]">
-                      按需开关模块，后续支持自由接入自定义插件并与看板实时联动
-                    </div>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-[var(--surface-card)] text-[var(--accent)] shadow-[var(--shadow-xs)]">
+                    <Puzzle className="h-5 w-5" strokeWidth={2} />
+                  </span>
+                  <div className="mt-4 text-[15px] font-bold tracking-[-0.015em] text-[var(--ink-primary)]">
+                    扩展与插件
                   </div>
                 </button>
               </div>
@@ -926,7 +900,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               onBlur={() => {
                 if (noteDirty) void saveNoteNow(noteContent, activeNoteId);
               }}
-              placeholder="写下今日安排、灵感或阶段计划，随时用 AI 一键拆解为日程同步到左侧看板…"
+              placeholder="写下计划或灵感…"
               style={{ color: "var(--surface-note-ink)" }}
               className="min-h-0 flex-1 resize-none bg-transparent text-[14px] leading-relaxed placeholder:opacity-45 focus:outline-none"
             />
@@ -1289,7 +1263,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                                   {WEEKDAY_NAMES[nextClass.weekday]} {nextClass.startTime}
                                 </span>
                               )}
-                              {!semester && !nextClass && <span>点击进入课程空间</span>}
                             </div>
                           </div>
                         </button>

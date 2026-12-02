@@ -192,15 +192,10 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
         </div>
       </div>
 
-      {/* Android 15/16 Material You Tri-Color Dynamic Swatches */}
+      {/* Dynamic Color Swatches */}
       <div className="space-y-3 border-t border-[var(--border-subtle)] pt-5">
-        <div className="flex items-baseline justify-between">
-          <span className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
-            动态主题色（Material You）
-          </span>
-          <span className="text-[11.5px] text-[var(--ink-muted)]">
-            主色 · 辅助 · 点睛三色联动
-          </span>
+        <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
+          主题色
         </div>
         <div className="grid grid-cols-5 gap-2.5">
           {ACCENT_OPTIONS.map((opt) => {

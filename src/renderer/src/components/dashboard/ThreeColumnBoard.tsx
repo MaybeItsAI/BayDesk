@@ -468,7 +468,6 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
     dotColor: string;
     items: BoardEntry[];
     render: (entry: BoardEntry) => React.ReactNode;
-    emptyText: string;
   }> = [
     {
       key: "todo",
@@ -476,7 +475,6 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
       dotColor: "var(--ink-muted)",
       items: todoItems,
       render: renderTodoRow,
-      emptyText: "今日清闲",
     },
     {
       key: "ongoing",
@@ -484,7 +482,6 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
       dotColor: "var(--accent)",
       items: ongoingItems,
       render: renderOngoingRow,
-      emptyText: "暂无进行项",
     },
     {
       key: "done",
@@ -492,18 +489,18 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
       dotColor: "var(--tone-success-ink)",
       items: doneItems,
       render: renderDoneRow,
-      emptyText: "暂无记录",
     },
   ];
 
   const activeLaneIdx = lanes.findIndex((l) => l.key === narrowLane);
   const currentNarrowLane = lanes[Math.max(0, activeLaneIdx)];
+  const activeCount = todoItems.length + ongoingItems.length;
 
   return (
     <div className="native-widget flex h-full min-h-0 flex-col p-5">
       <WidgetHeader
         title="今日看板"
-        count={todoItems.length + ongoingItems.length}
+        count={activeCount > 0 ? activeCount : undefined}
         className={isNarrow ? "mb-2.5" : "mb-3"}
         actions={
           <WidgetIconButton label="新建待办" onClick={onQuickCreate}>
@@ -543,9 +540,11 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
                     ? "进行中"
                     : "已完成"}
               </span>
-              <span className="tabular-nums text-[11px] opacity-70">
-                {lane.items.length}
-              </span>
+              {lane.items.length > 0 && (
+                <span className="tabular-nums text-[11px] opacity-70">
+                  {lane.items.length}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -557,13 +556,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
           className="flex min-h-0 flex-1 flex-col rounded-[20px] bg-[var(--surface-subtle)] p-2.5"
         >
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-            {currentNarrowLane.items.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-[12.5px] text-[var(--ink-faint)]">
-                {currentNarrowLane.emptyText}
-              </div>
-            ) : (
-              currentNarrowLane.items.map(currentNarrowLane.render)
-            )}
+            {currentNarrowLane.items.map(currentNarrowLane.render)}
           </div>
         </div>
       ) : (
@@ -581,18 +574,14 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
                   />
                   <span>{lane.label}</span>
                 </span>
-                <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-1.5 py-px text-[11px] font-semibold text-[var(--ink-muted)]">
-                  {lane.items.length}
-                </span>
+                {lane.items.length > 0 && (
+                  <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-1.5 py-px text-[11px] font-semibold text-[var(--ink-muted)]">
+                    {lane.items.length}
+                  </span>
+                )}
               </div>
               <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
-                {lane.items.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-[12px] text-[var(--ink-faint)]">
-                    {lane.emptyText}
-                  </div>
-                ) : (
-                  lane.items.map(lane.render)
-                )}
+                {lane.items.map(lane.render)}
               </div>
             </div>
           ))}

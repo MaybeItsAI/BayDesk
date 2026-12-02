@@ -431,14 +431,13 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => setKind("task")}
-                className={`m3-press rounded-[16px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                className={`m3-press flex h-10 items-center justify-center rounded-full px-3.5 text-center transition-colors cursor-pointer ${
                   kind === "task"
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
                     : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
                 }`}
               >
                 <div className="text-[13px] font-semibold">任务</div>
-                <div className="mt-0.5 text-[11px] opacity-80">有截止时间，可提前完成</div>
               </button>
               <button
                 type="button"
@@ -446,14 +445,13 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                   setKind("event");
                   setCourseOrOrg("");
                 }}
-                className={`m3-press rounded-[16px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                className={`m3-press flex h-10 items-center justify-center rounded-full px-3.5 text-center transition-colors cursor-pointer ${
                   kind === "event"
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
                     : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
                 }`}
               >
                 <div className="text-[13px] font-semibold">日程</div>
-                <div className="mt-0.5 text-[11px] opacity-80">到点进行，过时自动结束</div>
               </button>
             </div>
           </div>
@@ -473,16 +471,14 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             return (
               <div className="space-y-2">
                 <label className="block text-[12px] font-semibold text-[var(--ink-muted)]">
-                  所属课程（仅作业绑定课程）
+                  所属课程
                 </label>
                 {!courseOrOrg && (activeTask.suggestedCourse || courses.length === 0) && (
                   <div className="space-y-2.5 rounded-[18px] bg-[var(--surface-secondary-container)] p-3.5 text-[var(--surface-secondary-on-container)]">
                     <div className="flex items-center gap-2 text-[12px] font-semibold">
                       <BookOpen className="h-4 w-4 shrink-0 text-[var(--accent)]" strokeWidth={2} />
                       <span>
-                        {activeTask.suggestedCourse
-                          ? "未配置该课程，已为你自动识别，请确认添加："
-                          : "尚未设置课程，当前作业暂不归属任何课程"}
+                        {activeTask.suggestedCourse ? "未配置该课程" : "未绑定课程"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">

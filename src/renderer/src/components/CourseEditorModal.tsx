@@ -4,7 +4,6 @@ import {
   Clock,
   MapPin,
   Plus,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -261,7 +260,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
               ref={nameInputRef}
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="例如：线性代数、数据结构、大学物理…"
+              placeholder="课程名称"
               className="ui-input w-full"
             />
             {isDuplicate && (
@@ -339,21 +338,18 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
               id="course-semester-input"
               value={semester}
               onChange={(e) => setSemester(e.target.value)}
-              placeholder="或手动输入，如 2026-2027 第一学期"
+              placeholder="学期（如 2026 秋）"
               className="ui-input w-full !h-9.5 !text-[13px]"
             />
           </div>
 
-          {/* 4. Timetable / Schedule Slots (Extensible Section) */}
+          {/* 4. Timetable / Schedule Slots */}
           <div className="space-y-2.5 rounded-[20px] bg-[var(--surface-subtle)] p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-[var(--accent)]" strokeWidth={2} />
                 <span className="text-[13px] font-semibold text-[var(--ink-primary)]">
-                  课程表关联
-                </span>
-                <span className="rounded-full bg-[var(--surface-tonal)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--ink-muted)]">
-                  选填 · 可扩展
+                  课程表
                 </span>
               </div>
 
@@ -446,7 +442,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                   <input
                     value={slotLocation}
                     onChange={(e) => setSlotLocation(e.target.value)}
-                    placeholder="教室或地点（选填）"
+                    placeholder="地点"
                     className="ui-input !h-9 flex-1 !rounded-[12px] !text-[12.5px]"
                   />
                   <button
@@ -466,11 +462,6 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                 </div>
               </div>
             )}
-
-            <div className="flex items-center gap-1.5 text-[11.5px] text-[var(--ink-muted)]">
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" strokeWidth={2} />
-              <span>已与日程日历实时联动，后续支持课表插件自动导入与排课扩展</span>
-            </div>
           </div>
         </div>
 

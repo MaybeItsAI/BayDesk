@@ -211,15 +211,15 @@ test("2D freeform grid engine preserves whitespace, resolves collisions without 
   assert.equal(added.type, "course");
   assert.equal(normalized.some((it) => rectsOverlap(it, added)), false);
 
-  // Default layout is overlap-free, 5:7 flush-aligned, & narrow projection is overlap-free
+  // Default layout is overlap-free, 6:6 equal-width flush-aligned, & narrow projection is overlap-free
   const defaults = createDefaultGridLayout();
   assert.deepEqual(
     defaults.map((w) => [w.type, w.x, w.y, w.w, w.h]),
     [
-      ["hero", 0, 0, 5, 2],
-      ["board", 0, 2, 5, 4],
-      ["schedule", 0, 6, 5, 6],
-      ["workspace", 5, 0, 7, 12],
+      ["hero", 0, 0, 6, 2],
+      ["board", 0, 2, 6, 4],
+      ["schedule", 0, 6, 6, 6],
+      ["workspace", 6, 0, 6, 12],
     ]
   );
   for (let i = 0; i < defaults.length; i++) {

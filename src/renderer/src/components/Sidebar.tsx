@@ -1,6 +1,5 @@
 import React from "react";
 import { Plus } from "lucide-react";
-import appIcon from "../assets/app-icon.png";
 import { APP_SHORTCUT_SPECS } from "../lib/appShortcuts";
 import { formatShortcut } from "../lib/shortcut";
 import {
@@ -80,40 +79,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     createShortcutLabel ?? formatShortcut(APP_SHORTCUT_SPECS.createNew, isMac);
 
   return (
-    <aside className="flex w-[84px] shrink-0 flex-col items-center bg-[var(--sidebar-bg)] pb-4 select-none">
-      {/* Brand Mark / Window Drag Area */}
+    <aside className="flex w-[84px] shrink-0 flex-col items-center bg-[var(--sidebar-bg)] pb-5 select-none">
+      {/* Top Window Drag Spacer */}
       <div
         onDoubleClick={onToggleMaximize}
-        className={`drag-region flex w-full shrink-0 items-center justify-center ${
-          isMac ? "h-[76px] pt-[30px]" : "h-[62px]"
-        }`}
-      >
-        <div
-          title="BayDesk"
-          className="no-drag flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--surface-card)] shadow-[var(--shadow-xs)]"
-        >
-          <img
-            src={appIcon}
-            alt="BayDesk"
-            draggable={false}
-            className="h-[23px] w-[23px] object-contain"
-          />
-        </div>
-      </div>
-
-      {/* Material 3 Floating Action Button (Standard Squircle FAB) */}
-      <div className="mt-1 mb-4 flex justify-center">
-        <button
-          type="button"
-          onClick={onOpenCreate}
-          title={`新建 (${fabShortcut})`}
-          aria-label="新建"
-          aria-keyshortcuts="Control+N Meta+N"
-          className="m3-fab h-[48px] w-[48px]"
-        >
-          <Plus className="h-[22px] w-[22px]" strokeWidth={2.25} />
-        </button>
-      </div>
+        className={`drag-region w-full shrink-0 ${isMac ? "h-[48px]" : "h-[24px]"}`}
+      />
 
       {/* Material 3 Navigation Rail Destinations with Spring Gliding Indicator */}
       <nav className="relative flex w-full flex-col items-center">
@@ -177,6 +148,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       <div className="flex-1" />
+
+      {/* Material 3 Floating Action Button — Bottom Left */}
+      <div className="flex justify-center pt-3">
+        <button
+          type="button"
+          onClick={onOpenCreate}
+          title={`新建 (${fabShortcut})`}
+          aria-label="新建"
+          aria-keyshortcuts="Control+N Meta+N"
+          className="m3-fab h-[48px] w-[48px]"
+        >
+          <Plus className="h-[22px] w-[22px]" strokeWidth={2.25} />
+        </button>
+      </div>
     </aside>
   );
 };

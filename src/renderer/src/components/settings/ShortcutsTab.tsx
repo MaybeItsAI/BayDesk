@@ -209,12 +209,8 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Intro & Reset All */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12.5px] text-[var(--ink-muted)]">
-          点击任意快捷键即可重新录制，自动检测应用内与系统热键冲突
-        </p>
-        {hasAnyCustom && (
+      {hasAnyCustom && (
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={resetAllShortcuts}
@@ -223,8 +219,8 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
             <span>恢复默认</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Section 1: In-App Shortcuts */}
       <div className="overflow-hidden rounded-[20px] bg-[var(--surface-subtle)] divide-y divide-[var(--border-subtle)]">
@@ -304,7 +300,7 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
-              快捷悬浮框（全局热键）
+              快捷悬浮框
             </span>
             <span
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
