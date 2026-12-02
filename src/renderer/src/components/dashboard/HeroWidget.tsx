@@ -274,39 +274,36 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false);
       }}
       onDrop={handleDrop}
-      className={`hero-widget native-widget-tonal relative flex flex-col justify-between gap-3 overflow-hidden px-5 py-4 ${
+      className={`hero-widget native-widget-tonal relative flex flex-col justify-between gap-3 overflow-hidden px-5 py-4.5 ${
         item ? "h-full" : ""
       } ${dragOver ? "ring-2 ring-[var(--accent)] ring-inset" : ""}`}
     >
-      {/* Subtle ambient accent glow */}
-      <span aria-hidden="true" className="hero-glow pointer-events-none absolute -top-28 -right-20 h-72 w-72 rounded-full" />
-
-      {/* Greeting + summary */}
+      {/* Greeting + At-a-Glance Summary */}
       <div className="relative min-w-0">
         <div className="flex items-baseline justify-between gap-3">
           <div className="flex min-w-0 items-baseline gap-2.5">
-            <h2 className="truncate text-[20px] leading-tight font-bold tracking-[-0.03em] text-[var(--ink-primary)]">
+            <h2 className="truncate text-[21px] leading-tight font-bold tracking-[-0.03em] text-[var(--surface-primary-on-container)]">
               {greetingFor(now.getHours())}
               {userName ? `，${userName}` : ""}
             </h2>
-            <span className="tabular-nums shrink-0 text-[12px] font-medium text-[var(--ink-muted)]">
+            <span className="tabular-nums shrink-0 text-[12.5px] font-medium text-[var(--surface-primary-muted)]">
               {now.getMonth() + 1}月{now.getDate()}日 {WEEKDAY_CN[now.getDay()]}
             </span>
           </div>
-          <span className="tabular-nums shrink-0 text-[12.5px] font-semibold tracking-[-0.01em] text-[var(--surface-primary-on-container)]/55">
+          <span className="tabular-nums shrink-0 rounded-full bg-[var(--surface-card)]/55 px-2.5 py-0.5 text-[12.5px] font-semibold tracking-[-0.01em] text-[var(--surface-primary-on-container)]">
             {liveClock}
           </span>
         </div>
 
         {(parts.length > 0 || nextLine) && (
           <div
-            className={`mt-1 flex min-w-0 items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-[var(--ink-secondary)] ${
+            className={`mt-1.5 flex min-w-0 items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--surface-primary-muted)] ${
               isTall ? "flex-wrap" : "flex-nowrap overflow-hidden"
             }`}
           >
             {parts.map((p, i) => (
               <React.Fragment key={p.key}>
-                {i > 0 && <span className="shrink-0 text-[var(--ink-faint)]">·</span>}
+                {i > 0 && <span className="shrink-0 opacity-45">·</span>}
                 {p.onClick ? (
                   <button
                     type="button"
@@ -317,13 +314,13 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
                         ? "text-[var(--tone-danger-ink)]"
                         : p.tone === "accent"
                           ? "text-[var(--accent-ink)]"
-                          : "text-[var(--ink-primary)]"
+                          : "text-[var(--surface-primary-on-container)]"
                     }`}
                   >
                     {p.text}
                   </button>
                 ) : (
-                  <span className="shrink-0 font-semibold text-[var(--ink-primary)]">
+                  <span className="shrink-0 font-semibold text-[var(--surface-primary-on-container)]">
                     {p.text}
                   </span>
                 )}
@@ -331,26 +328,26 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
             ))}
             {nextLine && (
               <>
-                {parts.length > 0 && <span className="shrink-0 text-[var(--ink-faint)]">·</span>}
-                <span className="min-w-0 truncate text-[var(--ink-muted)]">{nextLine}</span>
+                {parts.length > 0 && <span className="shrink-0 opacity-45">·</span>}
+                <span className="min-w-0 truncate">{nextLine}</span>
               </>
             )}
           </div>
         )}
       </div>
 
-      {/* AI capture bar */}
+      {/* Google Gemini / Pixel Search Pill Bar */}
       <div className={`relative ${isTall ? "space-y-2" : ""}`}>
         <div
           data-no-drag="true"
-          className={`flex items-center gap-1.5 rounded-[16px] border bg-[var(--surface-card)] py-1.5 pr-1.5 pl-3 transition-[border-color,box-shadow] duration-200 ${
+          className={`flex h-[46px] items-center gap-2 rounded-full bg-[var(--surface-card)] py-1.5 pr-1.5 pl-4 transition-[box-shadow] duration-200 ${
             focused || dragOver
-              ? "border-[var(--accent)]/55 shadow-[0_0_0_4px_var(--accent-soft)]"
-              : "border-[var(--widget-edge)] shadow-[var(--shadow-xs)]"
+              ? "shadow-[var(--shadow-sm)] ring-2 ring-[var(--accent)]"
+              : "shadow-[var(--shadow-xs)]"
           }`}
         >
           <Sparkles
-            className={`h-4 w-4 shrink-0 text-[var(--accent)] ${busy ? "animate-pulse" : ""}`}
+            className={`h-[17px] w-[17px] shrink-0 text-[var(--accent)] ${busy ? "animate-pulse" : ""}`}
             strokeWidth={2.1}
           />
 
@@ -362,12 +359,12 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
                 composer.setAttachedImage(null);
               }}
               title="移除附件"
-              className="inline-flex max-w-[160px] shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] py-0.5 pr-1.5 pl-2 text-[11.5px] font-medium text-[var(--accent-ink)] cursor-pointer"
+              className="inline-flex max-w-[160px] shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] py-1 pr-2 pl-2.5 text-[12px] font-semibold text-[var(--accent-ink)] cursor-pointer"
             >
               {attachedDoc ? (
-                <FileText className="h-3 w-3 shrink-0" strokeWidth={2} />
+                <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
               ) : (
-                <ImageIcon className="h-3 w-3 shrink-0" strokeWidth={2} />
+                <ImageIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
               )}
               <span className="truncate">{attachmentName}</span>
               <X className="h-3 w-3 shrink-0" strokeWidth={2.2} />
@@ -388,15 +385,15 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
                 handleSubmit();
               }
             }}
-            placeholder={dragOver ? "松开解析" : "粘贴通知、截图或拖入文档…"}
-            className="h-6 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-0.5 text-[13px] leading-5 text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+            placeholder={dragOver ? "松开立即 AI 解析…" : "粘贴通知、截图或拖入文档，AI 自动录入日程…"}
+            className="h-6 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-0.5 text-[13.5px] leading-5 text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none"
           />
 
           {!hasApiKey && (
             <button
               type="button"
               onClick={onOpenApiSettings}
-              className="hidden shrink-0 items-center gap-1 rounded-full bg-[var(--tone-amber-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--tone-amber-ink)] cursor-pointer sm:inline-flex"
+              className="hidden shrink-0 items-center gap-1 rounded-full bg-[var(--tone-amber-bg)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--tone-amber-ink)] cursor-pointer sm:inline-flex"
             >
               <KeyRound className="h-3 w-3" strokeWidth={2} />
               配置 AI
@@ -409,7 +406,7 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
             onClick={handlePick}
             aria-label="添加附件"
             title="添加截图或文档"
-            className="apple-press flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] disabled:opacity-40 cursor-pointer"
+            className="m3-icon-btn h-[34px] w-[34px] shrink-0 disabled:opacity-40"
           >
             <Paperclip className="h-4 w-4" strokeWidth={2} />
           </button>
@@ -419,7 +416,7 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
             onClick={handleSubmit}
             aria-label="AI 解析"
             title="AI 解析 (Enter)"
-            className="apple-press flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:bg-[var(--surface-tonal)] disabled:text-[var(--ink-faint)] cursor-pointer disabled:cursor-default"
+            className="m3-press flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:bg-[var(--surface-tonal)] disabled:text-[var(--ink-faint)] dark:text-[#0b1830] dark:disabled:text-[var(--ink-faint)] cursor-pointer disabled:cursor-default"
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
@@ -466,7 +463,7 @@ export const CandidatesDialog: React.FC<{
   return createPortal(
     <div
       data-no-drag="true"
-      className="no-drag fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(15,20,35,0.28)] p-6 backdrop-blur-[3px]"
+      className="no-drag fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(15,20,35,0.28)] p-6 backdrop-blur-[4px]"
       onPointerDown={(e) => {
         // React bubbles portal events to the grid cell; keep them from arming widget drag.
         e.stopPropagation();
@@ -476,14 +473,14 @@ export const CandidatesDialog: React.FC<{
       <div
         role="dialog"
         aria-label="AI 识别结果"
-        className="ui-dialog flex max-h-[80vh] w-full max-w-[480px] flex-col rounded-[22px] p-5"
+        className="ui-dialog flex max-h-[82vh] w-full max-w-[500px] flex-col rounded-[28px] p-6"
       >
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-[var(--accent-soft)] text-[var(--accent)]">
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={2.1} />
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
+              <Sparkles className="h-4 w-4" strokeWidth={2.1} />
             </span>
-            <span className="text-[14.5px] font-semibold text-[var(--ink-primary)]">
+            <span className="text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
               AI 识别到 {count} 条日程
             </span>
           </div>
@@ -491,7 +488,7 @@ export const CandidatesDialog: React.FC<{
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="m3-icon-btn h-8 w-8"
           >
             <X className="h-4 w-4" strokeWidth={2} />
           </button>

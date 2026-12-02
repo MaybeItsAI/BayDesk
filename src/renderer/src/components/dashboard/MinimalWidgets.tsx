@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUp,
   ArrowUpRight,
-  BarChart3,
   BookOpen,
   CalendarClock,
   Check,
@@ -17,7 +16,6 @@ import {
   Paperclip,
   Plus,
   Sparkles,
-  StickyNote,
   Trash2,
   X,
 } from "lucide-react";
@@ -171,16 +169,21 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
         type="button"
         onClick={onNavigateToCourses}
         style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-        className="native-widget-tonal apple-press flex h-full w-full flex-col justify-between p-4 text-left cursor-pointer"
+        className="native-widget-tonal m3-press flex h-full w-full flex-col justify-between p-5 text-left cursor-pointer"
       >
         <div className="flex items-start justify-between">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/55 dark:bg-white/10">
-            <BookOpen className="h-4 w-4" strokeWidth={2} />
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/60 dark:bg-white/10">
+            <BookOpen className="h-4.5 w-4.5" strokeWidth={2.1} />
           </span>
-          <ArrowUpRight className="h-4 w-4 opacity-55" strokeWidth={2} />
+          <ArrowUpRight className="h-4.5 w-4.5 opacity-60" strokeWidth={2.1} />
         </div>
-        <div className="min-w-0">
-          <div className="truncate text-[13.5px] font-semibold">添加课程</div>
+        <div className="min-w-0 space-y-0.5">
+          <div className="truncate text-[15px] font-bold tracking-[-0.015em]">
+            添加课程
+          </div>
+          <div style={{ color: tonal.muted }} className="truncate text-[12px] font-medium">
+            点击进入课程空间
+          </div>
         </div>
       </button>
     );
@@ -211,34 +214,34 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
       type="button"
       onClick={() => onSelectCourse(boundCourse)}
       style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-      className={`native-widget-tonal apple-press flex h-full w-full flex-col justify-between p-4 text-left cursor-pointer ${
+      className={`native-widget-tonal m3-press flex h-full w-full flex-col justify-between p-5 text-left cursor-pointer ${
         isSelected ? "ring-2 ring-[var(--accent)] ring-inset" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-baseline gap-1">
-          <span className="tabular-nums text-[28px] leading-none font-bold tracking-[-0.04em]">
+        <div className="flex items-baseline gap-1.5">
+          <span className="tabular-nums text-[36px] leading-none font-bold tracking-[-0.045em]">
             {active.length}
           </span>
-          <span style={{ color: tonal.muted }} className="text-[11px] font-medium">
+          <span style={{ color: tonal.muted }} className="text-[12px] font-semibold">
             {active.length > 0 ? "待办" : "已清零"}
           </span>
         </div>
         <ProgressRing
-          percent={progress > 0 ? progress : active.length > 0 ? 10 : 100}
+          percent={progress > 0 ? progress : active.length > 0 ? 12 : 100}
           strokeColor={tonal.bar}
-          size={isCompactSquare ? 24 : 28}
+          size={isCompactSquare ? 28 : 34}
         />
       </div>
 
-      <div className="min-w-0 space-y-0.5">
-        <div className="truncate text-[13.5px] font-semibold tracking-[-0.015em]">
+      <div className="min-w-0 space-y-1">
+        <div className="truncate text-[15.5px] font-bold tracking-[-0.02em]">
           {boundCourse}
         </div>
         {isExpanded && (nextTask || nextClass) && (
           <div
             style={{ color: tonal.muted }}
-            className="truncate text-[11px] font-medium"
+            className="truncate text-[12px] font-medium"
           >
             {nextTask
               ? `${getCountdownSummary(nextTask.dueDatetime, nowMs).label} · ${nextTask.title}`
@@ -335,9 +338,8 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
   if (item.h <= 2) {
     const tone = nextBlock ? blockTone(nextBlock, courses) : null;
     return (
-      <div className="native-widget flex h-full flex-col justify-between p-4">
+      <div className="native-widget flex h-full flex-col justify-between p-5">
         <WidgetHeader
-          icon={<CalendarClock className="h-3.5 w-3.5" strokeWidth={2.1} />}
           title="接下来"
           count={remaining}
           actions={addButton}
@@ -456,9 +458,8 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
   }
 
   return (
-    <div className="native-widget flex h-full flex-col p-4">
+    <div className="native-widget flex h-full flex-col p-5">
       <WidgetHeader
-        icon={<CalendarClock className="h-3.5 w-3.5" strokeWidth={2.1} />}
         title="今日安排"
         count={remaining}
         actions={addButton}
@@ -696,9 +697,8 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
   }
 
   return (
-    <div className="native-widget flex h-full flex-col p-4">
+    <div className="native-widget flex h-full flex-col p-5">
       <WidgetHeader
-        icon={<ListTodo className="h-3.5 w-3.5" strokeWidth={2.1} />}
         title="待办"
         count={filtered.length}
         className="mb-3"
@@ -1013,21 +1013,15 @@ export const NoteWidget: React.FC<NoteWidgetProps> = ({
         backgroundColor: "var(--surface-note-bg)",
         color: "var(--surface-note-ink)",
       }}
-      className="native-widget-tonal flex h-full flex-col p-4"
+      className="native-widget-tonal flex h-full flex-col p-5"
     >
-      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span
-            style={{ backgroundColor: "var(--surface-note-tonal)" }}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]"
-          >
-            <StickyNote className="h-3.5 w-3.5 opacity-80" strokeWidth={2.1} />
-          </span>
-          <span className="truncate text-[14px] font-semibold tracking-[-0.01em]">便签</span>
+          <span className="truncate text-[16px] font-semibold tracking-[-0.018em]">便签</span>
           {dirty && (
             <span
               style={{ color: "var(--surface-note-muted)" }}
-              className="shrink-0 text-[10.5px] font-medium"
+              className="shrink-0 text-[11px] font-medium"
             >
               保存中
             </span>
@@ -1164,13 +1158,10 @@ export const ReviewWidget: React.FC<ReviewWidgetProps> = ({
   const total = reviewTasks.length + reviewFiles.length;
 
   return (
-    <div className="native-widget flex h-full flex-col p-4">
+    <div className="native-widget flex h-full flex-col p-5">
       <WidgetHeader
-        icon={<Inbox className="h-3.5 w-3.5" strokeWidth={2.1} />}
         title="待确认"
         count={total}
-        iconBg="var(--tone-amber-bg)"
-        iconInk="var(--tone-amber-ink)"
         className="mb-3"
       />
 
@@ -1321,16 +1312,13 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
         }
       }}
       onDrop={handleDrop}
-      className={`native-widget flex h-full flex-col p-4 transition-all ${
+      className={`native-widget flex h-full flex-col p-5 transition-all ${
         draggingFile ? "ring-2 ring-[var(--accent)]" : ""
       }`}
     >
       <WidgetHeader
-        icon={<FolderOpen className="h-3.5 w-3.5" strokeWidth={2.1} />}
         title="文件"
         count={inboxItems.length}
-        iconBg="var(--tonal-sage-bg)"
-        iconInk="var(--tonal-sage-ink)"
         className="mb-3"
         actions={
           <>
@@ -1427,28 +1415,36 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
     [days]
   );
 
-  const statusBadge =
-    total === 0 ? null : maxCount >= 3 ? (
-      <span className="tabular-nums rounded-full bg-[var(--tone-amber-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--tone-amber-ink)]">
-        {total}
-      </span>
-    ) : (
-      <span className="tabular-nums rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)]">
-        {total}
-      </span>
-    );
-
   return (
-    <div className="native-widget flex h-full flex-col justify-between p-4">
-      <WidgetHeader
-        icon={<BarChart3 className="h-3.5 w-3.5" strokeWidth={2.1} />}
-        title="负载"
-        actions={statusBadge}
-      />
+    <div className="m3-card-tertiary native-widget-tonal flex h-full flex-col justify-between p-5">
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span className="truncate text-[15px] font-semibold tracking-[-0.015em]">
+            本周负载
+          </span>
+          <span
+            style={{ color: "var(--surface-tertiary-muted)" }}
+            className="text-[11.5px] font-medium"
+          >
+            未来 {spanDays} 天
+          </span>
+        </div>
+        <div className="flex shrink-0 items-baseline gap-1">
+          <span className="tabular-nums text-[28px] leading-none font-bold tracking-[-0.04em]">
+            {total}
+          </span>
+          <span
+            style={{ color: "var(--surface-tertiary-muted)" }}
+            className="text-[11.5px] font-semibold"
+          >
+            项
+          </span>
+        </div>
+      </div>
 
       <div data-no-drag="true" className="flex min-h-0 flex-1 flex-col justify-end pt-1">
         <div
-          className="grid items-end gap-1.5 border-b border-[var(--border-subtle)] pb-1.5"
+          className="grid items-end gap-2 pb-1.5"
           style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
         >
           {days.map((cell) => {
@@ -1456,21 +1452,22 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
             const pct =
               cell.count === 0
                 ? 0
-                : Math.max(42, Math.round((cell.count / denom) * 100));
+                : Math.max(36, Math.round((cell.count / denom) * 100));
             return (
               <button
                 key={cell.dateKey}
                 type="button"
                 onClick={() => onSelectDay(cell.dateKey)}
                 title={`${cell.shortDate} · ${cell.count} 项截止`}
-                className="apple-press group flex flex-col items-center justify-end gap-1 cursor-pointer"
+                className="m3-press group flex flex-col items-center justify-end gap-1 cursor-pointer"
               >
                 {spanDays <= 7 && (
                   <span
-                    className={`tabular-nums h-3 text-[10px] leading-3 font-semibold transition-opacity ${
+                    style={{ color: "var(--surface-tertiary-muted)" }}
+                    className={`tabular-nums h-3.5 text-[10.5px] leading-none font-bold transition-opacity ${
                       cell.count > 0
-                        ? "text-[var(--ink-muted)] opacity-100"
-                        : "opacity-0 group-hover:opacity-60 text-[var(--ink-faint)]"
+                        ? "opacity-90"
+                        : "opacity-0 group-hover:opacity-65"
                     }`}
                   >
                     {cell.count}
@@ -1478,16 +1475,18 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
                 )}
                 <div className="flex h-11 w-full items-end justify-center">
                   <span
-                    style={{ height: cell.count === 0 ? "3px" : `${pct}%` }}
-                    className={`w-[10px] rounded-full transition-all duration-200 ${
-                      cell.count >= 3
-                        ? "bg-[var(--accent)]"
-                        : cell.count === 2
-                          ? "bg-[var(--accent)]/85"
-                          : cell.count === 1
-                            ? "bg-[var(--accent)]/48"
-                            : "w-[12px] bg-[var(--surface-muted)] group-hover:bg-[var(--accent)]/35"
-                    }`}
+                    style={{
+                      height: cell.count === 0 ? "5px" : `${pct}%`,
+                      backgroundColor:
+                        cell.count === 0
+                          ? "color-mix(in srgb, var(--surface-tertiary-on-container) 14%, transparent)"
+                          : cell.count >= 3
+                            ? "var(--surface-tertiary-accent)"
+                            : cell.count === 2
+                              ? "color-mix(in srgb, var(--surface-tertiary-accent) 78%, transparent)"
+                              : "color-mix(in srgb, var(--surface-tertiary-accent) 48%, transparent)",
+                    }}
+                    className="w-[13px] rounded-full transition-all duration-300 group-hover:brightness-95"
                   />
                 </div>
               </button>
@@ -1496,7 +1495,7 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
         </div>
 
         <div
-          className="mt-1.5 grid gap-1.5"
+          className="mt-1 grid gap-2"
           style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
         >
           {days.map((cell) => (
@@ -1504,13 +1503,17 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
               key={`lbl-${cell.dateKey}`}
               type="button"
               onClick={() => onSelectDay(cell.dateKey)}
-              className={`tabular-nums flex justify-center text-[10.5px] leading-none font-medium cursor-pointer ${
-                cell.isToday
-                  ? "font-bold text-[var(--accent)]"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink-secondary)]"
-              }`}
+              className="flex justify-center cursor-pointer"
             >
-              {cell.isToday ? "今" : cell.weekdayLabel}
+              <span
+                className={`tabular-nums flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold transition-colors ${
+                  cell.isToday
+                    ? "bg-[var(--surface-tertiary-accent)] text-white dark:text-[#0c261b]"
+                    : "opacity-70 hover:opacity-100"
+                }`}
+              >
+                {cell.isToday ? "今" : cell.weekdayLabel}
+              </span>
             </button>
           ))}
         </div>
@@ -1640,36 +1643,37 @@ export const IntakeWidget: React.FC<IntakeWidgetProps> = ({
         if (e.dataTransfer.types.includes("Files")) e.preventDefault();
       }}
       onDrop={handleDrop}
-      className="native-widget flex h-full flex-col justify-between p-4"
+      className="hero-widget native-widget-tonal flex h-full flex-col justify-between p-5"
     >
-      <WidgetHeader
-        icon={<Sparkles className="h-3.5 w-3.5" strokeWidth={2.1} />}
-        title="AI 速录"
-        actions={
-          (attachedDoc || composer.attachedImage) && (
-            <button
-              type="button"
-              data-widget-control="true"
-              onClick={() => {
-                setAttachedDoc(null);
-                composer.setAttachedImage(null);
-              }}
-              className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-ink)] cursor-pointer"
-            >
-              <span className="max-w-[110px] truncate">
-                {attachedDoc?.name ?? composer.attachedImage?.name ?? "截图"}
-              </span>
-              <X className="h-3 w-3" />
-            </button>
-          )
-        }
-      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[15.5px] font-bold tracking-[-0.02em] text-[var(--surface-primary-on-container)]">
+          AI 速录
+        </span>
+        {(attachedDoc || composer.attachedImage) && (
+          <button
+            type="button"
+            data-widget-control="true"
+            onClick={() => {
+              setAttachedDoc(null);
+              composer.setAttachedImage(null);
+            }}
+            className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-card)]/80 px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--surface-primary-on-container)] cursor-pointer"
+          >
+            <span className="max-w-[120px] truncate">
+              {attachedDoc?.name ?? composer.attachedImage?.name ?? "截图"}
+            </span>
+            <X className="h-3 w-3" />
+          </button>
+        )}
+      </div>
 
       <div
         data-no-drag="true"
-        className="mt-2.5 flex min-h-0 flex-1 items-end gap-1.5 rounded-[14px] border border-[var(--widget-edge)] bg-[var(--surface-tonal)]/75 py-2 pr-2 pl-3"
+        className="mt-2.5 flex min-h-[44px] flex-1 items-center gap-2 rounded-full bg-[var(--surface-card)] py-1.5 pr-1.5 pl-4 shadow-[var(--shadow-xs)]"
       >
+        <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" strokeWidth={2.1} />
         <textarea
+          rows={1}
           value={composer.text}
           onChange={(e) => composer.setText(e.target.value)}
           onPaste={composer.handlePaste}
@@ -1680,28 +1684,28 @@ export const IntakeWidget: React.FC<IntakeWidgetProps> = ({
             }
           }}
           placeholder="粘贴通知、截图或拖入文档…"
-          className="h-full min-h-[24px] min-w-0 flex-1 resize-none bg-transparent text-[13px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+          className="h-6 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-0.5 text-[13px] leading-5 text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none"
         />
         <button
           type="button"
           disabled={busy}
           onClick={handlePick}
           aria-label="附件"
-          className="apple-press flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
+          className="m3-icon-btn h-8 w-8 shrink-0"
         >
-          <Paperclip className="h-3.5 w-3.5" strokeWidth={2} />
+          <Paperclip className="h-4 w-4" strokeWidth={2} />
         </button>
         <button
           type="button"
           disabled={!canSend}
           onClick={handleSubmit}
           aria-label="解析"
-          className="apple-press flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--accent)] text-white disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-faint)] cursor-pointer disabled:cursor-default"
+          className="m3-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-faint)] dark:text-[#0b1830] dark:disabled:text-[var(--ink-faint)] cursor-pointer disabled:cursor-default"
         >
           {busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2.2} />
+            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
           ) : (
-            <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.4} />
+            <ArrowUp className="h-4 w-4" strokeWidth={2.4} />
           )}
         </button>
       </div>

@@ -30,7 +30,7 @@ import {
   parseDateTimeParts,
 } from "../lib/wheelTime";
 import { DateTimePicker } from "./DateTimePicker";
-import { IosTimeWheel } from "./IosWheelPicker";
+import { M3TimePicker } from "./IosWheelPicker";
 import { SelectPopover, type SelectOption } from "./SelectPopover";
 
 interface TaskInspectorProps {
@@ -258,48 +258,48 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-40 flex justify-end ${
+      className={`fixed inset-0 z-40 flex justify-end p-3 ${
         presence.visible ? "" : "pointer-events-none"
       }`}
     >
       <div
         onClick={onClose}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-backdrop flex-1 bg-slate-950/15"
+        className="ui-backdrop fixed inset-0 bg-slate-950/18"
       />
 
       <aside
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-drawer flex h-full w-[408px] max-w-[92vw] flex-col"
+        className="ui-sheet-drawer relative z-10 flex h-full w-[424px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[28px]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
+          <div className="flex flex-wrap items-center gap-2">
             {!isReview && kind === "task" && (
               <>
                 <button
                   type="button"
                   onClick={handleToggleComplete}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] font-[520] transition-colors cursor-pointer ${
+                  className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition-colors cursor-pointer ${
                     isCompleted
-                      ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
-                      : "border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+                      ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                      : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
-                  <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
                   <span>{isCompleted ? "已完成" : "标为完成"}</span>
                 </button>
                 {!isCompleted && (
                   <button
                     type="button"
                     onClick={handleToggleInProgress}
-                    className={`inline-flex h-7 items-center gap-1 rounded-[7px] border px-2 text-[11.5px] font-[520] transition-colors cursor-pointer ${
+                    className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition-colors cursor-pointer ${
                       inProgress
-                        ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                        : "border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]"
+                        ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
+                        : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
                     }`}
                   >
-                    <Play className="h-3 w-3" strokeWidth={2.2} />
+                    <Play className="h-3 w-3 fill-current" />
                     <span>{inProgress ? "进行中" : "开始做"}</span>
                   </button>
                 )}
@@ -307,9 +307,9 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             )}
             {!isReview && kind === "event" && (
               <span
-                className={`inline-flex h-7 items-center gap-1 rounded-[7px] px-2.5 text-[12px] font-[540] ${
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold ${
                   lifecycle.stage === "ongoing"
-                    ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
                     : lifecycle.stage === "ended"
                       ? "bg-[var(--surface-tonal)] text-[var(--ink-muted)]"
                       : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)]"
@@ -326,7 +326,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               </span>
             )}
             {isReview ? (
-              <span className="inline-flex h-7 items-center rounded-[6px] bg-[var(--tone-amber-bg)] px-2.5 text-[12px] font-[520] text-[var(--tone-amber-ink)]">
+              <span className="inline-flex h-8 items-center rounded-full bg-[var(--tone-amber-bg)] px-3 text-[12.5px] font-semibold text-[var(--tone-amber-ink)]">
                 待确认
               </span>
             ) : (
@@ -335,7 +335,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                 return (
                   <span
                     key={tagName}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 text-[12px] font-[520]"
+                    className="inline-flex h-7.5 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold"
                     style={{ backgroundColor: tagTone.bg, color: tagTone.ink }}
                   >
                     <span
@@ -353,22 +353,22 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             type="button"
             onClick={onClose}
             aria-label="关闭详情"
-            className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="m3-icon-btn h-8 w-8 shrink-0"
           >
-            <X className="h-4 w-4" strokeWidth={1.9} />
+            <X className="h-4.5 w-4.5" strokeWidth={2} />
           </button>
         </div>
 
         {/* Scrollable Fields */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {activeTask.validationWarnings.length > 0 && (
             <div className="space-y-1.5">
               {activeTask.validationWarnings.map((w, idx) => (
                 <div
                   key={idx}
-                  className="flex items-start gap-1.5 rounded-[8px] border border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] px-2.5 py-1.5 text-[12px] leading-snug text-[var(--tone-amber-ink)]"
+                  className="flex items-start gap-2 rounded-[16px] bg-[var(--tone-amber-bg)] px-3.5 py-2.5 text-[12.5px] leading-snug text-[var(--tone-amber-ink)]"
                 >
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
                   <span>{w}</span>
                 </div>
               ))}
@@ -376,19 +376,19 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
           )}
 
           <div>
-            <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
+            <label className="mb-1.5 block text-[12px] font-semibold text-[var(--ink-muted)]">
               标题
             </label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="ui-input w-full !h-10 !text-[14.5px] font-[550]"
+              className="ui-input w-full !h-11 !text-[15px] font-semibold"
             />
           </div>
 
           {eventTags.length > 0 && (
             <div>
-              <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
+              <label className="mb-2 block text-[12px] font-semibold text-[var(--ink-muted)]">
                 标签
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -400,10 +400,10 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                       key={tag.id}
                       type="button"
                       onClick={() => toggleTag(tag.name)}
-                      className={`inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] transition-all cursor-pointer ${
+                      className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] transition-all cursor-pointer ${
                         active
-                          ? "border-transparent font-[550]"
-                          : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] font-[480] text-[var(--ink-muted)] hover:border-[var(--border-default)] hover:text-[var(--ink-primary)]"
+                          ? "font-semibold"
+                          : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
                       }`}
                       style={
                         active ? { backgroundColor: tone.bg, color: tone.ink } : undefined
@@ -424,21 +424,21 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
           )}
 
           <div>
-            <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
+            <label className="mb-2 block text-[12px] font-semibold text-[var(--ink-muted)]">
               事件类型
             </label>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setKind("task")}
-                className={`apple-press rounded-[11px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                className={`m3-press rounded-[16px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                   kind === "task"
-                    ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
+                    : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
                 }`}
               >
-                <div className="text-[12px] font-semibold">任务</div>
-                <div className="text-[10.5px] opacity-75">有截止时间，可提前完成</div>
+                <div className="text-[13px] font-semibold">任务</div>
+                <div className="mt-0.5 text-[11px] opacity-80">有截止时间，可提前完成</div>
               </button>
               <button
                 type="button"
@@ -446,14 +446,14 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                   setKind("event");
                   setCourseOrOrg("");
                 }}
-                className={`apple-press rounded-[11px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                className={`m3-press rounded-[16px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                   kind === "event"
-                    ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
+                    : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
                 }`}
               >
-                <div className="text-[12px] font-semibold">日程</div>
-                <div className="text-[10.5px] opacity-75">到点进行，过时自动结束</div>
+                <div className="text-[13px] font-semibold">日程</div>
+                <div className="mt-0.5 text-[11px] opacity-80">到点进行，过时自动结束</div>
               </button>
             </div>
           </div>
@@ -472,31 +472,31 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             }
             return (
               <div className="space-y-2">
-                <label className="block text-[12px] font-[520] text-[var(--ink-muted)]">
+                <label className="block text-[12px] font-semibold text-[var(--ink-muted)]">
                   所属课程（仅作业绑定课程）
                 </label>
                 {!courseOrOrg && (activeTask.suggestedCourse || courses.length === 0) && (
-                  <div className="space-y-2 rounded-[12px] border border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)]/80 p-2.5">
-                    <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--tone-amber-ink)]">
-                      <BookOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                  <div className="space-y-2.5 rounded-[18px] bg-[var(--surface-secondary-container)] p-3.5 text-[var(--surface-secondary-on-container)]">
+                    <div className="flex items-center gap-2 text-[12px] font-semibold">
+                      <BookOpen className="h-4 w-4 shrink-0 text-[var(--accent)]" strokeWidth={2} />
                       <span>
                         {activeTask.suggestedCourse
                           ? "未配置该课程，已为你自动识别，请确认添加："
                           : "尚未设置课程，当前作业暂不归属任何课程"}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <input
                         value={suggestedDraft}
                         onChange={(e) => setSuggestedDraft(e.target.value)}
                         placeholder="输入课程名称"
-                        className="h-8 min-w-0 flex-1 rounded-[9px] border border-[var(--border-default)] bg-[var(--surface-card)] px-2.5 text-[12px] text-[var(--ink-primary)] focus:border-[var(--accent)] focus:outline-none"
+                        className="h-8.5 min-w-0 flex-1 rounded-full bg-[var(--surface-card)] px-3.5 text-[12.5px] text-[var(--ink-primary)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
                       />
                       <button
                         type="button"
                         disabled={!suggestedDraft.trim()}
                         onClick={() => void handleConfirmSuggestedCourse()}
-                        className="apple-press h-8 shrink-0 rounded-[9px] bg-[var(--accent)] px-3 text-[11.5px] font-semibold text-white disabled:opacity-40 cursor-pointer"
+                        className="btn-primary m3-press !h-8.5 shrink-0 !px-3.5 !text-[12px]"
                       >
                         添加并绑定
                       </button>
@@ -515,8 +515,8 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             );
           })()}
 
-          <div className="space-y-2">
-            <label className="block text-[12px] font-[520] text-[var(--ink-muted)]">
+          <div className="space-y-2.5">
+            <label className="block text-[12px] font-semibold text-[var(--ink-muted)]">
               截止 / 开始时间
             </label>
             <DateTimePicker
@@ -534,9 +534,9 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                 : { hour: fallbackEnd.hour, minute: fallbackEnd.minute };
 
               return (
-                <div className="space-y-2 pt-0.5">
-                  <div className="flex items-center gap-2 text-[12px] text-[var(--ink-muted)]">
-                    <span>结束时间</span>
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center gap-2 text-[12.5px] text-[var(--ink-muted)]">
+                    <span className="font-medium">结束时间</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -545,10 +545,10 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                         }
                         setEndWheelOpen((v) => !v);
                       }}
-                      className={`apple-press tabular-nums flex h-8 items-center gap-1.5 rounded-[10px] border px-2.5 text-[12.5px] font-[540] cursor-pointer ${
+                      className={`m3-press tabular-nums flex h-8.5 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold cursor-pointer ${
                         endWheelOpen
-                          ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--accent-ink)] ring-2 ring-[var(--accent-soft-strong)]"
-                          : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
+                          ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                          : "bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
                       }`}
                     >
                       <Clock className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
@@ -561,14 +561,14 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                           setEndTime("");
                           setEndWheelOpen(false);
                         }}
-                        className="text-[11.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                        className="text-[12px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
                       >
                         清除
                       </button>
                     )}
                   </div>
                   {endWheelOpen && (
-                    <IosTimeWheel
+                    <M3TimePicker
                       value={parsedEndParts}
                       onChange={(next) => setEndTime(formatPartsTime(next))}
                     />
@@ -579,8 +579,8 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-[12px] font-[520] text-[var(--ink-muted)]">
-              <Bell className="h-3.5 w-3.5" strokeWidth={1.85} />
+            <label className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+              <Bell className="h-3.5 w-3.5" strokeWidth={1.9} />
               <span>系统提醒</span>
             </label>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -591,10 +591,10 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                     key={opt.minutes}
                     type="button"
                     onClick={() => toggleRemind(opt.minutes)}
-                    className={`h-7 rounded-[7px] border px-2.5 text-[11.5px] font-[500] transition-colors cursor-pointer ${
+                    className={`m3-press h-8 rounded-full px-3 text-[12px] font-semibold transition-colors cursor-pointer ${
                       active
-                        ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                        ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
+                        : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
                     {opt.label}
@@ -602,17 +602,17 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                 );
               })}
               {remindMinutes.length === 0 && (
-                <span className="text-[11.5px] text-[var(--ink-faint)]">不提醒</span>
+                <span className="text-[12px] text-[var(--ink-faint)]">不提醒</span>
               )}
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-[12px] font-[520] text-[var(--ink-muted)]">
-              <MapPin className="h-3.5 w-3.5" strokeWidth={1.85} />
+            <label className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+              <MapPin className="h-3.5 w-3.5" strokeWidth={1.9} />
               <span>地点或链接</span>
             </label>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <input
                 value={locationOrLink}
                 onChange={(e) => setLocationOrLink(e.target.value)}
@@ -628,9 +628,9 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                   }}
                   title="复制内容"
                   aria-label="复制地点或链接"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  className="m3-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
-                  <Copy className="h-3.5 w-3.5" strokeWidth={1.9} />
+                  <Copy className="h-4 w-4" strokeWidth={1.9} />
                 </button>
               )}
               {openableUrl && (
@@ -642,9 +642,9 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                   }}
                   title={`在浏览器中打开：${openableUrl}`}
                   aria-label="在浏览器中打开链接"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)] cursor-pointer"
+                  className="m3-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] hover:brightness-95 cursor-pointer"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.9} />
+                  <ExternalLink className="h-4 w-4" strokeWidth={1.9} />
                 </button>
               )}
             </div>
@@ -652,10 +652,10 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
 
           {activeTask.rawSourceText && (
             <div>
-              <div className="mb-1.5 text-[12px] font-[520] text-[var(--ink-muted)]">
+              <div className="mb-2 text-[12px] font-semibold text-[var(--ink-muted)]">
                 原始通知
               </div>
-              <div className="rounded-[12px] bg-[var(--surface-tonal)] p-3.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap">
+              <div className="rounded-[18px] bg-[var(--surface-subtle)] p-4 text-[13px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap">
                 {activeTask.rawSourceText}
               </div>
             </div>
@@ -663,16 +663,16 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-5 py-3.5">
-          <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-6 py-4">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleDelete}
               aria-label="删除"
               title="删除（支持撤销）"
-              className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+              className="m3-press flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
             >
-              <Trash2 className="h-4 w-4" strokeWidth={1.85} />
+              <Trash2 className="h-4 w-4" strokeWidth={1.9} />
             </button>
             {dueDatetime && (
               <button

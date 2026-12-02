@@ -55,36 +55,36 @@ export const ShortcutHelpDialog: React.FC<ShortcutHelpDialogProps> = ({
         aria-label="键盘快捷键"
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog flex max-h-[80vh] w-full max-w-[400px] flex-col overflow-hidden rounded-[22px]"
+        className="ui-sheet-dialog flex max-h-[80vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[28px]"
       >
-        <div className="flex h-[48px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-5 select-none">
-          <h2 className="text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+        <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-6 select-none">
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
             键盘快捷键
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭快捷键列表"
-            className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="m3-icon-btn h-8 w-8"
           >
-            <X className="h-4 w-4" strokeWidth={1.9} />
+            <X className="h-4 w-4" strokeWidth={2} />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           {rows.map((row) => (
             <div
               key={row.label}
-              className="flex items-center justify-between gap-4 rounded-[8px] px-2.5 py-2"
+              className="flex items-center justify-between gap-4 rounded-[12px] px-3 py-2"
             >
-              <span className="truncate text-[13px] text-[var(--ink-secondary)]">
+              <span className="truncate text-[13px] font-medium text-[var(--ink-secondary)]">
                 {row.label}
               </span>
-              <span className="flex shrink-0 items-center gap-1">
+              <span className="flex shrink-0 items-center gap-1.5">
                 {row.keys.map((key) => (
                   <kbd
                     key={key}
-                    className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] whitespace-nowrap text-[var(--ink-secondary)]"
+                    className="rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 font-mono text-[11.5px] font-semibold whitespace-nowrap text-[var(--ink-primary)]"
                   >
                     {key}
                   </kbd>
@@ -94,7 +94,7 @@ export const ShortcutHelpDialog: React.FC<ShortcutHelpDialogProps> = ({
           ))}
         </div>
 
-        <div className="shrink-0 border-t border-[var(--border-subtle)] px-5 py-2 text-[11.5px] text-[var(--ink-faint)] select-none">
+        <div className="shrink-0 border-t border-[var(--border-subtle)] px-6 py-2.5 text-[12px] text-[var(--ink-muted)] select-none">
           按 Esc 关闭
         </div>
       </div>

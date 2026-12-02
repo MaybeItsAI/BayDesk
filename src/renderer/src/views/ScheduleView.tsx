@@ -82,9 +82,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   }, [nowMs]);
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-3.5 px-6 pt-1 pb-10">
+    <div className="mx-auto flex max-w-[1460px] flex-col gap-4 px-7 pt-1 pb-10">
       {/* Persistent, Stable Top Bar — Switching Calendar / Timeline Never Shifts UI */}
-      <div className="flex h-9 shrink-0 items-center justify-between gap-3">
+      <div className="flex h-10 shrink-0 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <div
             className="ui-segmented relative grid grid-cols-2"
@@ -95,7 +95,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               aria-hidden="true"
               style={{
                 transform: `translate3d(${mode === "timeline" ? 100 : 0}%, 0, 0)`,
-                transition: "transform 280ms var(--ease-apple-out)",
+                transition: "transform 300ms var(--motion-spatial)",
               }}
               className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/2)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
             />
@@ -104,13 +104,13 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               role="tab"
               aria-selected={mode === "calendar"}
               onClick={() => setMode("calendar")}
-              className={`relative z-10 flex h-[28px] min-w-[78px] items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors cursor-pointer ${
+              className={`relative z-10 flex h-[30px] min-w-[86px] items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
                 mode === "calendar"
                   ? "text-[var(--ink-primary)]"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               }`}
             >
-              <CalendarIcon className="h-3.5 w-3.5" strokeWidth={1.9} />
+              <CalendarIcon className="h-3.5 w-3.5" strokeWidth={2} />
               <span>日历</span>
             </button>
             <button
@@ -118,13 +118,13 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               role="tab"
               aria-selected={mode === "timeline"}
               onClick={() => setMode("timeline")}
-              className={`relative z-10 flex h-[28px] min-w-[78px] items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors cursor-pointer ${
+              className={`relative z-10 flex h-[30px] min-w-[86px] items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
                 mode === "timeline"
                   ? "text-[var(--ink-primary)]"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               }`}
             >
-              <GitCommitHorizontal className="h-3.5 w-3.5" strokeWidth={1.9} />
+              <GitCommitHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
               <span>时间线</span>
             </button>
           </div>

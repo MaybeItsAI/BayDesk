@@ -107,50 +107,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
   );
 
   return (
-    <aside className="flex w-[80px] shrink-0 flex-col items-center border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] pb-3.5 transition-colors duration-250 select-none">
+    <aside className="flex w-[84px] shrink-0 flex-col items-center bg-[var(--sidebar-bg)] pb-4 transition-colors duration-250 select-none">
       {/* Brand Mark / Window Drag Area */}
       <div
         onDoubleClick={onToggleMaximize}
         className={`drag-region flex w-full shrink-0 items-center justify-center ${
-          isMac ? "h-[74px] pt-[30px]" : "h-[58px]"
+          isMac ? "h-[76px] pt-[30px]" : "h-[62px]"
         }`}
       >
         <div
           title="BayDesk"
-          className="no-drag flex h-9 w-9 items-center justify-center rounded-[13px] bg-[var(--surface-card)] border border-[var(--widget-edge)] shadow-[var(--shadow-pill)]"
+          className="no-drag flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--surface-card)] shadow-[var(--shadow-xs)]"
         >
           <img
             src={appIcon}
             alt="BayDesk"
             draggable={false}
-            className="h-[22px] w-[22px] object-contain"
+            className="h-[23px] w-[23px] object-contain"
           />
         </div>
       </div>
 
-      {/* Material 3 Floating Action Button (FAB) */}
-      <div className="mt-1.5 mb-3.5 flex justify-center">
+      {/* Material 3 Floating Action Button (Standard Squircle FAB) */}
+      <div className="mt-1 mb-4 flex justify-center">
         <button
           type="button"
           onClick={onOpenCreate}
           title={`新建 (${formatShortcut(APP_SHORTCUT_SPECS.createNew, isMac)})`}
           aria-label="新建"
           aria-keyshortcuts="Control+N Meta+N"
-          className="apple-press flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[16px] border border-[var(--widget-tonal-edge)] bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] shadow-[var(--shadow-pill)] hover:brightness-[0.97] dark:hover:brightness-110"
+          className="m3-fab h-[48px] w-[48px]"
         >
-          <Plus className="h-[20px] w-[20px]" strokeWidth={2.25} />
+          <Plus className="h-[22px] w-[22px]" strokeWidth={2.25} />
         </button>
       </div>
 
-      {/* Material 3 Navigation Rail Destinations with Gliding Capsule */}
+      {/* Material 3 Navigation Rail Destinations with Spring Gliding Indicator */}
       <nav className="relative flex w-full flex-col items-center">
         <span
           aria-hidden="true"
           style={{
-            transform: `translate3d(0, ${activeNavIdx * 56}px, 0)`,
-            transition: "transform 320ms var(--ease-apple-out)",
+            transform: `translate3d(0, ${activeNavIdx * 58}px, 0)`,
+            transition: "transform 340ms var(--motion-spatial)",
           }}
-          className="pointer-events-none absolute top-[3px] left-1/2 -ml-[27px] h-[30px] w-[54px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
+          className="pointer-events-none absolute top-[2px] left-1/2 -ml-[28px] h-[32px] w-[56px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
         />
 
         {navItems.map((item) => {
@@ -161,12 +161,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => onSelectNav(item.key)}
               aria-current={active ? "page" : undefined}
-              className="apple-press group relative z-10 flex h-[56px] w-full cursor-pointer flex-col items-center justify-start pt-[3px] gap-[4px]"
+              className="m3-press group relative z-10 flex h-[58px] w-full cursor-pointer flex-col items-center justify-start gap-[5px] pt-[2px]"
             >
               <span
-                className={`relative flex h-[30px] w-[54px] items-center justify-center rounded-full transition-colors ${
+                className={`relative flex h-[32px] w-[56px] items-center justify-center rounded-full transition-colors ${
                   active
-                    ? "text-[var(--accent)]"
+                    ? "text-[var(--surface-primary-on-container)]"
                     : "text-[var(--sidebar-icon)] group-hover:bg-[var(--sidebar-hover)] group-hover:text-[var(--sidebar-ink-active)]"
                 }`}
               >
@@ -174,7 +174,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 {item.badge !== undefined && (
                   <span
-                    className="tabular-nums absolute -top-[2px] right-[5px] flex h-[15px] min-w-[15px] items-center justify-center rounded-full px-1 text-[9.5px] leading-none font-bold ring-2 ring-[var(--sidebar-bg)]"
+                    className="tabular-nums absolute -top-[2px] right-[5px] flex h-[16px] min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold ring-2 ring-[var(--sidebar-bg)]"
                     style={{
                       backgroundColor: active
                         ? "var(--sidebar-badge-active-bg)"
@@ -190,10 +190,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
 
               <span
-                className={`text-[11px] leading-none tracking-[0.01em] transition-colors ${
+                className={`text-[11.5px] leading-none tracking-[0.01em] transition-colors ${
                   active
                     ? "font-semibold text-[var(--sidebar-ink-active)]"
-                    : "font-[460] text-[var(--sidebar-ink)] group-hover:text-[var(--sidebar-ink-active)]"
+                    : "font-medium text-[var(--sidebar-ink)] group-hover:text-[var(--sidebar-ink-active)]"
                 }`}
               >
                 {item.label}
@@ -203,10 +203,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
-      {/* Compact Morandi Course Filter Chips */}
+      {/* Material You Course Filter Squircles */}
       {showCourses && courses.length > 0 ? (
-        <div className="mt-2.5 flex min-h-0 w-full flex-1 flex-col items-center pt-2.5">
-          <div className="mb-2.5 h-px w-8 shrink-0 bg-[var(--sidebar-divider)]" />
+        <div className="mt-3 flex min-h-0 w-full flex-1 flex-col items-center pt-3">
+          <div className="mb-3 h-px w-8 shrink-0 bg-[var(--sidebar-divider)]" />
 
           {selectedCourse && (
             <button
@@ -214,13 +214,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onClearCourse}
               title="清除课程筛选"
               aria-label="清除课程筛选"
-              className="apple-press mb-1.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
+              className="m3-press mb-2 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
             >
-              <X className="h-3 w-3" strokeWidth={2.3} />
+              <X className="h-3.5 w-3.5" strokeWidth={2.3} />
             </button>
           )}
 
-          <div className="flex w-full flex-1 flex-col items-center gap-2 overflow-y-auto py-1">
+          <div className="flex w-full flex-1 flex-col items-center gap-2.5 overflow-y-auto py-1">
             {courses.map((course, idx) => {
               const active = selectedCourse === course;
               const tonal = getTonalSurface(course, courses, idx);
@@ -237,10 +237,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     backgroundColor: tonal.bg,
                     color: tonal.ink,
                   }}
-                  className={`apple-press relative flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[12px] text-[12px] font-semibold transition-all ${
+                  className={`m3-press relative flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center text-[12.5px] font-bold transition-all ${
                     active
-                      ? "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--sidebar-bg)]"
-                      : "opacity-85 hover:opacity-100"
+                      ? "rounded-full ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--sidebar-bg)]"
+                      : "rounded-[13px] opacity-90 hover:rounded-[16px] hover:opacity-100"
                   }`}
                 >
                   <span>{getCourseMonogram(course)}</span>

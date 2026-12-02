@@ -14,7 +14,7 @@ import {
   parseDateTimeParts,
   type DateTimeParts,
 } from "../lib/wheelTime";
-import { IosDateWheel, IosTimeWheel } from "./IosWheelPicker";
+import { M3DatePicker, M3TimePicker } from "./IosWheelPicker";
 import { SelectPopover, type SelectOption } from "./SelectPopover";
 
 interface ManualTaskFormProps {
@@ -304,30 +304,30 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
       />
 
       {/* Primary Event Type Toggle: Task vs Schedule Event */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={() => handleSelectKind("task")}
-          className={`apple-press flex flex-col items-start rounded-[14px] border px-3 py-2 text-left transition-all cursor-pointer ${
+          className={`m3-press flex flex-col items-start rounded-[18px] px-3.5 py-2.5 text-left transition-all cursor-pointer ${
             kind === "task"
-              ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-              : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
+              ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
+              : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
         >
-          <span className="text-[12.5px] font-semibold">任务</span>
-          <span className="text-[10.5px] opacity-75">有截止时间，可提前完成（作业、问卷）</span>
+          <span className="text-[13px] font-semibold">任务</span>
+          <span className="mt-0.5 text-[11px] opacity-80">有截止时间，可提前完成（作业、问卷）</span>
         </button>
         <button
           type="button"
           onClick={() => handleSelectKind("event")}
-          className={`apple-press flex flex-col items-start rounded-[14px] border px-3 py-2 text-left transition-all cursor-pointer ${
+          className={`m3-press flex flex-col items-start rounded-[18px] px-3.5 py-2.5 text-left transition-all cursor-pointer ${
             kind === "event"
-              ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-              : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
+              ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
+              : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
         >
-          <span className="text-[12.5px] font-semibold">日程</span>
-          <span className="text-[10.5px] opacity-75">到点进行，过时间自动结束（讲座、课程）</span>
+          <span className="text-[13px] font-semibold">日程</span>
+          <span className="mt-0.5 text-[11px] opacity-80">到点进行，过时间自动结束（讲座、课程）</span>
         </button>
       </div>
 
@@ -439,12 +439,12 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         </div>
       )}
 
-      {/* iOS Wheel Date & Time Block */}
-      <div className="space-y-2.5 rounded-[18px] bg-[var(--surface-tonal)]/55 p-3">
+      {/* Material 3 Date & Time Block */}
+      <div className="space-y-2.5 rounded-[20px] bg-[var(--surface-subtle)] p-3.5">
         {schema.timeMode === "deadline" ? (
           <>
             <div className="flex items-center gap-2">
-              <span className="w-9 shrink-0 text-[12px] font-medium text-[var(--ink-muted)]">
+              <span className="w-9 shrink-0 text-[12px] font-semibold text-[var(--ink-muted)]">
                 截止
               </span>
               <button
@@ -452,10 +452,10 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "due-date" ? null : "due-date"))
                 }
-                className={`apple-press tabular-nums flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[12px] border px-3 text-[13px] font-[540] transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3.5 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "due-date"
-                    ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--accent-ink)] ring-2 ring-[var(--accent-soft-strong)]"
-                    : "border-transparent bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-subtle)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                    : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
                 }`}
               >
                 <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" strokeWidth={2} />
@@ -467,10 +467,10 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "due-time" ? null : "due-time"))
                 }
-                className={`apple-press tabular-nums flex h-9 w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-[12px] border px-2.5 text-[13px] font-[560] transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 w-[100px] shrink-0 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "due-time"
-                    ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--accent-ink)] ring-2 ring-[var(--accent-soft-strong)]"
-                    : "border-transparent bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-subtle)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                    : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
                 }`}
               >
                 <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" strokeWidth={2} />
@@ -479,13 +479,13 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
             </div>
 
             {activeWheel === "due-date" && (
-              <IosDateWheel
+              <M3DatePicker
                 value={dueParts}
                 onChange={(nextDate) => setDueParts((prev) => ({ ...prev, ...nextDate }))}
               />
             )}
             {activeWheel === "due-time" && (
-              <IosTimeWheel
+              <M3TimePicker
                 value={dueParts}
                 onChange={(nextTime) => setDueParts((prev) => ({ ...prev, ...nextTime }))}
               />
@@ -502,9 +502,9 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                       setDueParts(parseDateTimeParts(preset.value));
                       setActiveWheel(null);
                     }}
-                    className={`apple-press h-6.5 rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                    className={`m3-press h-7 rounded-full px-3 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                       active
-                        ? "bg-[var(--accent)] text-white"
+                        ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
                         : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
@@ -518,7 +518,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
           <>
             {/* Start Row */}
             <div className="flex items-center gap-2">
-              <span className="w-9 shrink-0 text-[12px] font-medium text-[var(--ink-muted)]">
+              <span className="w-9 shrink-0 text-[12px] font-semibold text-[var(--ink-muted)]">
                 开始
               </span>
               <button
@@ -526,10 +526,10 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "start-date" ? null : "start-date"))
                 }
-                className={`apple-press tabular-nums flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[12px] border px-3 text-[13px] font-[540] transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3.5 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "start-date"
-                    ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--accent-ink)] ring-2 ring-[var(--accent-soft-strong)]"
-                    : "border-transparent bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-subtle)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                    : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
                 }`}
               >
                 <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" strokeWidth={2} />
@@ -541,10 +541,10 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "start-time" ? null : "start-time"))
                 }
-                className={`apple-press tabular-nums flex h-9 w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-[12px] border px-2.5 text-[13px] font-[560] transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 w-[100px] shrink-0 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "start-time"
-                    ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--accent-ink)] ring-2 ring-[var(--accent-soft-strong)]"
-                    : "border-transparent bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-subtle)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                    : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
                 }`}
               >
                 <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" strokeWidth={2} />
@@ -553,13 +553,13 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
             </div>
 
             {activeWheel === "start-date" && (
-              <IosDateWheel
+              <M3DatePicker
                 value={startParts}
                 onChange={(nextDate) => updateStartParts({ ...startParts, ...nextDate })}
               />
             )}
             {activeWheel === "start-time" && (
-              <IosTimeWheel
+              <M3TimePicker
                 value={startParts}
                 onChange={(nextTime) => updateStartParts({ ...startParts, ...nextTime })}
               />
@@ -567,7 +567,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
 
             {/* End Row */}
             <div className="flex items-center gap-2">
-              <span className="w-9 shrink-0 text-[12px] font-medium text-[var(--ink-muted)]">
+              <span className="w-9 shrink-0 text-[12px] font-semibold text-[var(--ink-muted)]">
                 结束
               </span>
               <button
@@ -575,10 +575,10 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "end-date" ? null : "end-date"))
                 }
-                className={`apple-press tabular-nums flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[12px] border px-3 text-[13px] font-[540] transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3.5 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "end-date"
-                    ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--accent-ink)] ring-2 ring-[var(--accent-soft-strong)]"
-                    : "border-transparent bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-subtle)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                    : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
                 }`}
               >
                 <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" strokeWidth={2} />
@@ -590,10 +590,10 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "end-time" ? null : "end-time"))
                 }
-                className={`apple-press tabular-nums flex h-9 w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-[12px] border px-2.5 text-[13px] font-[560] transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 w-[100px] shrink-0 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "end-time"
-                    ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--accent-ink)] ring-2 ring-[var(--accent-soft-strong)]"
-                    : "border-transparent bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-subtle)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                    : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
                 }`}
               >
                 <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" strokeWidth={2} />
@@ -602,13 +602,13 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
             </div>
 
             {activeWheel === "end-date" && (
-              <IosDateWheel
+              <M3DatePicker
                 value={endParts}
                 onChange={(nextDate) => updateEndParts({ ...endParts, ...nextDate })}
               />
             )}
             {activeWheel === "end-time" && (
-              <IosTimeWheel
+              <M3TimePicker
                 value={endParts}
                 onChange={(nextTime) => updateEndParts({ ...endParts, ...nextTime })}
               />
@@ -628,9 +628,9 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                       setEndParts(target);
                       setActiveWheel(null);
                     }}
-                    className={`apple-press tabular-nums h-6.5 rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                    className={`m3-press tabular-nums h-7 rounded-full px-3 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                       active
-                        ? "bg-[var(--accent)] text-white"
+                        ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
                         : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                     }`}
                   >

@@ -138,7 +138,7 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
             {inboxWatch.directories.map((dir) => (
               <div
                 key={dir}
-                className="flex items-center justify-between gap-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 text-[12px]"
+                className="flex items-center justify-between gap-2 rounded-[14px] bg-[var(--surface-subtle)] px-3.5 py-2 text-[12.5px]"
               >
                 <span title={dir} className="min-w-0 truncate text-[var(--ink-secondary)]">
                   {getFolderDisplayName(dir)}
@@ -147,9 +147,9 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
                   type="button"
                   onClick={() => removeWatchDir(dir)}
                   aria-label="移除监听目录"
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  className="m3-icon-btn h-6 w-6 shrink-0"
                 >
-                  <X className="h-3 w-3" strokeWidth={2} />
+                  <X className="h-3.5 w-3.5" strokeWidth={2} />
                 </button>
               </div>
             ))}
@@ -181,7 +181,7 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
               return (
                 <span
                   key={course}
-                  className="inline-flex h-7 items-center gap-1 rounded-[7px] pr-1.5 pl-2.5 text-[12px] font-[500]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full pr-2 pl-3 text-[12.5px] font-semibold"
                   style={{ backgroundColor: tone.bg, color: tone.ink }}
                 >
                   <span>{course}</span>
@@ -189,7 +189,7 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
                     type="button"
                     onClick={() => removeCourse(course)}
                     aria-label={`移除 ${course}`}
-                    className="flex h-4 w-4 items-center justify-center rounded-[4px] transition-colors hover:bg-black/10 cursor-pointer"
+                    className="flex h-4.5 w-4.5 items-center justify-center rounded-full transition-colors hover:bg-black/10 cursor-pointer"
                   >
                     <X className="h-3 w-3" strokeWidth={2.2} />
                   </button>
@@ -274,7 +274,7 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
             <button
               type="button"
               onClick={handleConfirmClearData}
-              className="h-8 rounded-[8px] border border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] px-3 text-[12.5px] font-[540] text-[var(--tone-danger-ink)] transition-opacity hover:opacity-90 cursor-pointer"
+              className="m3-press h-8.5 rounded-full bg-[var(--tone-danger-bg)] px-4 text-[12.5px] font-semibold text-[var(--tone-danger-ink)] transition-opacity hover:opacity-90 cursor-pointer"
             >
               确认清空全部
             </button>

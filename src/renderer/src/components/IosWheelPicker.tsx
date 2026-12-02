@@ -1,255 +1,143 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  clampDateParts,
-  getDaysInMonth,
-  type DateTimeParts,
-} from "../lib/wheelTime";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
+import { getMonthGridDays } from "../lib/datetime";
+import { clampDateParts, type DateTimeParts } from "../lib/wheelTime";
 
-const ITEM_H = 34;
-const VISIBLE_ROWS = 5;
-const WHEEL_H = ITEM_H * VISIBLE_ROWS; // 170px
-const CENTER_PAD = ITEM_H * 2; // 68px
+const WEEKDAY_LABELS = ["一", "二", "三", "四", "五", "六", "日"];
 
-interface WheelOption {
-  value: number;
-  label: string;
+const QUICK_TIMES: ReadonlyArray<{ label: string; hour: number; minute: number }> = [
+  { label: "08:00", hour: 8, minute: 0 },
+  { label: "10:00", hour: 10, minute: 0 },
+  { label: "14:00", hour: 14, minute: 0 },
+  { label: "18:00", hour: 18, minute: 0 },
+  { label: "21:00", hour: 21, minute: 0 },
+  { label: "23:59", hour: 23, minute: 59 },
+];
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
 }
 
-interface WheelColumnProps {
-  options: readonly WheelOption[];
-  value: number;
-  ariaLabel: string;
-  onChange: (next: number) => void;
+/* -------------------------------------------------------------------------- */
+/* Material 3 Expressive Mini Calendar Date Picker                            */
+/* -------------------------------------------------------------------------- */
+
+interface M3DatePickerProps {
+  value: Pick<DateTimeParts, "year" | "month" | "day">;
+  onChange: (next: Pick<DateTimeParts, "year" | "month" | "day">) => void;
   className?: string;
 }
 
-const WheelColumn: React.FC<WheelColumnProps> = ({
-  options,
+export const M3DatePicker: React.FC<M3DatePickerProps> = ({
   value,
-  ariaLabel,
   onChange,
   className = "",
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const selectedIdx = Math.max(
-    0,
-    options.findIndex((o) => o.value === value)
-  );
-  const selectedIdxRef = useRef(selectedIdx);
-  selectedIdxRef.current = selectedIdx;
+  const [viewYear, setViewYear] = useState(value.year);
+  const [viewMonth, setViewMonth] = useState(value.month); // 1..12
 
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
-
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-
-  const [dragOffsetPx, setDragOffsetPx] = useState<number | null>(null);
-  const dragStateRef = useRef<{
-    pointerId: number;
-    startY: number;
-    startOffset: number;
-    moved: boolean;
-  } | null>(null);
-  const wheelAccumRef = useRef(0);
-  const wheelResetTimerRef = useRef<number | null>(null);
-
-  const maxOffset = Math.max(0, (options.length - 1) * ITEM_H);
-  const currentOffset =
-    dragOffsetPx !== null ? dragOffsetPx : selectedIdx * ITEM_H;
-  const activeFloatIdx = currentOffset / ITEM_H;
-
-  // Non-passive mouse wheel support for crisp 1-step ticking without scrolling the page
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+    setViewYear(value.year);
+    setViewMonth(value.month);
+  }, [value.year, value.month]);
 
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
+  const today = useMemo(() => new Date(), []);
+  const gridDays = useMemo(
+    () => getMonthGridDays(viewYear, viewMonth - 1),
+    [viewYear, viewMonth]
+  );
 
-      const opts = optionsRef.current;
-      if (opts.length <= 1) return;
-
-      const deltaY =
-        e.deltaMode === 1
-          ? e.deltaY * 32
-          : e.deltaMode === 2
-            ? e.deltaY * 120
-            : e.deltaY;
-
-      wheelAccumRef.current += deltaY;
-
-      if (wheelResetTimerRef.current !== null) {
-        window.clearTimeout(wheelResetTimerRef.current);
-      }
-      wheelResetTimerRef.current = window.setTimeout(() => {
-        wheelAccumRef.current = 0;
-        wheelResetTimerRef.current = null;
-      }, 140);
-
-      const STEP_PX = 26;
-      if (Math.abs(wheelAccumRef.current) >= STEP_PX) {
-        const steps = Math.trunc(wheelAccumRef.current / STEP_PX);
-        wheelAccumRef.current -= steps * STEP_PX;
-        const clampedSteps = Math.max(-4, Math.min(4, steps));
-        const nextIdx = Math.max(
-          0,
-          Math.min(opts.length - 1, selectedIdxRef.current + clampedSteps)
-        );
-        if (nextIdx !== selectedIdxRef.current) {
-          onChangeRef.current(opts[nextIdx].value);
-        }
-      }
-    };
-
-    el.addEventListener("wheel", handleWheel, { passive: false });
-    return () => {
-      el.removeEventListener("wheel", handleWheel);
-      if (wheelResetTimerRef.current !== null) {
-        window.clearTimeout(wheelResetTimerRef.current);
-      }
-    };
-  }, []);
-
-  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const startOffset = selectedIdx * ITEM_H;
-    dragStateRef.current = {
-      pointerId: e.pointerId,
-      startY: e.clientY,
-      startOffset,
-      moved: false,
-    };
-    setDragOffsetPx(startOffset);
+  function stepMonth(delta: -1 | 1) {
+    const next = new Date(viewYear, viewMonth - 1 + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth() + 1);
   }
 
-  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    const drag = dragStateRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    const dy = e.clientY - drag.startY;
-    if (Math.abs(dy) >= 5) {
-      drag.moved = true;
-    }
-    const raw = drag.startOffset - dy;
-    // Gentle rubber-band resistance past boundaries
-    let bounded = raw;
-    if (raw < 0) bounded = raw * 0.28;
-    else if (raw > maxOffset) bounded = maxOffset + (raw - maxOffset) * 0.28;
-    setDragOffsetPx(bounded);
-  }
-
-  function finishPointer(e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) {
-    const drag = dragStateRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    dragStateRef.current = null;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-
-    if (cancelled) {
-      setDragOffsetPx(null);
-      return;
-    }
-
-    if (!drag.moved) {
-      // Left-click tap on any visible item jumps directly to that item
-      const rect = e.currentTarget.getBoundingClientRect();
-      const localY = e.clientY - rect.top;
-      const centerY = WHEEL_H / 2;
-      const rowDelta = Math.round((localY - centerY) / ITEM_H);
-      const nextIdx = Math.max(
-        0,
-        Math.min(options.length - 1, selectedIdx + rowDelta)
-      );
-      setDragOffsetPx(null);
-      if (nextIdx !== selectedIdx && options[nextIdx]) {
-        onChange(options[nextIdx].value);
-      }
-      return;
-    }
-
-    const finalOffset = dragOffsetPx ?? drag.startOffset;
-    const nextIdx = Math.max(
-      0,
-      Math.min(options.length - 1, Math.round(finalOffset / ITEM_H))
-    );
-    setDragOffsetPx(null);
-    if (nextIdx !== selectedIdx && options[nextIdx]) {
-      onChange(options[nextIdx].value);
-    }
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      const next = Math.max(0, selectedIdx - 1);
-      if (next !== selectedIdx) onChange(options[next].value);
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      const next = Math.min(options.length - 1, selectedIdx + 1);
-      if (next !== selectedIdx) onChange(options[next].value);
-    }
+  function jumpToday() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+    setViewYear(y);
+    setViewMonth(m);
+    onChange({ year: y, month: m, day: d });
   }
 
   return (
     <div
-      ref={containerRef}
-      role="spinbutton"
-      tabIndex={0}
-      aria-label={ariaLabel}
-      aria-valuenow={value}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={(e) => finishPointer(e, false)}
-      onPointerCancel={(e) => finishPointer(e, true)}
-      onKeyDown={handleKeyDown}
-      style={{
-        height: WHEEL_H,
-        maskImage:
-          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 18%, #000 38%, #000 62%, rgba(0,0,0,0.45) 82%, transparent 100%)",
-        WebkitMaskImage:
-          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 18%, #000 38%, #000 62%, rgba(0,0,0,0.45) 82%, transparent 100%)",
-      }}
-      className={`relative overflow-hidden select-none touch-none focus:outline-none ${
-        dragOffsetPx !== null ? "cursor-grabbing" : "cursor-grab"
-      } ${className}`}
+      className={`ui-popover-enter rounded-[22px] bg-[var(--surface-card)] p-3.5 shadow-[var(--shadow-sm)] select-none ${className}`}
     >
-      <div
-        style={{
-          paddingTop: CENTER_PAD,
-          paddingBottom: CENTER_PAD,
-          transform: `translate3d(0, ${-currentOffset}px, 0)`,
-          transition:
-            dragOffsetPx !== null
-              ? "none"
-              : "transform 220ms var(--ease-apple-out)",
-        }}
-        className="will-change-transform"
-      >
-        {options.map((opt, idx) => {
-          const dist = Math.abs(idx - activeFloatIdx);
-          const isCenter = dist < 0.48;
-          const scale = Math.max(0.84, 1 - dist * 0.065);
-          const opacity = Math.max(0.28, 1 - dist * 0.28);
+      {/* Month Header */}
+      <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
+        <span className="tabular-nums text-[14px] font-bold tracking-[-0.015em] text-[var(--ink-primary)]">
+          {viewYear}年 {viewMonth}月
+        </span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={jumpToday}
+            className="m3-press h-7 rounded-full bg-[var(--surface-tonal)] px-2.5 text-[11.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+          >
+            今天
+          </button>
+          <button
+            type="button"
+            onClick={() => stepMonth(-1)}
+            aria-label="上个月"
+            className="m3-icon-btn h-7 w-7"
+          >
+            <ChevronLeft className="h-4 w-4" strokeWidth={2.1} />
+          </button>
+          <button
+            type="button"
+            onClick={() => stepMonth(1)}
+            aria-label="下个月"
+            className="m3-icon-btn h-7 w-7"
+          >
+            <ChevronRight className="h-4 w-4" strokeWidth={2.1} />
+          </button>
+        </div>
+      </div>
+
+      {/* Weekday Labels */}
+      <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-semibold text-[var(--ink-muted)]">
+        {WEEKDAY_LABELS.map((w) => (
+          <span key={w} className="py-1">
+            {w}
+          </span>
+        ))}
+      </div>
+
+      {/* Day Grid */}
+      <div className="grid grid-cols-7 gap-y-0.5">
+        {gridDays.map((day) => {
+          const y = day.getFullYear();
+          const m = day.getMonth() + 1;
+          const d = day.getDate();
+          const inMonth = y === viewYear && m === viewMonth;
+          const isSelected = y === value.year && m === value.month && d === value.day;
+          const isToday =
+            y === today.getFullYear() &&
+            m === today.getMonth() + 1 &&
+            d === today.getDate();
 
           return (
-            <div
-              key={opt.value}
-              style={{
-                height: ITEM_H,
-                transform: `scale(${scale})`,
-                opacity,
-              }}
-              className={`tabular-nums flex items-center justify-center text-[14.5px] transition-colors duration-150 ${
-                isCenter
-                  ? "font-semibold text-[var(--ink-primary)]"
-                  : "font-medium text-[var(--ink-secondary)]"
-              }`}
-            >
-              {opt.label}
+            <div key={`${y}-${m}-${d}`} className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => onChange(clampDateParts(y, m, d))}
+                className={`m3-press tabular-nums flex h-8 w-8 items-center justify-center rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                  isSelected
+                    ? "bg-[var(--accent)] font-bold text-white shadow-[var(--shadow-xs)] dark:text-[#0b1830]"
+                    : isToday
+                      ? "font-bold text-[var(--accent)] ring-1.5 ring-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                      : inMonth
+                        ? "font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)]"
+                        : "font-normal text-[var(--ink-faint)] opacity-45 hover:bg-[var(--surface-tonal)]"
+                }`}
+              >
+                {d}
+              </button>
             </div>
           );
         })}
@@ -259,156 +147,204 @@ const WheelColumn: React.FC<WheelColumnProps> = ({
 };
 
 /* -------------------------------------------------------------------------- */
-/* iOS 3-Column Date Wheel (Year / Month / Day)                               */
+/* Material 3 Expressive Large-Digit Time Picker (Scroll + Tap + Quick Chips) */
 /* -------------------------------------------------------------------------- */
 
-interface IosDateWheelProps {
-  value: Pick<DateTimeParts, "year" | "month" | "day">;
-  onChange: (next: { year: number; month: number; day: number }) => void;
-}
-
-export const IosDateWheel: React.FC<IosDateWheelProps> = ({ value, onChange }) => {
-  const currentYear = new Date().getFullYear();
-
-  const yearOptions = useMemo<WheelOption[]>(() => {
-    const startYear = Math.min(currentYear - 1, value.year - 1);
-    const endYear = Math.max(currentYear + 5, value.year + 2);
-    const list: WheelOption[] = [];
-    for (let y = startYear; y <= endYear; y++) {
-      list.push({ value: y, label: `${y}年` });
-    }
-    return list;
-  }, [currentYear, value.year]);
-
-  const monthOptions = useMemo<WheelOption[]>(
-    () =>
-      Array.from({ length: 12 }, (_, i) => ({
-        value: i + 1,
-        label: `${String(i + 1).padStart(2, "0")}月`,
-      })),
-    []
-  );
-
-  const dayOptions = useMemo<WheelOption[]>(() => {
-    const days = getDaysInMonth(value.year, value.month);
-    return Array.from({ length: days }, (_, i) => ({
-      value: i + 1,
-      label: `${String(i + 1).padStart(2, "0")}日`,
-    }));
-  }, [value.year, value.month]);
-
-  return (
-    <div className="ui-popover-enter relative rounded-[18px] border border-[var(--widget-edge)] bg-[var(--surface-subtle)] px-2.5 py-2">
-      {/* Shared iOS Center Selection Highlight Bar */}
-      <div
-        aria-hidden="true"
-        style={{ top: CENTER_PAD + 8, height: ITEM_H }}
-        className="pointer-events-none absolute inset-x-2.5 rounded-[11px] bg-[var(--surface-card)] shadow-[var(--shadow-xs)] border border-[var(--widget-edge)]"
-      />
-      <div className="relative z-10 grid grid-cols-12">
-        <WheelColumn
-          options={yearOptions}
-          value={value.year}
-          ariaLabel="选择年份"
-          onChange={(year) => onChange(clampDateParts(year, value.month, value.day))}
-          className="col-span-5"
-        />
-        <WheelColumn
-          options={monthOptions}
-          value={value.month}
-          ariaLabel="选择月份"
-          onChange={(month) => onChange(clampDateParts(value.year, month, value.day))}
-          className="col-span-3"
-        />
-        <WheelColumn
-          options={dayOptions}
-          value={value.day}
-          ariaLabel="选择日期"
-          onChange={(day) => onChange(clampDateParts(value.year, value.month, day))}
-          className="col-span-4"
-        />
-      </div>
-    </div>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
-/* iOS 2-Column Time Wheel (Hour / Minute + Quick Minute Chips)               */
-/* -------------------------------------------------------------------------- */
-
-interface IosTimeWheelProps {
+interface M3TimePickerProps {
   value: Pick<DateTimeParts, "hour" | "minute">;
-  onChange: (next: { hour: number; minute: number }) => void;
+  onChange: (next: Pick<DateTimeParts, "hour" | "minute">) => void;
+  className?: string;
 }
 
-const QUICK_MINUTES = [0, 15, 30, 45, 59];
+export const M3TimePicker: React.FC<M3TimePickerProps> = ({
+  value,
+  onChange,
+  className = "",
+}) => {
+  const [activeField, setActiveField] = useState<"hour" | "minute">("hour");
+  const hourBoxRef = useRef<HTMLDivElement>(null);
+  const minuteBoxRef = useRef<HTMLDivElement>(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
-export const IosTimeWheel: React.FC<IosTimeWheelProps> = ({ value, onChange }) => {
-  const hourOptions = useMemo<WheelOption[]>(
-    () =>
-      Array.from({ length: 24 }, (_, i) => ({
-        value: i,
-        label: String(i).padStart(2, "0"),
-      })),
-    []
-  );
+  function stepHour(delta: number) {
+    const nextH = (valueRef.current.hour + delta + 24) % 24;
+    onChangeRef.current({ hour: nextH, minute: valueRef.current.minute });
+  }
 
-  const minuteOptions = useMemo<WheelOption[]>(
-    () =>
-      Array.from({ length: 60 }, (_, i) => ({
-        value: i,
-        label: String(i).padStart(2, "0"),
-      })),
-    []
-  );
+  function stepMinute(delta: number) {
+    const nextM = (valueRef.current.minute + delta + 60) % 60;
+    onChangeRef.current({ hour: valueRef.current.hour, minute: nextM });
+  }
+
+  useEffect(() => {
+    const hEl = hourBoxRef.current;
+    const mEl = minuteBoxRef.current;
+    if (!hEl || !mEl) return;
+
+    const onHourWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setActiveField("hour");
+      stepHour(e.deltaY > 0 ? 1 : -1);
+    };
+    const onMinuteWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setActiveField("minute");
+      const step = e.shiftKey ? 1 : 5;
+      stepMinute(e.deltaY > 0 ? step : -step);
+    };
+
+    hEl.addEventListener("wheel", onHourWheel, { passive: false });
+    mEl.addEventListener("wheel", onMinuteWheel, { passive: false });
+    return () => {
+      hEl.removeEventListener("wheel", onHourWheel);
+      mEl.removeEventListener("wheel", onMinuteWheel);
+    };
+  }, []);
 
   return (
-    <div className="ui-popover-enter rounded-[18px] border border-[var(--widget-edge)] bg-[var(--surface-subtle)] px-3 py-2">
-      <div className="relative mx-auto max-w-[240px]">
-        {/* Shared iOS Center Highlight Bar */}
-        <div
-          aria-hidden="true"
-          style={{ top: CENTER_PAD, height: ITEM_H }}
-          className="pointer-events-none absolute inset-x-0 rounded-[11px] border border-[var(--widget-edge)] bg-[var(--surface-card)] shadow-[var(--shadow-xs)]"
-        />
-        <div className="relative z-10 grid grid-cols-[1fr_20px_1fr] items-center">
-          <WheelColumn
-            options={hourOptions}
-            value={value.hour}
-            ariaLabel="选择小时"
-            onChange={(hour) => onChange({ hour, minute: value.minute })}
-          />
-          <span
-            aria-hidden="true"
-            className="text-center text-[16px] font-bold text-[var(--ink-secondary)] select-none"
+    <div
+      className={`ui-popover-enter rounded-[22px] bg-[var(--surface-card)] p-4 shadow-[var(--shadow-sm)] select-none ${className}`}
+    >
+      {/* M3 Sculpted Hour : Minute Tiles */}
+      <div className="flex items-center justify-center gap-3">
+        {/* Hour Column */}
+        <div ref={hourBoxRef} className="flex flex-col items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveField("hour");
+              stepHour(1);
+            }}
+            aria-label="增加小时"
+            className="m3-icon-btn h-7 w-14"
           >
-            :
-          </span>
-          <WheelColumn
-            options={minuteOptions}
-            value={value.minute}
-            ariaLabel="选择分钟"
-            onChange={(minute) => onChange({ hour: value.hour, minute })}
+            <ChevronUp className="h-4 w-4" strokeWidth={2.2} />
+          </button>
+          <input
+            type="text"
+            inputMode="numeric"
+            aria-label="小时"
+            value={pad2(value.hour)}
+            onFocus={(e) => {
+              setActiveField("hour");
+              e.currentTarget.select();
+            }}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, "").slice(-2);
+              if (!digits) return;
+              const num = Math.min(23, Math.max(0, Number(digits)));
+              onChange({ hour: num, minute: value.minute });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                stepHour(1);
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                stepHour(-1);
+              }
+            }}
+            className={`tabular-nums h-[62px] w-[78px] rounded-[18px] text-center text-[30px] leading-none font-bold tracking-[-0.03em] transition-all focus:outline-none ${
+              activeField === "hour"
+                ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                : "bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
+            }`}
           />
+          <button
+            type="button"
+            onClick={() => {
+              setActiveField("hour");
+              stepHour(-1);
+            }}
+            aria-label="减少小时"
+            className="m3-icon-btn h-7 w-14"
+          >
+            <ChevronDown className="h-4 w-4" strokeWidth={2.2} />
+          </button>
+          <span className="text-[11px] font-medium text-[var(--ink-muted)]">小时</span>
+        </div>
+
+        <span className="pb-5 text-[28px] font-bold text-[var(--ink-muted)]">:</span>
+
+        {/* Minute Column */}
+        <div ref={minuteBoxRef} className="flex flex-col items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveField("minute");
+              stepMinute(5);
+            }}
+            aria-label="增加分钟"
+            className="m3-icon-btn h-7 w-14"
+          >
+            <ChevronUp className="h-4 w-4" strokeWidth={2.2} />
+          </button>
+          <input
+            type="text"
+            inputMode="numeric"
+            aria-label="分钟"
+            value={pad2(value.minute)}
+            onFocus={(e) => {
+              setActiveField("minute");
+              e.currentTarget.select();
+            }}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, "").slice(-2);
+              if (!digits) return;
+              const num = Math.min(59, Math.max(0, Number(digits)));
+              onChange({ hour: value.hour, minute: num });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                stepMinute(5);
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                stepMinute(-5);
+              }
+            }}
+            className={`tabular-nums h-[62px] w-[78px] rounded-[18px] text-center text-[30px] leading-none font-bold tracking-[-0.03em] transition-all focus:outline-none ${
+              activeField === "minute"
+                ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                : "bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
+            }`}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setActiveField("minute");
+              stepMinute(-5);
+            }}
+            aria-label="减少分钟"
+            className="m3-icon-btn h-7 w-14"
+          >
+            <ChevronDown className="h-4 w-4" strokeWidth={2.2} />
+          </button>
+          <span className="text-[11px] font-medium text-[var(--ink-muted)]">分钟（滚轮±5）</span>
         </div>
       </div>
 
-      {/* Crisp 1-Click Minute Presets */}
-      <div className="mt-2 flex items-center justify-center gap-1.5 border-t border-[var(--border-subtle)] pt-2">
-        {QUICK_MINUTES.map((min) => {
-          const active = value.minute === min;
+      {/* Quick Time Chips */}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 border-t border-[var(--border-subtle)] pt-3">
+        {QUICK_TIMES.map((preset) => {
+          const active = value.hour === preset.hour && value.minute === preset.minute;
           return (
             <button
-              key={min}
+              key={preset.label}
               type="button"
-              onClick={() => onChange({ hour: value.hour, minute: min })}
-              className={`apple-press tabular-nums h-6 rounded-full px-2.5 text-[11px] font-medium cursor-pointer ${
+              onClick={() => onChange({ hour: preset.hour, minute: preset.minute })}
+              className={`m3-press tabular-nums h-7 rounded-full px-2.5 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                 active
-                  ? "bg-[var(--accent)] text-white"
-                  : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                  : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
               }`}
             >
-              :{String(min).padStart(2, "0")}
+              {preset.label}
             </button>
           );
         })}
@@ -416,3 +352,7 @@ export const IosTimeWheel: React.FC<IosTimeWheelProps> = ({ value, onChange }) =
     </div>
   );
 };
+
+/* Backward-compatible exports so existing callers seamlessly adopt Material 3 */
+export const IosDateWheel = M3DatePicker;
+export const IosTimeWheel = M3TimePicker;

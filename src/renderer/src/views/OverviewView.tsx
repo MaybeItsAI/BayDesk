@@ -327,6 +327,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         case "board":
           return (
             <ThreeColumnBoard
+              item={item}
               tasks={filteredTasks}
               timetable={scheduleTimetable}
               courses={courses}
@@ -527,12 +528,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   );
 
   return (
-    <div className="mx-auto max-w-[1440px] px-6 pt-1 pb-6">
+    <div className="mx-auto max-w-[1460px] px-7 pt-1 pb-8">
       <CourseSetupBanner
         tasks={tasks}
         courses={courses}
         onToast={(msg, tone) => onToast(msg, tone)}
-        className="mb-3"
+        className="mb-4"
       />
 
       <FreeformGrid

@@ -136,22 +136,22 @@ export const LauncherSearchPane: React.FC<LauncherSearchPaneProps> = ({
                 type="button"
                 onMouseEnter={() => setActiveIdx(idx)}
                 onClick={() => openHit(hit)}
-                className={`flex w-full items-center justify-between gap-3 rounded-[9px] px-3 py-2 text-left transition-colors cursor-pointer ${
+                className={`flex w-full items-center justify-between gap-3 rounded-[16px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                   active
-                    ? "bg-[var(--accent-soft)] text-[var(--ink-primary)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
                     : "hover:bg-[var(--surface-subtle)]"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[var(--surface-muted)] text-[var(--ink-secondary)]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)]">
                     {hit.kind === "task" ? (
-                      <Calendar className="h-3.5 w-3.5" strokeWidth={1.85} />
+                      <Calendar className="h-4 w-4" strokeWidth={1.9} />
                     ) : (
-                      <FileText className="h-3.5 w-3.5" strokeWidth={1.85} />
+                      <FileText className="h-4 w-4" strokeWidth={1.9} />
                     )}
                   </span>
                   <div className="min-w-0">
-                    <div className="truncate text-[13px] font-[520] text-[var(--ink-primary)]">
+                    <div className="truncate text-[13px] font-semibold text-[var(--ink-primary)]">
                       {hit.title}
                     </div>
                     <div className="truncate text-[11.5px] text-[var(--ink-muted)]">
@@ -159,7 +159,7 @@ export const LauncherSearchPane: React.FC<LauncherSearchPaneProps> = ({
                     </div>
                   </div>
                 </div>
-                <span className="tabular-nums shrink-0 rounded-[5px] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] text-[var(--ink-secondary)]">
+                <span className="tabular-nums shrink-0 rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
                   {hit.badge}
                 </span>
               </button>

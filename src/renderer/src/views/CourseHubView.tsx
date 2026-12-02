@@ -287,23 +287,23 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                   key={item.course}
                   type="button"
                   onClick={() => onSelectCourse(item.course)}
-                  className="native-widget apple-press group flex flex-col justify-between p-5 text-left hover:shadow-[var(--shadow-card-hover)] cursor-pointer"
+                  className="native-widget m3-press group flex flex-col justify-between p-6 text-left hover:shadow-[var(--shadow-card-hover)] cursor-pointer"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-3.5">
                         <span
                           style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] text-[14px] font-bold"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] text-[15px] font-bold"
                         >
                           {item.course.trim().slice(0, 1)}
                         </span>
                         <div className="min-w-0">
-                          <h2 className="truncate text-[15.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
+                          <h2 className="truncate text-[16px] font-bold tracking-[-0.02em] text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
                             {item.course}
                           </h2>
                           {item.overdueCount > 0 && (
-                            <span className="mt-0.5 inline-block tabular-nums rounded-full bg-[var(--tone-danger-bg)] px-2 py-[1px] text-[10.5px] font-semibold text-[var(--tone-danger-ink)]">
+                            <span className="mt-1 inline-block tabular-nums rounded-full bg-[var(--tone-danger-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--tone-danger-ink)]">
                               {item.overdueCount} 逾期
                             </span>
                           )}
@@ -313,11 +313,11 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                       <div className="shrink-0 text-right">
                         <div
                           style={{ color: item.activeTaskCount > 0 ? tonal.ink : "var(--ink-faint)" }}
-                          className="tabular-nums text-[28px] leading-none font-bold tracking-[-0.03em]"
+                          className="tabular-nums text-[32px] leading-none font-bold tracking-[-0.04em]"
                         >
                           {item.activeTaskCount}
                         </div>
-                        <div className="mt-0.5 text-[10.5px] text-[var(--ink-faint)]">
+                        <div className="mt-1 text-[11px] font-medium text-[var(--ink-muted)]">
                           待办
                         </div>
                       </div>

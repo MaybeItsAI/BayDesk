@@ -14,7 +14,7 @@ import {
 
 export type { DefaultNavPreference };
 export { normalizeDefaultNav };
-export type AccentPreference = "blue" | "indigo" | "teal" | "violet" | "slate";
+export type AccentPreference = "blue" | "teal" | "violet" | "amber" | "slate" | "indigo";
 export type FontPreference = "sans" | "serif" | "mono" | "system";
 export type DensityPreference = "standard" | "compact";
 
@@ -42,7 +42,7 @@ const DEFAULT_PREFS: UiPreferences = {
   gridLayoutVersion: GRID_LAYOUT_VERSION,
 };
 
-const VALID_ACCENTS: AccentPreference[] = ["blue", "indigo", "teal", "violet", "slate"];
+const VALID_ACCENTS: AccentPreference[] = ["blue", "teal", "violet", "amber", "slate", "indigo"];
 const VALID_FONTS: FontPreference[] = ["sans", "serif", "mono", "system"];
 const VALID_DENSITIES: DensityPreference[] = ["standard", "compact"];
 

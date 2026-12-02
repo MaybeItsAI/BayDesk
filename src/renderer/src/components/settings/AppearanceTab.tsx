@@ -17,13 +17,46 @@ interface AppearanceTabProps {
 const ACCENT_OPTIONS: Array<{
   value: AccentPreference;
   label: string;
-  swatch: string;
+  /** Material You tri-color palette preview: top container, bottom-left accent, bottom-right tertiary */
+  topColor: string;
+  leftColor: string;
+  rightColor: string;
 }> = [
-  { value: "blue", label: "雾蓝", swatch: "#3b63d1" },
-  { value: "indigo", label: "靛灰", swatch: "#4c56b8" },
-  { value: "teal", label: "青苔", swatch: "#2c7a72" },
-  { value: "violet", label: "灰紫", swatch: "#6855a8" },
-  { value: "slate", label: "石墨", swatch: "#3d4654" },
+  {
+    value: "blue",
+    label: "晴空蓝",
+    topColor: "#d8e6ff",
+    leftColor: "#1a56db",
+    rightColor: "#d6efe3",
+  },
+  {
+    value: "teal",
+    label: "鼠尾草",
+    topColor: "#c9efe0",
+    leftColor: "#1a6f59",
+    rightColor: "#f9e6cf",
+  },
+  {
+    value: "violet",
+    label: "鸢尾紫",
+    topColor: "#e6ddff",
+    leftColor: "#6548c7",
+    rightColor: "#fce0e6",
+  },
+  {
+    value: "amber",
+    label: "暖陶杏",
+    topColor: "#ffe4c4",
+    leftColor: "#b8560b",
+    rightColor: "#dcebd9",
+  },
+  {
+    value: "slate",
+    label: "暖岩灰",
+    topColor: "#dfe5f0",
+    leftColor: "#3b4454",
+    rightColor: "#ddebe5",
+  },
 ];
 
 const FONT_OPTIONS: Array<{
@@ -34,9 +67,9 @@ const FONT_OPTIONS: Array<{
 }> = [
   {
     value: "sans",
-    label: "现代黑体",
+    label: "现代几何",
     sample: "Aa 永",
-    family: '"Inter Variable", "Noto Sans SC Variable", sans-serif',
+    family: '"Plus Jakarta Sans Variable", "Inter Variable", "Noto Sans SC Variable", sans-serif',
   },
   {
     value: "serif",
@@ -72,13 +105,13 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
   onChangePrefs,
 }) => {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Theme Selector Cards */}
-      <div className="space-y-2.5">
-        <div className="text-[13px] font-semibold text-[var(--ink-primary)]">
+      <div className="space-y-3">
+        <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           主题模式
         </div>
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-3">
           {THEME_OPTIONS.map((opt) => {
             const selected = theme === opt.value;
             return (
@@ -86,63 +119,70 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 key={opt.value}
                 type="button"
                 onClick={() => onChangeTheme(opt.value)}
-                className={`group flex flex-col overflow-hidden rounded-[10px] border p-2 text-left transition-all cursor-pointer ${
+                className={`m3-press group flex flex-col overflow-hidden rounded-[20px] p-2.5 text-left transition-all cursor-pointer ${
                   selected
-                    ? "border-[var(--accent)] bg-[var(--accent-soft)]/50 ring-1 ring-[var(--accent)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)]/60 hover:border-[var(--border-strong)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                    : "bg-[var(--surface-subtle)] hover:bg-[var(--surface-tonal)]"
                 }`}
               >
-                <div className="mb-2 flex h-11 w-full overflow-hidden rounded-[6px] border border-black/10">
+                <div className="mb-2.5 flex h-12 w-full overflow-hidden rounded-[12px] border border-black/8">
                   {opt.value === "light" && (
                     <>
-                      <div className="w-1/3 border-r border-slate-100 bg-[#fafafb] p-1.5">
-                        <div className="h-1.5 w-full rounded-sm bg-[#3b63d1]/75" />
-                        <div className="mt-1 h-1 w-3/4 rounded-sm bg-slate-200" />
+                      <div className="w-1/4 bg-[#f5f8fe] p-1.5">
+                        <div className="h-2.5 w-2.5 rounded-[4px] bg-[#d8e6ff]" />
+                        <div className="mt-1.5 h-1.5 w-full rounded-full bg-[#1a56db]/75" />
                       </div>
-                      <div className="flex-1 bg-[#f4f5f7] p-1.5">
+                      <div className="flex-1 bg-[#eef3fb] p-1.5">
                         <div className="flex gap-1">
-                          <div className="h-2.5 flex-1 rounded-sm bg-[#e8effa]" />
-                          <div className="h-2.5 flex-1 rounded-sm bg-[#e7f3ec]" />
-                          <div className="h-2.5 flex-1 rounded-sm bg-[#f6efe4]" />
+                          <div className="h-3.5 flex-[1.4] rounded-[5px] bg-[#d8e6ff]" />
+                          <div className="h-3.5 flex-1 rounded-[5px] bg-white" />
                         </div>
-                        <div className="mt-1.5 h-3 w-full rounded-sm bg-white shadow-2xs" />
+                        <div className="mt-1 flex gap-1">
+                          <div className="h-3.5 flex-[1.4] rounded-[5px] bg-white" />
+                          <div className="h-3.5 flex-1 rounded-[5px] bg-[#d6efe3]" />
+                        </div>
                       </div>
                     </>
                   )}
                   {opt.value === "dark" && (
                     <>
-                      <div className="w-1/3 bg-[#141821] p-1.5">
-                        <div className="h-1.5 w-full rounded-sm bg-[#4c8dff]/85" />
-                        <div className="mt-1 h-1 w-3/4 rounded-sm bg-slate-700" />
+                      <div className="w-1/4 bg-[#151924] p-1.5">
+                        <div className="h-2.5 w-2.5 rounded-[4px] bg-[#1f3563]" />
+                        <div className="mt-1.5 h-1.5 w-full rounded-full bg-[#8cb2ff]/85" />
                       </div>
-                      <div className="flex-1 bg-[#1b202b] p-1.5">
-                        <div className="h-1.5 w-2/3 rounded-sm bg-slate-600" />
-                        <div className="mt-1.5 h-1 w-full rounded-sm bg-slate-700/80" />
-                        <div className="mt-1 h-1 w-4/5 rounded-sm bg-slate-700/80" />
+                      <div className="flex-1 bg-[#11151e] p-1.5">
+                        <div className="flex gap-1">
+                          <div className="h-3.5 flex-[1.4] rounded-[5px] bg-[#1b315c]" />
+                          <div className="h-3.5 flex-1 rounded-[5px] bg-[#1b202d]" />
+                        </div>
+                        <div className="mt-1 flex gap-1">
+                          <div className="h-3.5 flex-[1.4] rounded-[5px] bg-[#1b202d]" />
+                          <div className="h-3.5 flex-1 rounded-[5px] bg-[#17352b]" />
+                        </div>
                       </div>
                     </>
                   )}
                   {opt.value === "system" && (
                     <>
-                      <div className="flex w-1/2 flex-col bg-[#eef2f7] p-1.5">
-                        <div className="h-1.5 w-3/4 rounded-sm bg-[#1a6dff]/75" />
-                        <div className="mt-1.5 h-1 w-full rounded-sm bg-slate-300" />
+                      <div className="flex w-1/2 flex-col gap-1 bg-[#eef3fb] p-1.5">
+                        <div className="h-3.5 w-full rounded-[5px] bg-[#d8e6ff]" />
+                        <div className="h-3.5 w-full rounded-[5px] bg-white" />
                       </div>
-                      <div className="flex w-1/2 flex-col bg-[#1b202b] p-1.5">
-                        <div className="h-1.5 w-3/4 rounded-sm bg-[#4c8dff]/80" />
-                        <div className="mt-1.5 h-1 w-full rounded-sm bg-slate-700" />
+                      <div className="flex w-1/2 flex-col gap-1 bg-[#11151e] p-1.5">
+                        <div className="h-3.5 w-full rounded-[5px] bg-[#1b315c]" />
+                        <div className="h-3.5 w-full rounded-[5px] bg-[#1b202d]" />
                       </div>
                     </>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between px-0.5">
-                  <span className="text-[12.5px] font-[520] text-[var(--ink-primary)]">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[13px] font-semibold text-[var(--ink-primary)]">
                     {opt.label}
                   </span>
                   {selected && (
-                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--accent)] text-white">
-                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-white dark:text-[#0b1830]">
+                      <Check className="h-3 w-3" strokeWidth={3} />
                     </span>
                   )}
                 </div>
@@ -152,12 +192,17 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
         </div>
       </div>
 
-      {/* Accent Swatches */}
-      <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
-        <div className="text-[13px] font-semibold text-[var(--ink-primary)]">
-          强调色
+      {/* Android 15/16 Material You Tri-Color Dynamic Swatches */}
+      <div className="space-y-3 border-t border-[var(--border-subtle)] pt-5">
+        <div className="flex items-baseline justify-between">
+          <span className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
+            动态主题色（Material You）
+          </span>
+          <span className="text-[11.5px] text-[var(--ink-muted)]">
+            主色 · 辅助 · 点睛三色联动
+          </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-5 gap-2.5">
           {ACCENT_OPTIONS.map((opt) => {
             const selected = prefs.accent === opt.value;
             return (
@@ -165,17 +210,33 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 key={opt.value}
                 type="button"
                 onClick={() => onChangePrefs({ accent: opt.value })}
-                className={`inline-flex h-8 items-center gap-2 rounded-[8px] border px-3 text-[12.5px] transition-colors cursor-pointer ${
+                className={`m3-press flex flex-col items-center gap-2 rounded-[20px] py-3 px-2 transition-all cursor-pointer ${
                   selected
-                    ? "border-[var(--accent)] bg-[var(--accent-soft)] font-[540] text-[var(--accent-ink)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] font-[480] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                    : "bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
                 }`}
               >
-                <span
-                  className="h-3 w-3 rounded-full"
-                  style={{ backgroundColor: opt.swatch }}
-                />
-                <span>{opt.label}</span>
+                {/* Pixel Wallpaper & Style Tri-Color Split Circle */}
+                <span className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full shadow-[var(--shadow-xs)]">
+                  <span
+                    className="absolute inset-x-0 top-0 h-1/2"
+                    style={{ backgroundColor: opt.topColor }}
+                  />
+                  <span
+                    className="absolute bottom-0 left-0 h-1/2 w-1/2"
+                    style={{ backgroundColor: opt.leftColor }}
+                  />
+                  <span
+                    className="absolute right-0 bottom-0 h-1/2 w-1/2"
+                    style={{ backgroundColor: opt.rightColor }}
+                  />
+                  {selected && (
+                    <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#181c26] shadow-xs">
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    </span>
+                  )}
+                </span>
+                <span className="text-[12px] font-semibold">{opt.label}</span>
               </button>
             );
           })}
@@ -183,8 +244,8 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
       </div>
 
       {/* Selectable Font Presets */}
-      <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
-        <div className="text-[13px] font-semibold text-[var(--ink-primary)]">
+      <div className="space-y-3 border-t border-[var(--border-subtle)] pt-5">
+        <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           字体风格
         </div>
         <div className="grid grid-cols-2 gap-2.5">
@@ -195,23 +256,23 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 key={opt.value}
                 type="button"
                 onClick={() => onChangePrefs({ font: opt.value })}
-                className={`flex items-center justify-between rounded-[9px] border px-3.5 py-2.5 text-left transition-all cursor-pointer ${
+                className={`m3-press flex items-center justify-between rounded-[18px] px-4 py-3 text-left transition-all cursor-pointer ${
                   selected
-                    ? "border-[var(--accent)] bg-[var(--accent-soft)]/60 ring-1 ring-[var(--accent)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]/60"
+                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+                    : "bg-[var(--surface-subtle)] hover:bg-[var(--surface-tonal)]"
                 }`}
               >
                 <div className="min-w-0">
                   <div
-                    className="text-[13.5px] font-[540] text-[var(--ink-primary)]"
+                    className="text-[13.5px] font-semibold text-[var(--ink-primary)]"
                     style={{ fontFamily: opt.family }}
                   >
                     {opt.label}
                   </div>
                 </div>
                 <span
-                  className={`text-[14px] font-[520] ${
-                    selected ? "text-[var(--accent-ink)]" : "text-[var(--ink-muted)]"
+                  className={`text-[15px] font-semibold ${
+                    selected ? "text-[var(--surface-primary-on-container)]" : "text-[var(--ink-muted)]"
                   }`}
                   style={{ fontFamily: opt.family }}
                 >

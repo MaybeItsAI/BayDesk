@@ -67,13 +67,13 @@ export const TAG_COLOR_ORDER: TagColorKey[] = [
 ];
 
 export const TAG_COLOR_SWATCHES: Record<TagColorKey, string> = {
-  blue: "#5b82c4",
-  purple: "#846cb5",
-  emerald: "#559472",
-  amber: "#b5844a",
-  cyan: "#5889a8",
-  rose: "#ba6e74",
-  slate: "#6b7382",
+  blue: "#2e6be6",
+  purple: "#7352cf",
+  emerald: "#288a5b",
+  amber: "#cc7d22",
+  cyan: "#267ea3",
+  rose: "#cf4c65",
+  slate: "#5d6678",
 };
 
 const TAG_TONES: Record<TagColorKey, CourseTone> = {

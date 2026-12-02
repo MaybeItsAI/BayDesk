@@ -1,19 +1,22 @@
 import React from "react";
 
 /* -------------------------------------------------------------------------- */
-/* Shared widget chrome: one header + one empty-state language for every card */
+/* Material 3 Expressive Widget Chrome — Content-first editorial card headers */
 /* -------------------------------------------------------------------------- */
 
 interface WidgetHeaderProps {
-  icon: React.ReactNode;
+  /** Optional subtle icon; omitted in editorial headers to avoid SaaS chrome clutter. */
+  icon?: React.ReactNode;
   title: string;
-  /** Optional count rendered as a quiet pill next to the title. Hidden when 0/undefined. */
+  /** Optional count rendered as a calm tonal pill next to the title. Hidden when 0/undefined. */
   count?: number;
-  /** Optional muted caption rendered after the title (e.g. "未来 7 天"). */
+  /** Optional muted caption rendered after the title. */
   caption?: string;
-  /** Icon chip colors; defaults to the accent family. */
+  /** Optional color overrides when icon is shown in a tonal pill. */
   iconBg?: string;
   iconInk?: string;
+  /** "editorial" = pure clean typography (default); "badge" = circular tonal icon + title. */
+  variant?: "editorial" | "badge";
   actions?: React.ReactNode;
   className?: string;
 }
@@ -23,29 +26,32 @@ export const WidgetHeader: React.FC<WidgetHeaderProps> = ({
   title,
   count,
   caption,
-  iconBg = "var(--accent-soft)",
-  iconInk = "var(--accent)",
+  iconBg = "var(--surface-primary-container)",
+  iconInk = "var(--surface-primary-on-container)",
+  variant = "editorial",
   actions,
   className = "",
 }) => (
-  <div className={`flex shrink-0 items-center justify-between gap-2 ${className}`}>
-    <div className="flex min-w-0 items-center gap-2">
-      <span
-        style={{ backgroundColor: iconBg, color: iconInk }}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]"
-      >
-        {icon}
-      </span>
-      <span className="truncate text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+  <div className={`flex shrink-0 items-center justify-between gap-2.5 ${className}`}>
+    <div className="flex min-w-0 items-center gap-2.5">
+      {variant === "badge" && icon && (
+        <span
+          style={{ backgroundColor: iconBg, color: iconInk }}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+        >
+          {icon}
+        </span>
+      )}
+      <h3 className="truncate text-[16px] leading-snug font-semibold tracking-[-0.018em] text-[var(--ink-primary)]">
         {title}
-      </span>
+      </h3>
       {typeof count === "number" && count > 0 && (
-        <span className="tabular-nums shrink-0 rounded-full bg-[var(--surface-tonal)] px-1.5 py-px text-[11px] font-semibold text-[var(--ink-secondary)]">
+        <span className="tabular-nums shrink-0 rounded-full bg-[var(--surface-tonal)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--ink-secondary)]">
           {count}
         </span>
       )}
       {caption && (
-        <span className="truncate text-[11.5px] font-medium text-[var(--ink-faint)]">
+        <span className="truncate text-[12px] font-medium text-[var(--ink-muted)]">
           {caption}
         </span>
       )}
@@ -69,7 +75,7 @@ export const WidgetIconButton: React.FC<WidgetIconButtonProps> = ({
     aria-label={label}
     title={label}
     data-widget-control="true"
-    className={`apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] disabled:opacity-40 cursor-pointer ${className}`}
+    className={`m3-icon-btn h-8 w-8 disabled:opacity-40 ${className}`}
     {...rest}
   >
     {children}
@@ -92,32 +98,32 @@ export const WidgetEmpty: React.FC<WidgetEmptyProps> = ({
   actions,
   compact = false,
 }) => (
-  <div className="flex h-full min-h-[96px] flex-col items-center justify-center gap-1.5 px-3 text-center">
-    <span className="mb-1 flex h-9 w-9 items-center justify-center rounded-[12px] bg-[var(--surface-tonal)] text-[var(--ink-muted)]">
+  <div className="flex h-full min-h-[96px] flex-col items-center justify-center gap-2 px-4 text-center">
+    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)]">
       {icon}
     </span>
-    <span className="text-[13px] font-semibold text-[var(--ink-secondary)]">{title}</span>
+    <span className="text-[13.5px] font-semibold text-[var(--ink-secondary)]">{title}</span>
     {!compact && hint && (
-      <span className="max-w-[240px] text-[11.5px] leading-[1.55] text-[var(--ink-faint)]">
+      <span className="max-w-[240px] text-[12px] leading-[1.55] text-[var(--ink-muted)]">
         {hint}
       </span>
     )}
     {!compact && actions && (
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">{actions}</div>
+      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">{actions}</div>
     )}
   </div>
 );
 
-/** Small pill-shaped action used inside empty states. */
+/** Pill-shaped M3 tonal action used inside empty states. */
 export const WidgetChipButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "accent" | "neutral" }
 > = ({ tone = "neutral", className = "", children, ...rest }) => (
   <button
     type="button"
     data-widget-control="true"
-    className={`apple-press inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12px] font-medium cursor-pointer ${
+    className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold cursor-pointer ${
       tone === "accent"
-        ? "bg-[var(--accent-soft)] text-[var(--accent-ink)] hover:bg-[var(--accent-soft-strong)]"
+        ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] hover:brightness-95"
         : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
     } ${className}`}
     {...rest}

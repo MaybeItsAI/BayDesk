@@ -100,15 +100,17 @@ export const CourseSetupBanner: React.FC<CourseSetupBannerProps> = ({
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)]/85 px-3.5 py-2 ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-[var(--surface-secondary-container)] px-4 py-2.5 text-[var(--surface-secondary-on-container)] ${className}`}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-[12.5px] text-[var(--tone-amber-ink)]">
-        <BookOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={2.1} />
-        <span className="shrink-0 font-semibold">未设置课程</span>
-        <span className="truncate opacity-85">「{primary.title}」</span>
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 text-[13px]">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-card)]/80 text-[var(--accent)]">
+          <BookOpen className="h-3.5 w-3.5" strokeWidth={2.1} />
+        </span>
+        <span className="shrink-0 font-semibold">绑定作业课程</span>
+        <span className="truncate opacity-80">「{primary.title}」</span>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-2">
         <input
           value={draftName}
           onChange={(e) => setDraftName(e.target.value)}
@@ -118,23 +120,23 @@ export const CourseSetupBanner: React.FC<CourseSetupBannerProps> = ({
               void handleConfirm();
             }
           }}
-          placeholder="课程名"
-          className="h-7 w-[150px] rounded-full border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-[12px] font-medium text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:outline-none"
+          placeholder="输入课程名称"
+          className="h-8 w-[168px] rounded-full bg-[var(--surface-card)] px-3.5 text-[12.5px] font-medium text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
         />
         <button
           type="button"
           disabled={busy || !draftName.trim()}
           onClick={() => void handleConfirm()}
-          className="apple-press inline-flex h-7 items-center gap-1 rounded-full bg-[var(--accent)] px-3 text-[11.5px] font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-40 cursor-pointer"
+          className="btn-primary m3-press !h-8 !px-3.5 !text-[12px]"
         >
-          <Check className="h-3 w-3" strokeWidth={2.4} />
+          <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
           <span>确认</span>
         </button>
         <button
           type="button"
           onClick={handleDismiss}
           aria-label="关闭"
-          className="apple-press flex h-6.5 w-6.5 items-center justify-center rounded-full text-[var(--tone-amber-ink)]/70 hover:bg-black/6 hover:text-[var(--tone-amber-ink)] cursor-pointer"
+          className="m3-icon-btn h-7 w-7 opacity-75 hover:opacity-100"
         >
           <X className="h-3.5 w-3.5" strokeWidth={2.1} />
         </button>

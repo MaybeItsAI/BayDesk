@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  CalendarDays,
   CalendarPlus,
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   ExternalLink,
   MoreHorizontal,
   Plus,
@@ -76,7 +76,7 @@ interface AllDayItem {
 }
 
 const WEEKDAY_SHORT = ["一", "二", "三", "四", "五", "六", "日"];
-/** Day starts at 05:00 and spans a complete 24 hours (05:00 -> 23:00 -> 00:00 -> 04:00). */
+/** Full 24h mode starts at 05:00 and spans 24 hours (05:00 -> 04:00). */
 export const CALENDAR_DAY_START_HOUR = 5;
 const DAY_START_MIN = CALENDAR_DAY_START_HOUR * 60; // 300
 const TOTAL_DAY_MIN = 24 * 60; // 1440
@@ -85,6 +85,16 @@ const HOURS_ORDER = Array.from(
   (_, i) => (CALENDAR_DAY_START_HOUR + i) % 24
 );
 const MIDNIGHT_ROW_INDEX = 24 - CALENDAR_DAY_START_HOUR; // 19 -> 00:00
+
+/** Golden Hours default window: 07:00 -> 24:00 (17h, covers morning classes through 23:59 DDLs). */
+const GOLDEN_START_HOUR = 7;
+const GOLDEN_START_MIN = GOLDEN_START_HOUR * 60; // 420
+const GOLDEN_HOURS_COUNT = 17; // 07:00 .. 23:59
+const GOLDEN_SPAN_MIN = GOLDEN_HOURS_COUNT * 60; // 1020
+const GOLDEN_HOURS_ORDER = Array.from(
+  { length: GOLDEN_HOURS_COUNT },
+  (_, i) => GOLDEN_START_HOUR + i
+);
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
@@ -178,6 +188,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
   const [mode, setMode] = useState<ScheduleMatrixMode>(initialMode);
   const [cursor, setCursor] = useState<Date>(() => new Date(nowMs));
   const [showTimetable, setShowTimetable] = useState(true);
+  const [full24h, setFull24h] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
 
@@ -226,7 +237,10 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
   const visibleDateKeys = useMemo(() => visibleDays.map(formatYmd), [visibleDays]);
   const visibleKeySet = useMemo(() => new Set(visibleDateKeys), [visibleDateKeys]);
 
-  const { timedByDate, allDayByDate, monthPillsByDate } = useMemo(() => {
+  const spanTotalMin = full24h ? TOTAL_DAY_MIN : GOLDEN_SPAN_MIN;
+  const activeHours = full24h ? HOURS_ORDER : GOLDEN_HOURS_ORDER;
+
+  const { timedByDate, allDayByDate, monthPillsByDate, offHoursCount } = useMemo(() => {
     const rawTimed = new Map<string, Omit<PositionedBlock, "lane" | "laneCount">[]>();
     const allDay = new Map<string, AllDayItem[]>();
     const monthPills = new Map<
@@ -241,6 +255,35 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
         tonal: TonalSurface;
       }>
     >();
+    let hiddenOffHours = 0;
+
+    const mapClockWindow = (
+      sClock: number,
+      eClock: number,
+      minDuration = 40
+    ): { startOff: number; endOff: number } | null => {
+      if (full24h) {
+        const sOff = clockMinutesToDayOffset(sClock);
+        let eOff = clockMinutesToDayOffset(eClock);
+        if (eOff <= sOff) eOff = Math.min(TOTAL_DAY_MIN, sOff + 60);
+        return {
+          startOff: sOff,
+          endOff: Math.min(TOTAL_DAY_MIN, Math.max(sOff + minDuration, eOff)),
+        };
+      }
+      const normEnd = eClock > sClock ? eClock : Math.min(TOTAL_DAY_MIN, sClock + 60);
+      if (normEnd <= GOLDEN_START_MIN) {
+        hiddenOffHours += 1;
+        return null;
+      }
+      if (sClock < GOLDEN_START_MIN) {
+        hiddenOffHours += 1;
+      }
+      const startOff = Math.max(0, sClock - GOLDEN_START_MIN);
+      const rawEnd = Math.min(GOLDEN_SPAN_MIN, normEnd - GOLDEN_START_MIN);
+      const endOff = Math.min(GOLDEN_SPAN_MIN, Math.max(startOff + minDuration, rawEnd));
+      return { startOff, endOff };
+    };
 
     const pushTimed = (
       dateKey: string,
@@ -282,15 +325,13 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
         dayClasses.forEach((cls, idx) => {
           const sClock = parseClockMinutes(cls.startTime) ?? 8 * 60 + 30;
           const eClock = parseClockMinutes(cls.endTime) ?? sClock + 90;
-          const sOff = clockMinutesToDayOffset(sClock);
-          let eOff = clockMinutesToDayOffset(eClock);
-          if (eOff <= sOff) eOff = Math.min(TOTAL_DAY_MIN, sOff + 90);
-          const clampedEnd = Math.min(TOTAL_DAY_MIN, Math.max(sOff + 40, eOff));
           const tonal = getTonalSurface(cls.course, courses, idx);
           const endTimestamp = dateWithClockMs(key, eClock);
           const ended = nowMs >= endTimestamp;
 
           if (mode !== "month") {
+            const mapped = mapClockWindow(sClock, eClock, 45);
+            if (!mapped) return;
             pushTimed(key, {
               id: `course-${key}-${cls.id}`,
               source: "course",
@@ -298,8 +339,8 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
               dateKey: key,
               title: cls.course,
               location: cls.location ?? null,
-              startOffsetMin: sOff,
-              endOffsetMin: clampedEnd,
+              startOffsetMin: mapped.startOff,
+              endOffsetMin: mapped.endOff,
               timeLabel: `${cls.startTime}–${cls.endTime}`,
               done: false,
               ended,
@@ -354,11 +395,12 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
       const dueParsed = parseClockMinutes(splitDueDatetime(task.dueDatetime).time);
 
       if (startParsed !== null) {
-        const sOff = clockMinutesToDayOffset(startParsed);
-        let eOff =
-          endParsed !== null ? clockMinutesToDayOffset(endParsed) : sOff + 60;
-        if (eOff <= sOff) eOff = Math.min(TOTAL_DAY_MIN, sOff + 60);
-        const clampedEnd = Math.min(TOTAL_DAY_MIN, Math.max(sOff + 40, eOff));
+        const mapped = mapClockWindow(
+          startParsed,
+          endParsed !== null ? endParsed : startParsed + 60,
+          45
+        );
+        if (!mapped) continue;
         pushTimed(date, {
           id: `task-${task.id}`,
           source: "item",
@@ -367,8 +409,8 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
           dateKey: date,
           title: task.title,
           location: task.locationOrLink,
-          startOffsetMin: sOff,
-          endOffsetMin: clampedEnd,
+          startOffsetMin: mapped.startOff,
+          endOffsetMin: mapped.endOff,
           timeLabel: endClock ? `${startClock}–${endClock}` : startClock || time,
           done: isDone,
           ended: isEnded,
@@ -376,15 +418,13 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
           tonal,
         });
       } else if (dueParsed !== null) {
-        const dueOff = clockMinutesToDayOffset(dueParsed);
-        const sOff =
+        const sClock = eventKind === "event" ? dueParsed : Math.max(0, dueParsed - 50);
+        const eClock =
           eventKind === "event"
-            ? dueOff
-            : Math.max(0, dueOff - 45);
-        const eOff =
-          eventKind === "event"
-            ? Math.min(TOTAL_DAY_MIN, dueOff + 60)
-            : Math.min(TOTAL_DAY_MIN, Math.max(sOff + 45, dueOff));
+            ? Math.min(TOTAL_DAY_MIN, dueParsed + 60)
+            : Math.min(TOTAL_DAY_MIN, Math.max(sClock + 50, dueParsed));
+        const mapped = mapClockWindow(sClock, eClock, 45);
+        if (!mapped) continue;
         pushTimed(date, {
           id: `task-${task.id}`,
           source: "item",
@@ -393,8 +433,8 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
           dateKey: date,
           title: task.title,
           location: task.locationOrLink,
-          startOffsetMin: sOff,
-          endOffsetMin: eOff,
+          startOffsetMin: mapped.startOff,
+          endOffsetMin: mapped.endOff,
           timeLabel: eventKind === "task" ? `${time} 截止` : time,
           done: isDone,
           ended: isEnded,
@@ -420,14 +460,23 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
       laidOut.set(k, assignOverlapLanes(list));
     }
 
-    return { timedByDate: laidOut, allDayByDate: allDay, monthPillsByDate: monthPills };
-  }, [tasks, timetable, courses, showTimetable, mode, visibleDays, visibleKeySet, nowMs]);
+    return {
+      timedByDate: laidOut,
+      allDayByDate: allDay,
+      monthPillsByDate: monthPills,
+      offHoursCount: hiddenOffHours,
+    };
+  }, [tasks, timetable, courses, showTimetable, full24h, mode, visibleDays, visibleKeySet, nowMs]);
 
-  const nowOffsetMin = clockMinutesToDayOffset(
-    todayDate.getHours() * 60 + todayDate.getMinutes()
-  );
-  const showNowLine = mode !== "month" && visibleKeySet.has(todayKey);
-  const nowLineTopPct = (nowOffsetMin / TOTAL_DAY_MIN) * 100;
+  const nowClockMin = todayDate.getHours() * 60 + todayDate.getMinutes();
+  const nowClockLabel = `${pad2(todayDate.getHours())}:${pad2(todayDate.getMinutes())}`;
+  const showNowLine =
+    mode !== "month" &&
+    visibleKeySet.has(todayKey) &&
+    (full24h || nowClockMin >= GOLDEN_START_MIN);
+  const nowLineTopPct = full24h
+    ? (clockMinutesToDayOffset(nowClockMin) / TOTAL_DAY_MIN) * 100
+    : ((nowClockMin - GOLDEN_START_MIN) / GOLDEN_SPAN_MIN) * 100;
 
   const hasAnyAllDay = useMemo(() => {
     if (mode === "month") return false;
@@ -478,19 +527,16 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
     <div
       className={`native-widget flex flex-col ${
         standalone
-          ? "h-[calc(100vh-132px)] min-h-[540px] p-5"
-          : "h-full min-h-0 p-4"
+          ? "h-[calc(100vh-140px)] min-h-[560px] p-6"
+          : "h-full min-h-0 p-5"
       }`}
     >
-      {/* Minimal Header */}
-      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--accent-soft)] text-[var(--accent)]">
-            <CalendarDays className="h-3.5 w-3.5" strokeWidth={2.1} />
-          </span>
-          <span className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+      {/* Editorial Google Calendar Header */}
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <h3 className="text-[16px] font-semibold tracking-[-0.018em] text-[var(--ink-primary)]">
             日程
-          </span>
+          </h3>
           {headerLeftExtra}
 
           <div
@@ -501,15 +547,15 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
               type="button"
               onClick={() => stepCursor(-1)}
               aria-label="上一周期"
-              className="apple-press flex h-5.5 w-5.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+              className="m3-press flex h-6.5 w-6.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)]/70 hover:text-[var(--ink-primary)] cursor-pointer"
             >
-              <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
+              <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.1} />
             </button>
             <button
               type="button"
               onClick={() => setCursor(new Date(nowMs))}
               title="回到今天"
-              className="apple-press tabular-nums px-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+              className="m3-press tabular-nums px-1.5 text-[12px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
             >
               {periodLabel}
             </button>
@@ -517,20 +563,20 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
               type="button"
               onClick={() => stepCursor(1)}
               aria-label="下一周期"
-              className="apple-press flex h-5.5 w-5.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+              className="m3-press flex h-6.5 w-6.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)]/70 hover:text-[var(--ink-primary)] cursor-pointer"
             >
-              <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+              <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.1} />
             </button>
           </div>
         </div>
 
-        <div data-widget-control="true" className="flex shrink-0 items-center gap-1">
+        <div data-widget-control="true" className="flex shrink-0 items-center gap-1.5">
           <div className="ui-segmented relative grid grid-cols-3">
             <span
               aria-hidden="true"
               style={{
                 transform: `translate3d(${activeModeIdx * 100}%, 0, 0)`,
-                transition: "transform 280ms var(--ease-apple-out)",
+                transition: "transform 300ms var(--motion-spatial)",
               }}
               className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
             />
@@ -541,7 +587,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                   key={opt.key}
                   type="button"
                   onClick={() => setMode(opt.key)}
-                  className={`relative z-10 h-[24px] min-w-[38px] rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                  className={`relative z-10 h-[28px] min-w-[42px] rounded-full px-3 text-[12px] font-semibold transition-colors cursor-pointer ${
                     active
                       ? "text-[var(--ink-primary)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -558,20 +604,20 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
               aria-label="更多"
-              className="apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+              className="m3-icon-btn h-8 w-8"
             >
               <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
             </button>
 
             {moreOpen && (
-              <div className="ui-dialog ui-popover-enter absolute top-full right-0 z-30 mt-1.5 w-[156px] rounded-[16px] p-1.5">
+              <div className="ui-dialog ui-popover-enter absolute top-full right-0 z-30 mt-2 w-[176px] rounded-[20px] p-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     setShowTimetable((v) => !v);
                     setMoreOpen(false);
                   }}
-                  className="flex w-full items-center justify-between rounded-[10px] px-2.5 py-1.5 text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-[12px] px-3 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] cursor-pointer"
                 >
                   <span>显示课表</span>
                   {showTimetable && (
@@ -581,13 +627,27 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    setFull24h((v) => !v);
+                    setMoreOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded-[12px] px-3 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] cursor-pointer"
+                >
+                  <span>24h 全景时段</span>
+                  {full24h && (
+                    <Check className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2.4} />
+                  )}
+                </button>
+                <div className="my-1 h-px bg-[var(--border-subtle)]" />
+                <button
+                  type="button"
+                  onClick={() => {
                     setMoreOpen(false);
                     onQuickCreateForDate(formatYmd(cursor));
                   }}
-                  className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-1.5 text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] cursor-pointer"
+                  className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
-                  <span>新建</span>
+                  <span>新建日程</span>
                 </button>
                 <button
                   type="button"
@@ -595,7 +655,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                     setMoreOpen(false);
                     setImportModalOpen(true);
                   }}
-                  className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-1.5 text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] cursor-pointer"
+                  className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] cursor-pointer"
                 >
                   <Upload className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
                   <span>导入课表</span>
@@ -603,7 +663,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                 <button
                   type="button"
                   onClick={handleExportIcs}
-                  className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-1.5 text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] cursor-pointer"
+                  className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] cursor-pointer"
                 >
                   <CalendarPlus className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
                   <span>导出 .ics</span>
@@ -615,7 +675,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                       setMoreOpen(false);
                       onNavigateToSchedule();
                     }}
-                    className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-1.5 text-[12px] font-medium text-[var(--accent-ink)] hover:bg-[var(--surface-tonal)] cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-[12.5px] font-semibold text-[var(--accent-ink)] hover:bg-[var(--surface-tonal)] cursor-pointer"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     <span>日程中心</span>
@@ -627,17 +687,17 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
         </div>
       </div>
 
-      {/* Body: Month OR Compact Full-24h No-Scroll Grid (05:00 -> 04:00) */}
+      {/* Body: Month OR Golden-Hours / 24h Google Calendar Grid */}
       {mode === "month" ? (
         <div key="month" className="ui-tab-enter flex min-h-0 flex-1 flex-col">
-          <div className="mb-1 grid shrink-0 grid-cols-7 text-center text-[11px] font-medium text-[var(--ink-faint)]">
+          <div className="mb-1.5 grid shrink-0 grid-cols-7 text-center text-[11.5px] font-semibold text-[var(--ink-muted)]">
             {WEEKDAY_SHORT.map((w) => (
-              <div key={w} className="py-0.5">
+              <div key={w} className="py-1">
                 周{w}
               </div>
             ))}
           </div>
-          <div className="grid min-h-0 flex-1 grid-cols-7 gap-1">
+          <div className="grid min-h-0 flex-1 grid-cols-7 gap-1.5">
             {monthDays.map((day) => {
               const key = formatYmd(day);
               const inMonth = day.getMonth() === cursor.getMonth();
@@ -651,24 +711,24 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                     setCursor(day);
                     setMode("3day");
                   }}
-                  className={`flex min-h-0 flex-col overflow-hidden rounded-[10px] p-1 transition-colors cursor-pointer ${
+                  className={`flex min-h-0 flex-col overflow-hidden rounded-[14px] p-1.5 transition-colors cursor-pointer ${
                     isToday
-                      ? "bg-[var(--accent-soft)]/55"
+                      ? "bg-[var(--surface-primary-container)]/65"
                       : inMonth
-                        ? "bg-[var(--surface-tonal)]/55 hover:bg-[var(--surface-tonal)]"
+                        ? "bg-[var(--surface-subtle)] hover:bg-[var(--surface-tonal)]"
                         : "opacity-35"
                   }`}
                 >
                   <span
-                    className={`tabular-nums mb-0.5 inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold ${
+                    className={`tabular-nums mb-1 inline-flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full text-[11.5px] font-bold ${
                       isToday
-                        ? "bg-[var(--accent)] text-white"
+                        ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
                         : "text-[var(--ink-secondary)]"
                     }`}
                   >
                     {day.getDate()}
                   </span>
-                  <div className="space-y-0.5 overflow-hidden">
+                  <div className="space-y-1 overflow-hidden">
                     {pills.slice(0, 2).map((pill) => (
                       <button
                         key={pill.id}
@@ -681,7 +741,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                           backgroundColor: pill.tonal.bg,
                           color: pill.tonal.ink,
                         }}
-                        className={`block w-full truncate rounded-[5px] px-1 py-px text-left text-[9.5px] font-medium cursor-pointer ${
+                        className={`block w-full truncate rounded-[7px] px-1.5 py-0.5 text-left text-[10.5px] font-semibold cursor-pointer ${
                           pill.done
                             ? "opacity-45 line-through"
                             : pill.ended
@@ -700,9 +760,20 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
         </div>
       ) : (
         <div key={mode} className="ui-tab-enter flex min-h-0 flex-1 flex-col">
-          {/* Day Headers */}
-          <div className="flex shrink-0 border-b border-[var(--border-subtle)] pb-1.5">
-            <div className="w-[40px] shrink-0" />
+          {/* Google Calendar Stacked Day Headers */}
+          <div className="flex shrink-0 border-b border-[var(--border-subtle)] pb-2">
+            <div className="flex w-[46px] shrink-0 items-end justify-center pb-0.5">
+              {full24h && (
+                <button
+                  type="button"
+                  onClick={() => setFull24h(false)}
+                  title="切回 07:00–24:00 黄金时段"
+                  className="rounded-full bg-[var(--surface-tonal)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                >
+                  24h
+                </button>
+              )}
+            </div>
             <div className={`grid flex-1 ${colGridClass}`}>
               {visibleDays.map((day) => {
                 const key = formatYmd(day);
@@ -713,16 +784,20 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                     key={key}
                     type="button"
                     onClick={() => onQuickCreateForDate(key)}
-                    className="flex items-center justify-center gap-1 py-0.5 cursor-pointer"
+                    className="group flex flex-col items-center justify-center gap-0.5 py-0.5 cursor-pointer"
                   >
-                    <span className="text-[11px] font-medium text-[var(--ink-faint)]">
+                    <span
+                      className={`text-[11px] font-semibold ${
+                        isToday ? "text-[var(--accent)]" : "text-[var(--ink-muted)]"
+                      }`}
+                    >
                       周{WEEKDAY_SHORT[wIdx]}
                     </span>
                     <span
-                      className={`tabular-nums flex h-5.5 w-5.5 items-center justify-center rounded-full text-[11.5px] font-semibold transition-colors ${
+                      className={`tabular-nums flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-bold transition-colors ${
                         isToday
-                          ? "bg-[var(--accent)] text-white"
-                          : "text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)]"
+                          ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                          : "text-[var(--ink-primary)] group-hover:bg-[var(--surface-tonal)]"
                       }`}
                     >
                       {day.getDate()}
@@ -733,17 +808,29 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
             </div>
           </div>
 
+          {/* Early-Morning Off-Hours Prompt Pill (only when Golden Hours hides early items) */}
+          {!full24h && offHoursCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setFull24h(true)}
+              className="m3-press mt-1.5 flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-secondary-container)] px-3 py-1 text-[11.5px] font-semibold text-[var(--surface-secondary-on-container)] hover:brightness-97 cursor-pointer"
+            >
+              <Clock className="h-3 w-3" strokeWidth={2.2} />
+              <span>凌晨 00:00–07:00 有 {offHoursCount} 项安排 · 展开 24h</span>
+            </button>
+          )}
+
           {/* All-Day (Date-only tasks without clock time) */}
           {hasAnyAllDay && (
-            <div className="flex shrink-0 border-b border-[var(--border-subtle)] py-1">
-              <div className="flex w-[40px] shrink-0 items-center justify-center text-[9.5px] font-medium text-[var(--ink-faint)]">
+            <div className="flex shrink-0 border-b border-[var(--border-subtle)] py-1.5">
+              <div className="flex w-[46px] shrink-0 items-center justify-center text-[10.5px] font-medium text-[var(--ink-muted)]">
                 全天
               </div>
-              <div className={`grid flex-1 gap-1 ${colGridClass}`}>
+              <div className={`grid flex-1 gap-1.5 ${colGridClass}`}>
                 {visibleDateKeys.map((key) => {
                   const list = allDayByDate.get(key) ?? [];
                   return (
-                    <div key={key} className="space-y-0.5 px-0.5">
+                    <div key={key} className="space-y-1 px-0.5">
                       {list.map((item) => (
                         <button
                           key={item.id}
@@ -753,7 +840,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                             backgroundColor: item.tonal.bg,
                             color: item.tonal.ink,
                           }}
-                          className={`flex w-full items-center justify-between gap-1 rounded-[6px] px-1.5 py-0.5 text-left text-[10px] font-medium cursor-pointer ${
+                          className={`flex w-full items-center justify-between gap-1 rounded-[9px] px-2 py-1 text-left text-[11px] font-semibold cursor-pointer ${
                             item.done
                               ? "opacity-45 line-through"
                               : item.ended
@@ -763,7 +850,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                         >
                           <span className="truncate">{item.title}</span>
                           {item.ended && (
-                            <span className="shrink-0 text-[9px] opacity-70">已结束</span>
+                            <span className="shrink-0 text-[10px] opacity-70">已结束</span>
                           )}
                         </button>
                       ))}
@@ -774,22 +861,22 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
             </div>
           )}
 
-          {/* Full 24h Percentage-Scaled Time Grid — Fits 100% Without Scroll or Long Tail */}
-          <div data-no-drag="true" className="relative mt-1 flex min-h-0 flex-1">
-            {/* Time Gutter (bi-hourly labels for clean readability) */}
-            <div className="relative w-[40px] shrink-0 select-none">
-              {HOURS_ORDER.map((hr, idx) => {
+          {/* Responsive Time Grid — Golden Hours (07:00–24:00) or Full 24h */}
+          <div data-no-drag="true" className="relative mt-1.5 flex min-h-0 flex-1">
+            {/* Time Gutter */}
+            <div className="relative w-[46px] shrink-0 select-none">
+              {activeHours.map((hr, idx) => {
                 const showLabel = idx % 2 === 0;
                 if (!showLabel) return null;
                 return (
                   <div
                     key={`g-${hr}`}
-                    style={{ top: `${(idx / 24) * 100}%` }}
+                    style={{ top: `${(idx / activeHours.length) * 100}%` }}
                     className="absolute inset-x-0 flex justify-center"
                   >
                     <span
-                      className={`tabular-nums text-[9.5px] leading-none font-medium text-[var(--ink-faint)] ${
-                        idx === 0 ? "mt-0.5" : "-mt-1"
+                      className={`tabular-nums text-[10.5px] leading-none font-medium text-[var(--ink-muted)] ${
+                        idx === 0 ? "mt-0.5" : "-mt-1.5"
                       }`}
                     >
                       {pad2(hr)}:00
@@ -797,43 +884,55 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                   </div>
                 );
               })}
+              {showNowLine && (
+                <div
+                  style={{ top: `${nowLineTopPct}%` }}
+                  className="pointer-events-none absolute inset-x-0 z-30 -mt-2 flex justify-center"
+                >
+                  <span className="tabular-nums rounded-full bg-[var(--accent)] px-1.5 py-[1px] text-[9.5px] leading-tight font-bold text-white dark:text-[#0b1830]">
+                    {nowClockLabel}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Columns */}
             <div className={`relative grid h-full flex-1 ${colGridClass}`}>
-              {/* Subtle Nighttime Wash for 00:00–05:00 */}
-              <div
-                aria-hidden="true"
-                style={{
-                  top: `${(MIDNIGHT_ROW_INDEX / 24) * 100}%`,
-                  height: `${((24 - MIDNIGHT_ROW_INDEX) / 24) * 100}%`,
-                }}
-                className="pointer-events-none absolute inset-x-0 rounded-b-[10px] bg-[var(--surface-subtle)]/55"
-              />
+              {/* Subtle Nighttime Wash for 00:00–05:00 in 24h mode */}
+              {full24h && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    top: `${(MIDNIGHT_ROW_INDEX / 24) * 100}%`,
+                    height: `${((24 - MIDNIGHT_ROW_INDEX) / 24) * 100}%`,
+                  }}
+                  className="pointer-events-none absolute inset-x-0 rounded-b-[14px] bg-[var(--surface-subtle)]/70"
+                />
+              )}
 
-              {/* 24 Hourly Rules */}
-              {HOURS_ORDER.map((hr, idx) => (
+              {/* Light Hourly Guide Rules */}
+              {activeHours.map((hr, idx) => (
                 <div
                   key={`h-${hr}`}
-                  style={{ top: `${(idx / 24) * 100}%` }}
+                  style={{ top: `${(idx / activeHours.length) * 100}%` }}
                   className={`pointer-events-none absolute inset-x-0 border-t ${
-                    idx === MIDNIGHT_ROW_INDEX
+                    full24h && idx === MIDNIGHT_ROW_INDEX
                       ? "border-dashed border-[var(--border-default)]"
                       : idx % 2 === 0
                         ? "border-[var(--border-subtle)]"
-                        : "border-[var(--border-subtle)]/45"
+                        : "border-[var(--border-subtle)]/35"
                   }`}
                 />
               ))}
 
-              {/* Current-Time Accent Line */}
+              {/* Google Calendar Live Accent Time Line */}
               {showNowLine && (
                 <div
                   style={{ top: `${nowLineTopPct}%` }}
                   className="pointer-events-none absolute inset-x-0 z-30 flex items-center"
                 >
-                  <span className="-ml-[2.5px] h-[5px] w-[5px] shrink-0 rounded-full bg-[var(--accent)]" />
-                  <span className="h-[1.5px] flex-1 bg-[var(--accent)]/85" />
+                  <span className="-ml-[3.5px] h-[7px] w-[7px] shrink-0 rounded-full bg-[var(--accent)]" />
+                  <span className="h-[2px] flex-1 bg-[var(--accent)]/85" />
                 </div>
               )}
 
@@ -849,17 +948,19 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                         ? { backgroundColor: "var(--schedule-today-tint)" }
                         : undefined
                     }
-                    className="relative h-full border-l border-[var(--border-subtle)]/70 first:border-l-0"
+                    className="relative h-full border-l border-[var(--border-subtle)]/55 first:border-l-0"
                   >
                     {blocks.map((block) => {
-                      const topPct = (block.startOffsetMin / TOTAL_DAY_MIN) * 100;
-                      const heightPct =
-                        ((block.endOffsetMin - block.startOffsetMin) / TOTAL_DAY_MIN) * 100;
+                      const topPct = (block.startOffsetMin / spanTotalMin) * 100;
+                      const durationMin = block.endOffsetMin - block.startOffsetMin;
+                      const heightPct = (durationMin / spanTotalMin) * 100;
                       const widthPct = 100 / block.laneCount;
                       const leftPct = block.lane * widthPct;
                       const isSelected = Boolean(
                         block.taskId && selectedTaskId === block.taskId
                       );
+                      const showSubtitle =
+                        durationMin >= 65 && (standalone || mode === "3day");
 
                       return (
                         <button
@@ -876,19 +977,19 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                               );
                             }
                           }}
-                          title={`${block.title} · ${block.timeLabel}${block.ended ? " (已结束)" : ""}`}
+                          title={`${block.title} · ${block.timeLabel}${block.location ? ` · ${block.location}` : ""}${block.ended ? " (已结束)" : ""}`}
                           style={{
                             top: `${topPct}%`,
-                            height: `max(20px, ${heightPct}%)`,
-                            left: `calc(${leftPct}% + 2px)`,
-                            width: `calc(${widthPct}% - 4px)`,
+                            height: `max(24px, ${heightPct}%)`,
+                            left: `calc(${leftPct}% + 3px)`,
+                            width: `calc(${widthPct}% - 6px)`,
                             backgroundColor: block.overdue
                               ? "var(--tone-danger-bg)"
                               : block.tonal.bg,
                           }}
-                          className={`absolute z-10 flex items-center justify-between gap-1 overflow-hidden rounded-[7px] px-2 pl-2.5 text-left transition-opacity hover:opacity-95 cursor-pointer ${
-                            block.done || block.ended ? "opacity-50" : ""
-                          } ${isSelected ? "ring-1.5 ring-[var(--accent)]" : ""}`}
+                          className={`m3-press absolute z-10 flex flex-col justify-center overflow-hidden rounded-[11px] py-1 pr-2 pl-3 text-left transition-all hover:brightness-[0.97] cursor-pointer ${
+                            block.done || block.ended ? "opacity-55" : ""
+                          } ${isSelected ? "ring-2 ring-[var(--accent)]" : ""}`}
                         >
                           <span
                             aria-hidden="true"
@@ -897,23 +998,37 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                                 ? "var(--tone-danger-bar)"
                                 : block.tonal.bar,
                             }}
-                            className="pointer-events-none absolute inset-y-1 left-1 w-[2.5px] rounded-full"
+                            className="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[3px] rounded-full"
                           />
-                          <span
-                            style={{
-                              color: block.overdue
-                                ? "var(--tone-danger-ink)"
-                                : block.tonal.ink,
-                            }}
-                            className={`truncate text-[10.5px] leading-tight font-semibold ${
-                              block.done ? "line-through" : ""
-                            }`}
-                          >
-                            {block.title}
-                          </span>
-                          {block.ended && (
-                            <span className="shrink-0 text-[9px] font-medium text-[var(--ink-muted)]">
-                              已结束
+                          <div className="flex min-w-0 items-center justify-between gap-1">
+                            <span
+                              style={{
+                                color: block.overdue
+                                  ? "var(--tone-danger-ink)"
+                                  : block.tonal.ink,
+                              }}
+                              className={`truncate text-[11.5px] leading-tight font-semibold ${
+                                block.done ? "line-through" : ""
+                              }`}
+                            >
+                              {block.title}
+                            </span>
+                            {block.ended && (
+                              <span className="shrink-0 text-[9.5px] font-medium text-[var(--ink-muted)]">
+                                结束
+                              </span>
+                            )}
+                          </div>
+                          {showSubtitle && (
+                            <span
+                              style={{
+                                color: block.overdue
+                                  ? "var(--tone-danger-ink)"
+                                  : block.tonal.muted,
+                              }}
+                              className="tabular-nums mt-0.5 truncate text-[10px] leading-tight font-medium opacity-85"
+                            >
+                              {block.location ? `${block.timeLabel} · ${block.location}` : block.timeLabel}
                             </span>
                           )}
                         </button>

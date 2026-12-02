@@ -81,10 +81,10 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
           </span>
         </div>
         <span
-          className={`inline-flex shrink-0 items-center rounded-[6px] border px-2 py-0.5 text-[11.5px] font-[520] ${
+          className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
             ai.hasApiKey
-              ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
-              : "border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
+              ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+              : "bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
           }`}
         >
           {ai.hasApiKey ? "已配置" : "未配置"}
@@ -92,9 +92,9 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
       </div>
 
       {/* Endpoint & Model & Key Form */}
-      <div className="space-y-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+      <div className="space-y-3.5 rounded-[20px] bg-[var(--surface-subtle)] p-4.5">
         <div className="space-y-1.5">
-          <label className="block text-[12px] font-[520] text-[var(--ink-secondary)]">
+          <label className="block text-[12px] font-semibold text-[var(--ink-secondary)]">
             接口地址
           </label>
           <input
@@ -106,7 +106,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-[12px] font-[520] text-[var(--ink-secondary)]">
+          <label className="block text-[12px] font-semibold text-[var(--ink-secondary)]">
             模型名称
           </label>
           <input
@@ -115,7 +115,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
             placeholder={DEEPSEEK_PRESET.defaultModel}
             className="ui-input w-full font-mono !text-[12.5px]"
           />
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
             {DEEPSEEK_PRESET.models.map((m) => {
               const picked = model.trim() === m;
               return (
@@ -123,10 +123,10 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
                   key={m}
                   type="button"
                   onClick={() => setModel(m)}
-                  className={`h-6 rounded-[6px] border px-2 font-mono text-[11px] transition-colors cursor-pointer ${
+                  className={`m3-press h-7 rounded-full px-3 font-mono text-[11.5px] transition-colors cursor-pointer ${
                     picked
-                      ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] font-[540] text-[var(--accent-ink)]"
-                      : "border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                      ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
+                      : "bg-[var(--surface-card)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
                   {m}
@@ -137,7 +137,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-[12px] font-[520] text-[var(--ink-secondary)]">
+          <label className="block text-[12px] font-semibold text-[var(--ink-secondary)]">
             API Key
           </label>
           <input
@@ -152,10 +152,10 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
 
       {testResult && (
         <div
-          className={`flex items-center gap-2 rounded-[9px] border px-3.5 py-2 text-[13px] ${
+          className={`flex items-center gap-2 rounded-[16px] px-4 py-2.5 text-[13px] font-medium ${
             testResult.ok
-              ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
-              : "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
+              ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+              : "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
           }`}
         >
           {testResult.ok && <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />}
@@ -172,7 +172,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
           <button
             type="button"
             onClick={clearApiKey}
-            className="h-8 rounded-[7px] px-2.5 text-[12.5px] font-[500] text-[var(--tone-danger-ink)] transition-colors hover:bg-[var(--tone-danger-bg)] cursor-pointer"
+            className="m3-press h-8.5 rounded-full px-3.5 text-[12.5px] font-semibold text-[var(--tone-danger-ink)] transition-colors hover:bg-[var(--tone-danger-bg)] cursor-pointer"
           >
             清除 Key
           </button>

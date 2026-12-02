@@ -127,15 +127,15 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
           return (
             <div
               key={c.tempId}
-              className={`rounded-[11px] border p-3 transition-colors ${
+              className={`rounded-[18px] p-3.5 transition-colors ${
                 included
-                  ? "border-[var(--border-default)] bg-[var(--surface-canvas)]"
-                  : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] opacity-60"
+                  ? "bg-[var(--surface-subtle)]"
+                  : "bg-[var(--surface-subtle)]/50 opacity-55"
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() =>
@@ -145,19 +145,19 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
                         }))
                       }
                       title="点击切换任务/日程类型"
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold cursor-pointer ${
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer ${
                         kind === "task"
-                          ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                          ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
                           : "bg-[var(--tonal-mauve-bg)] text-[var(--tonal-mauve-ink)]"
                       }`}
                     >
                       {kind === "task" ? "任务" : "日程"}
                     </button>
-                    <span className="text-[13px] font-[540] text-[var(--ink-primary)]">
+                    <span className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
                       {c.draft.title}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--ink-muted)] tabular-nums">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[var(--ink-muted)] tabular-nums">
                     {c.draft.courseOrOrg && <span>{c.draft.courseOrOrg}</span>}
                     <span>{c.draft.dueDatetime ?? "时间待定（入待确认）"}</span>
                   </div>
@@ -172,23 +172,23 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
                         [c.tempId]: included ? "skip" : "create",
                       }))
                     }
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors cursor-pointer ${
+                    className={`m3-press flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full border-[1.75px] transition-colors cursor-pointer ${
                       included
-                        ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                        : "border-[var(--border-strong)] bg-[var(--surface-canvas)]"
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                        : "border-[var(--border-strong)] bg-[var(--surface-card)]"
                     }`}
                     aria-label={included ? "取消勾选" : "勾选加入"}
                   >
-                    {included && <Check className="h-3 w-3" strokeWidth={2.7} />}
+                    {included && <Check className="h-3 w-3" strokeWidth={2.8} />}
                   </button>
                 )}
               </div>
 
               {hasSuggested && kind === "task" && (
-                <div className="mt-2 space-y-1.5 rounded-[8px] border border-[var(--accent)]/25 bg-[var(--accent-soft)]/45 p-2">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[var(--accent-ink)]">
-                    <span className="inline-flex items-center gap-1">
-                      <BookOpen className="h-3 w-3 shrink-0" strokeWidth={2} />
+                <div className="mt-2.5 space-y-2 rounded-[14px] bg-[var(--surface-primary-container)]/70 p-2.5 text-[var(--surface-primary-on-container)]">
+                  <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      <BookOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                       <span>未设置课程，自动识别到：</span>
                     </span>
                     <label className="inline-flex items-center gap-1 cursor-pointer">
@@ -216,22 +216,22 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
                         }))
                       }
                       placeholder="确认课程名"
-                      className="h-7 w-full rounded-[7px] border border-[var(--border-default)] bg-[var(--surface-card)] px-2 text-[12px] text-[var(--ink-primary)] focus:border-[var(--accent)] focus:outline-none"
+                      className="h-8 w-full rounded-full bg-[var(--surface-card)] px-3.5 text-[12.5px] text-[var(--ink-primary)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
                     />
                   )}
                 </div>
               )}
 
               {c.draft.validationWarnings.length > 0 && (
-                <div className="mt-2 flex items-start gap-1.5 rounded-[6px] bg-[var(--tone-amber-bg)] px-2 py-1 text-[11px] text-[var(--tone-amber-ink)]">
-                  <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" strokeWidth={2} />
+                <div className="mt-2 flex items-start gap-1.5 rounded-[12px] bg-[var(--tone-amber-bg)] px-3 py-1.5 text-[11.5px] text-[var(--tone-amber-ink)]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                   <span>{c.draft.validationWarnings[0]}</span>
                 </div>
               )}
 
               {matched && (
-                <div className="mt-2 space-y-2 rounded-[7px] border border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)]/70 p-2">
-                  <div className="flex items-start gap-1.5 text-[11.5px] text-[var(--tone-amber-ink)]">
+                <div className="mt-2.5 space-y-2 rounded-[14px] bg-[var(--tone-amber-bg)]/85 p-2.5">
+                  <div className="flex items-start gap-1.5 text-[12px] text-[var(--tone-amber-ink)]">
                     <GitMerge className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                     <span>{matched.reason}</span>
                   </div>
@@ -249,10 +249,10 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
                         onClick={() =>
                           setChoices((prev) => ({ ...prev, [c.tempId]: opt.value }))
                         }
-                        className={`h-6 rounded-[6px] border px-2 text-[11px] font-[520] transition-colors cursor-pointer ${
+                        className={`m3-press h-7 rounded-full px-3 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                           action === opt.value
-                            ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                            : "border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                            ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                            : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                         }`}
                       >
                         {opt.label}

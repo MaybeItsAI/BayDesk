@@ -236,14 +236,14 @@ export const FilesView: React.FC<FilesViewProps> = ({
     >
       {/* Clean Filter Pill Bar + Import Button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onSelectCourse(null)}
-            className={`apple-press h-8.5 rounded-full px-3.5 text-[12.5px] transition-colors cursor-pointer ${
+            className={`m3-press h-9 rounded-full px-4 text-[13px] transition-colors cursor-pointer ${
               selectedCourse === null
                 ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
-                : "bg-[var(--surface-card)] border border-[var(--widget-edge)] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)]"
+                : "bg-[var(--surface-card)] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
             }`}
           >
             全部
@@ -259,10 +259,10 @@ export const FilesView: React.FC<FilesViewProps> = ({
                 key={course}
                 type="button"
                 onClick={() => onSelectCourse(active ? null : course)}
-                className={`apple-press inline-flex h-8.5 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] transition-colors cursor-pointer ${
+                className={`m3-press inline-flex h-9 items-center gap-2 rounded-full px-4 text-[13px] transition-colors cursor-pointer ${
                   active
                     ? "font-semibold"
-                    : "border border-[var(--widget-edge)] bg-[var(--surface-card)] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)]"
+                    : "bg-[var(--surface-card)] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
                 }`}
                 style={active ? { backgroundColor: tonal.bg, color: tonal.ink } : undefined}
               >
@@ -271,7 +271,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                   style={{ backgroundColor: tonal.bar }}
                 />
                 <span>{course}</span>
-                <span className="tabular-nums text-[11px] opacity-65">{count}</span>
+                <span className="tabular-nums text-[11.5px] opacity-65">{count}</span>
               </button>
             );
           })}

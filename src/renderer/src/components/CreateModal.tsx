@@ -192,7 +192,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
       <div
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog max-h-[88vh] w-full max-w-[520px] overflow-y-auto rounded-[24px] p-5"
+        className="ui-sheet-dialog max-h-[88vh] w-full max-w-[540px] overflow-y-auto rounded-[28px] p-6"
       >
         {/* Top Row */}
         <div className="flex items-center justify-between gap-4">
@@ -201,7 +201,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               aria-hidden="true"
               style={{
                 transform: `translate3d(${tabIdx * 100}%, 0, 0)`,
-                transition: "transform 280ms var(--ease-apple-out)",
+                transition: "transform 300ms var(--motion-spatial)",
               }}
               className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-canvas)] shadow-[var(--shadow-xs)] will-change-transform"
             />
@@ -214,7 +214,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   setFeedback(null);
                   setPendingCandidates(null);
                 }}
-                className={`relative z-10 h-[28px] rounded-full px-3.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                className={`relative z-10 h-[30px] rounded-full px-4 text-[13px] font-semibold transition-colors cursor-pointer ${
                   tab === item.key
                     ? "text-[var(--ink-primary)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -229,23 +229,23 @@ export const CreateModal: React.FC<CreateModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="m3-icon-btn h-8 w-8"
           >
-            <X className="h-4 w-4" strokeWidth={1.9} />
+            <X className="h-4 w-4" strokeWidth={2} />
           </button>
         </div>
 
         {/* Missing API Key Banner (only on AI tabs) */}
         {!hasApiKey && tab !== "manual" && (
-          <div className="mt-4 flex items-center justify-between gap-2 rounded-[9px] border border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] px-3.5 py-2.5 text-[13px] text-[var(--tone-amber-ink)]">
-            <span>未配置 API Key</span>
+          <div className="mt-4 flex items-center justify-between gap-2 rounded-[16px] bg-[var(--tone-amber-bg)] px-4 py-2.5 text-[13px] text-[var(--tone-amber-ink)]">
+            <span className="font-medium">未配置 API Key</span>
             <button
               type="button"
               onClick={() => {
                 onClose();
                 onOpenSettings();
               }}
-              className="btn-secondary !h-7 shrink-0 !rounded-[6px] !px-2.5 !text-[12px]"
+              className="btn-secondary !h-7.5 shrink-0 !px-3 !text-[12px]"
             >
               前往设置
             </button>
@@ -310,12 +310,12 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
                 {feedback && (
                   <div
-                    className={`flex items-center gap-2 rounded-[9px] border px-3.5 py-2.5 text-[13px] ${
+                    className={`flex items-center gap-2 rounded-[16px] px-4 py-2.5 text-[13px] ${
                       feedback.tone === "err"
-                        ? "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
+                        ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
                         : feedback.tone === "warn"
-                          ? "border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
-                          : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                          ? "bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
+                          : "bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
                     }`}
                   >
                     {feedback.tone === "err" && (

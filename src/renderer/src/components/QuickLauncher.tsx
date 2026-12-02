@@ -158,17 +158,25 @@ export const QuickLauncher: React.FC = () => {
           }
         }}
         onDrop={handleDrop}
-        className="launcher-panel relative flex h-full flex-col overflow-hidden rounded-[14px]"
+        className="launcher-panel relative flex h-full flex-col overflow-hidden rounded-[26px]"
       >
-        <div className="drag-region flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 select-none">
-          <div className="flex items-center gap-2">
+        <div className="drag-region flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 select-none">
+          <div className="flex items-center gap-2.5">
             <img
               src={appIcon}
               alt="BayDesk"
               draggable={false}
-              className="h-5 w-5 shrink-0 object-contain drop-shadow-[0_1px_1.5px_rgba(15,23,42,0.12)]"
+              className="h-5.5 w-5.5 shrink-0 object-contain"
             />
-            <div className="no-drag ui-segmented">
+            <div className="no-drag ui-segmented relative grid grid-cols-2">
+              <span
+                aria-hidden="true"
+                style={{
+                  transform: `translate3d(${mode === "search" ? 100 : 0}%, 0, 0)`,
+                  transition: "transform 280ms var(--motion-spatial)",
+                }}
+                className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/2)] rounded-full bg-[var(--surface-canvas)] shadow-[var(--shadow-xs)] will-change-transform"
+              />
               {(
                 [
                   { key: "capture", label: "AI 解析" },
@@ -182,9 +190,9 @@ export const QuickLauncher: React.FC = () => {
                     setMode(item.key);
                     setStatus(null);
                   }}
-                  className={`h-[24px] rounded-[5px] px-2.5 text-[11.5px] font-[520] transition-all cursor-pointer ${
+                  className={`relative z-10 h-[26px] min-w-[66px] rounded-full px-3 text-[12px] font-semibold transition-colors cursor-pointer ${
                     mode === item.key
-                      ? "bg-[var(--surface-canvas)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)]"
+                      ? "text-[var(--ink-primary)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
@@ -201,18 +209,18 @@ export const QuickLauncher: React.FC = () => {
                 window.baydesk.openMainWindow();
                 window.baydesk.hideLauncher();
               }}
-              className="btn-secondary !h-7 !rounded-[7px] !px-2.5 !text-[12px]"
+              className="btn-secondary !h-8 !px-3 !text-[12px]"
             >
-              <ExternalLink className="h-3 w-3 text-[var(--ink-muted)]" strokeWidth={1.9} />
+              <ExternalLink className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
               <span>主窗口</span>
             </button>
             <button
               type="button"
               onClick={() => window.baydesk.hideLauncher()}
               aria-label="关闭"
-              className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+              className="m3-icon-btn h-8 w-8"
             >
-              <X className="h-3.5 w-3.5" strokeWidth={1.9} />
+              <X className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>
         </div>
@@ -255,7 +263,7 @@ export const QuickLauncher: React.FC = () => {
                       }
                     }}
                     placeholder="粘贴通知文本（支持多条 DDL 提取）、Ctrl+V 粘贴截图，或拖入图片 / 课程文件…"
-                    className="min-h-0 flex-1 w-full resize-none rounded-[9px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none"
+                    className="min-h-0 flex-1 w-full resize-none rounded-[20px] border-2 border-transparent bg-[var(--surface-tonal)]/80 p-4 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:outline-none"
                   />
                 </>
               )}
@@ -263,14 +271,14 @@ export const QuickLauncher: React.FC = () => {
 
             {status && !composer.pendingCandidates && (
               <div
-                className={`mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-[8px] border px-3 py-1.5 text-[12px] font-[500] ${
+                className={`mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-[16px] px-3.5 py-2 text-[12.5px] font-medium ${
                   status.tone === "ok"
-                    ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                    ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
                     : status.tone === "warn"
-                      ? "border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
+                      ? "bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
                       : status.tone === "info"
-                        ? "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
-                        : "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
+                        ? "bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                        : "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
                 }`}
               >
                 <span className="min-w-0 truncate">{status.message}</span>
@@ -281,7 +289,7 @@ export const QuickLauncher: React.FC = () => {
                       window.baydesk.openMainWindow(status.taskId);
                       window.baydesk.hideLauncher();
                     }}
-                    className="shrink-0 rounded-[5px] bg-black/5 px-2 py-0.5 text-[11px] font-[540] transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 cursor-pointer"
+                    className="shrink-0 rounded-full bg-black/6 px-2.5 py-0.5 text-[11.5px] font-semibold transition-colors hover:bg-black/12 dark:bg-white/10 dark:hover:bg-white/16 cursor-pointer"
                   >
                     查看详情
                   </button>
@@ -342,11 +350,11 @@ export const QuickLauncher: React.FC = () => {
         )}
 
         {dragging && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[14px] bg-[var(--surface-canvas)]/92 backdrop-blur-[2px]">
-            <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent)]">
-              <FileUp className="h-5 w-5" strokeWidth={1.9} />
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[26px] bg-[var(--surface-canvas)]/92 backdrop-blur-[4px]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
+              <FileUp className="h-5.5 w-5.5" strokeWidth={2} />
             </div>
-            <div className="mt-2.5 text-[14.5px] font-semibold text-[var(--ink-primary)]">
+            <div className="mt-3 text-[15px] font-semibold text-[var(--ink-primary)]">
               松开识别图片或归档文件
             </div>
           </div>

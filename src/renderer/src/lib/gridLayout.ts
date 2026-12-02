@@ -1,5 +1,5 @@
 export const GRID_COLS = 12;
-export const GRID_GAP_PX = 14;
+export const GRID_GAP_PX = 16;
 
 export type FreeWidgetType =
   | "board"
@@ -66,12 +66,12 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     type: "board",
     label: "今日看板",
     multiInstance: false,
-    minW: 5,
+    minW: 4,
     minH: 3,
     maxW: 12,
     maxH: 6,
-    defaultW: 6,
-    defaultH: 4,
+    defaultW: 7,
+    defaultH: 3,
   },
   {
     type: "workspace",
@@ -81,7 +81,7 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     minH: 4,
     maxW: 7,
     maxH: 7,
-    defaultW: 6,
+    defaultW: 5,
     defaultH: 5,
   },
   {
@@ -89,11 +89,11 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     label: "日程",
     multiInstance: false,
     minW: 5,
-    minH: 5,
+    minH: 4,
     maxW: 12,
     maxH: 9,
-    defaultW: 6,
-    defaultH: 6,
+    defaultW: 7,
+    defaultH: 5,
   },
   {
     type: "intake",
@@ -114,7 +114,7 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     minH: 2,
     maxW: 6,
     maxH: 3,
-    defaultW: 2,
+    defaultW: 3,
     defaultH: 3,
   },
   {
@@ -165,7 +165,7 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     type: "hero",
     label: "今日概览",
     multiInstance: false,
-    minW: 6,
+    minW: 5,
     minH: 2,
     maxW: 12,
     maxH: 3,
@@ -204,18 +204,20 @@ export function getFreeWidgetSpec(type: FreeWidgetType): FreeWidgetSpec {
   return SPEC_BY_TYPE.get(type) ?? FREE_WIDGET_SPECS[0];
 }
 
-// v5: Balanced 12×10 freeform grid — compact 6-col 3-column board + aligned 6-col 3-day 24h calendar
-// on left; AI capture + Workspace widget + Workload & Note widgets on right.
-export const GRID_LAYOUT_VERSION = 5;
+// v6: Material You Expressive 7:5 asymmetric Bento collage —
+// Left 7 cols: Primary Container Hero AI capture + 3-column Board + Golden-Hours Schedule;
+// Right 5 cols: Workspace panel + Tertiary Container Workload Pulse + 2 pastel Course Tiles.
+export const GRID_LAYOUT_VERSION = 6;
 
 export function createDefaultGridLayout(): GridWidgetItem[] {
   return [
-    { instanceId: "board-main", type: "board", x: 0, y: 0, w: 6, h: 3 },
-    { instanceId: "schedule-main", type: "schedule", x: 0, y: 3, w: 6, h: 6 },
-    { instanceId: "workspace-main", type: "workspace", x: 6, y: 0, w: 6, h: 5 },
-    { instanceId: "intake-main", type: "intake", x: 6, y: 5, w: 6, h: 2 },
-    { instanceId: "workload-main", type: "workload", x: 6, y: 7, w: 3, h: 2 },
-    { instanceId: "note-main", type: "note", x: 9, y: 7, w: 3, h: 2 },
+    { instanceId: "hero-main", type: "hero", x: 0, y: 0, w: 7, h: 2 },
+    { instanceId: "board-main", type: "board", x: 0, y: 2, w: 7, h: 3 },
+    { instanceId: "schedule-main", type: "schedule", x: 0, y: 5, w: 7, h: 5 },
+    { instanceId: "workspace-main", type: "workspace", x: 7, y: 0, w: 5, h: 5 },
+    { instanceId: "workload-main", type: "workload", x: 7, y: 5, w: 5, h: 2 },
+    { instanceId: "course-0", type: "course", x: 7, y: 7, w: 3, h: 3, config: { courseIndex: 0 } },
+    { instanceId: "course-1", type: "course", x: 10, y: 7, w: 2, h: 3, config: { courseIndex: 1 } },
   ];
 }
 

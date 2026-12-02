@@ -1,9 +1,8 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   CalendarClock,
   Check,
   Clock,
-  Kanban,
   Pause,
   Play,
   Plus,
@@ -21,10 +20,12 @@ import type {
   TaskItem,
 } from "../../../../shared/types";
 import { formatYmd } from "../../lib/datetime";
+import type { GridWidgetItem } from "../../lib/gridLayout";
 import { getTonalSurface } from "../../lib/palette";
 import { WidgetHeader, WidgetIconButton } from "./WidgetChrome";
 
 interface ThreeColumnBoardProps {
+  item?: GridWidgetItem;
   tasks: TaskItem[];
   timetable: CourseScheduleItem[];
   courses: string[];
@@ -49,14 +50,15 @@ interface BoardEntry {
   canComplete: boolean;
 }
 
-function compactTimeLabel(label: string): string {
+type LaneKey = "todo" | "ongoing" | "done";
+
+function cleanTimeLabel(label: string): string {
   return label
-    .replace(/\s+/g, "")
-    .replace(/^已逾期/, "逾")
-    .replace(/小时/g, "h")
-    .replace(/分钟/g, "m")
-    .replace(/(\d+)h(\d+)m/, "$1h$2m")
-    .replace(/(\d+)天(\d+)h/, "$1天$2h");
+    .replace(/\s+/g, " ")
+    .replace(/^已逾期\s*/, "逾期 ")
+    .replace(/小时/g, "时")
+    .replace(/分钟/g, "分")
+    .trim();
 }
 
 function parseClockMinutes(clock: string): number {
@@ -78,6 +80,7 @@ function todayClockMs(today: Date, clockMin: number): number {
 }
 
 export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
+  item,
   tasks,
   timetable,
   courses,
@@ -88,9 +91,11 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
   onToggleInProgress,
   onQuickCreate,
 }) => {
+  const [narrowLane, setNarrowLane] = useState<LaneKey>("todo");
   const todayDate = useMemo(() => new Date(nowMs), [nowMs]);
   const todayYmd = formatYmd(todayDate);
   const isoWeekday = todayDate.getDay() === 0 ? 7 : todayDate.getDay();
+  const isNarrow = (item?.w ?? 7) <= 5;
 
   const { todoItems, ongoingItems, doneItems } = useMemo(() => {
     const todo: BoardEntry[] = [];
@@ -242,26 +247,29 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
     return (
       <div
         key={entry.id}
-        className={`group flex items-center justify-between gap-1 rounded-[10px] px-1.5 py-1.5 transition-colors ${
+        className={`group flex items-center justify-between gap-2 rounded-[14px] px-2.5 py-2 transition-colors ${
           selected
-            ? "bg-[var(--accent-soft)]/65"
-            : "bg-[var(--surface-card)] hover:bg-[var(--surface-card)]/90"
+            ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
+            : "bg-[var(--surface-card)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-card)]/85"
         }`}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {entry.canComplete && entry.task ? (
             <button
               type="button"
               onClick={() => onToggleComplete(entry.task!)}
               aria-label={`完成 ${entry.title}`}
-              className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--border-strong)] text-transparent transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] cursor-pointer"
+              className="m3-press flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.75px] border-[var(--border-strong)] text-transparent transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] cursor-pointer"
             >
-              <Check className="h-2.5 w-2.5" strokeWidth={2.9} />
+              <Check className="h-3 w-3" strokeWidth={2.8} />
             </button>
           ) : (
             <span
-              style={{ backgroundColor: tonal ? tonal.bar : "var(--accent)" }}
-              className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-[4px] text-white opacity-85"
+              style={{
+                backgroundColor: tonal ? tonal.bg : "var(--surface-secondary-container)",
+                color: tonal ? tonal.ink : "var(--accent)",
+              }}
+              className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full"
             >
               <CalendarClock className="h-2.5 w-2.5" strokeWidth={2.3} />
             </span>
@@ -272,7 +280,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
             disabled={!entry.task}
             onClick={() => entry.task && onSelectTask(entry.task.id)}
             title={entry.title}
-            className={`min-w-0 flex-1 truncate text-left text-[11.5px] font-medium text-[var(--ink-primary)] ${
+            className={`min-w-0 flex-1 truncate text-left text-[13px] font-medium text-[var(--ink-primary)] ${
               entry.task ? "cursor-pointer" : "cursor-default"
             }`}
           >
@@ -280,27 +288,27 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
           </button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
           {entry.canComplete && entry.task && (
             <button
               type="button"
               onClick={() => onToggleInProgress(entry.task!, true)}
-              title="开始"
+              title="开始专注"
               aria-label={`开始 ${entry.title}`}
-              className="hidden h-4.5 w-4.5 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white group-hover:flex cursor-pointer"
+              className="m3-press hidden h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] hover:bg-[var(--accent)] hover:text-white group-hover:flex cursor-pointer"
             >
               <Play className="h-2.5 w-2.5 fill-current" />
             </button>
           )}
           <span
             title={entry.timeLabel}
-            className={`tabular-nums text-[10px] font-medium ${
+            className={`tabular-nums text-[11px] font-medium ${
               entry.tone === "urgent"
-                ? "text-[var(--tone-amber-ink)]"
+                ? "rounded-full bg-[var(--tone-amber-bg)] px-1.5 py-0.5 font-semibold text-[var(--tone-amber-ink)]"
                 : "text-[var(--ink-muted)]"
             }`}
           >
-            {compactTimeLabel(entry.timeLabel)}
+            {cleanTimeLabel(entry.timeLabel)}
           </span>
         </div>
       </div>
@@ -313,25 +321,25 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
     return (
       <div
         key={entry.id}
-        className={`group rounded-[10px] px-1.5 py-1.5 transition-colors ${
+        className={`group rounded-[14px] px-3 py-2 transition-colors ${
           selected
-            ? "bg-[var(--accent-soft)]/65"
-            : "bg-[var(--surface-card)] ring-1 ring-[var(--accent)]/25"
+            ? "bg-[var(--accent-soft-strong)] ring-1.5 ring-[var(--accent)]"
+            : "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
         }`}
       >
-        <div className="flex items-center justify-between gap-1">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             {entry.canComplete && entry.task ? (
               <button
                 type="button"
                 onClick={() => onToggleComplete(entry.task!)}
                 aria-label={`完成 ${entry.title}`}
-                className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--accent)] text-transparent hover:bg-[var(--accent)] hover:text-white cursor-pointer"
+                className="m3-press flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.75px] border-[var(--accent)] bg-[var(--surface-card)]/70 text-transparent hover:bg-[var(--accent)] hover:text-white cursor-pointer"
               >
-                <Check className="h-2.5 w-2.5" strokeWidth={2.9} />
+                <Check className="h-3 w-3" strokeWidth={2.8} />
               </button>
             ) : (
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--accent)] ring-3 ring-[var(--accent)]/20" />
             )}
 
             <button
@@ -339,7 +347,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
               disabled={!entry.task}
               onClick={() => entry.task && onSelectTask(entry.task.id)}
               title={entry.title}
-              className={`min-w-0 flex-1 truncate text-left text-[11.5px] font-semibold text-[var(--ink-primary)] ${
+              className={`min-w-0 flex-1 truncate text-left text-[13px] font-semibold text-[var(--surface-primary-on-container)] ${
                 entry.task ? "cursor-pointer" : "cursor-default"
               }`}
             >
@@ -347,32 +355,32 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
             </button>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             {entry.canComplete && entry.task && (
               <button
                 type="button"
                 onClick={() => onToggleInProgress(entry.task!, false)}
                 title="暂停"
                 aria-label="暂停"
-                className="hidden h-4.5 w-4.5 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] group-hover:flex cursor-pointer"
+                className="m3-press hidden h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-card)]/75 text-[var(--surface-primary-on-container)] hover:bg-[var(--surface-card)] group-hover:flex cursor-pointer"
               >
                 <Pause className="h-2.5 w-2.5" strokeWidth={2.4} />
               </button>
             )}
             <span
               title={entry.timeLabel}
-              className="tabular-nums text-[10px] font-semibold text-[var(--accent-ink)]"
+              className="tabular-nums text-[11px] font-semibold text-[var(--surface-primary-muted)]"
             >
-              {compactTimeLabel(entry.timeLabel)}
+              {cleanTimeLabel(entry.timeLabel)}
             </span>
           </div>
         </div>
 
         {typeof entry.progressPct === "number" && (
-          <div className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-[var(--surface-tonal)]">
+          <div className="mt-2 h-[4px] w-full overflow-hidden rounded-full bg-[var(--surface-card)]/55">
             <div
               style={{ width: `${entry.progressPct}%` }}
-              className="h-full rounded-full bg-[var(--accent)]"
+              className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-500"
             />
           </div>
         )}
@@ -387,25 +395,25 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
     return (
       <div
         key={entry.id}
-        className={`flex items-center justify-between gap-1 rounded-[10px] px-1.5 py-1.5 ${
+        className={`flex items-center justify-between gap-2 rounded-[14px] px-2.5 py-2 transition-colors ${
           isOverdue
-            ? "bg-[var(--tone-danger-bg)]/70"
-            : "bg-[var(--surface-card)]/75"
+            ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
+            : "hover:bg-[var(--surface-tonal)]/60"
         }`}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {isOverdue && entry.task ? (
             <button
               type="button"
               onClick={() => onToggleComplete(entry.task!)}
               aria-label={`完成 ${entry.title}`}
-              className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--tone-danger-bar)] text-transparent hover:bg-[var(--tone-danger-bar)] hover:text-white cursor-pointer"
+              className="m3-press flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.75px] border-[var(--tone-danger-bar)] text-transparent hover:bg-[var(--tone-danger-bar)] hover:text-white cursor-pointer"
             >
-              <Check className="h-2.5 w-2.5" strokeWidth={2.9} />
+              <Check className="h-3 w-3" strokeWidth={2.8} />
             </button>
           ) : isEnded ? (
             <Clock
-              className="h-3.5 w-3.5 shrink-0 text-[var(--ink-faint)]"
+              className="h-4 w-4 shrink-0 text-[var(--ink-faint)]"
               strokeWidth={2}
             />
           ) : entry.task ? (
@@ -413,9 +421,9 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
               type="button"
               onClick={() => onToggleComplete(entry.task!)}
               aria-label={`撤销 ${entry.title}`}
-              className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)] cursor-pointer"
+              className="m3-press flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)] cursor-pointer"
             >
-              <Check className="h-2.5 w-2.5" strokeWidth={2.9} />
+              <Check className="h-3 w-3" strokeWidth={2.8} />
             </button>
           ) : null}
 
@@ -424,14 +432,14 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
             disabled={!entry.task}
             onClick={() => entry.task && onSelectTask(entry.task.id)}
             title={entry.title}
-            className={`min-w-0 flex-1 truncate text-left text-[11.5px] ${
+            className={`min-w-0 flex-1 truncate text-left text-[13px] ${
               entry.task ? "cursor-pointer" : "cursor-default"
             } ${
               isOverdue
                 ? "font-medium text-[var(--tone-danger-ink)]"
                 : isEnded
                   ? "text-[var(--ink-muted)]"
-                  : "text-[var(--ink-faint)] line-through"
+                  : "text-[var(--ink-muted)] line-through opacity-75"
             }`}
           >
             {entry.title}
@@ -440,7 +448,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
 
         <span
           title={entry.timeLabel}
-          className={`tabular-nums shrink-0 text-[10px] font-medium ${
+          className={`tabular-nums shrink-0 text-[11px] font-medium ${
             isOverdue
               ? "font-semibold text-[var(--tone-danger-ink)]"
               : isEnded
@@ -448,87 +456,141 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
                 : "text-[var(--tone-success-ink)]"
           }`}
         >
-          {compactTimeLabel(entry.timeLabel)}
+          {cleanTimeLabel(entry.timeLabel)}
         </span>
       </div>
     );
   }
 
+  const lanes: Array<{
+    key: LaneKey;
+    label: string;
+    dotColor: string;
+    items: BoardEntry[];
+    render: (entry: BoardEntry) => React.ReactNode;
+    emptyText: string;
+  }> = [
+    {
+      key: "todo",
+      label: "今日待做",
+      dotColor: "var(--ink-muted)",
+      items: todoItems,
+      render: renderTodoRow,
+      emptyText: "今日清闲",
+    },
+    {
+      key: "ongoing",
+      label: "正在进行",
+      dotColor: "var(--accent)",
+      items: ongoingItems,
+      render: renderOngoingRow,
+      emptyText: "暂无进行项",
+    },
+    {
+      key: "done",
+      label: "已完成",
+      dotColor: "var(--tone-success-ink)",
+      items: doneItems,
+      render: renderDoneRow,
+      emptyText: "暂无记录",
+    },
+  ];
+
+  const activeLaneIdx = lanes.findIndex((l) => l.key === narrowLane);
+  const currentNarrowLane = lanes[Math.max(0, activeLaneIdx)];
+
   return (
-    <div className="native-widget flex h-full min-h-0 flex-col p-3.5">
+    <div className="native-widget flex h-full min-h-0 flex-col p-5">
       <WidgetHeader
-        icon={<Kanban className="h-3.5 w-3.5" strokeWidth={2.1} />}
         title="今日看板"
-        className="mb-2"
+        count={todoItems.length + ongoingItems.length}
+        className="mb-3"
         actions={
-          <WidgetIconButton label="新建" onClick={onQuickCreate}>
-            <Plus className="h-4 w-4" strokeWidth={2.1} />
-          </WidgetIconButton>
+          <>
+            {isNarrow && (
+              <div data-widget-control="true" className="ui-segmented relative grid grid-cols-3">
+                <span
+                  aria-hidden="true"
+                  style={{
+                    transform: `translate3d(${Math.max(0, activeLaneIdx) * 100}%, 0, 0)`,
+                    transition: "transform 280ms var(--motion-spatial)",
+                  }}
+                  className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
+                />
+                {lanes.map((lane) => (
+                  <button
+                    key={lane.key}
+                    type="button"
+                    onClick={() => setNarrowLane(lane.key)}
+                    className={`relative z-10 h-[26px] rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                      narrowLane === lane.key
+                        ? "text-[var(--ink-primary)]"
+                        : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    {lane.key === "todo"
+                      ? `待做 ${lane.items.length}`
+                      : lane.key === "ongoing"
+                        ? `进行 ${lane.items.length}`
+                        : `完成 ${lane.items.length}`}
+                  </button>
+                ))}
+              </div>
+            )}
+            <WidgetIconButton label="新建待办" onClick={onQuickCreate}>
+              <Plus className="h-[17px] w-[17px]" strokeWidth={2.1} />
+            </WidgetIconButton>
+          </>
         }
       />
 
-      {/* Three Equal Columns: 今日待做 | 正在进行 | 已完成 */}
-      <div data-no-drag="true" className="grid min-h-0 flex-1 grid-cols-3 gap-1.5">
-        <div className="flex min-h-0 flex-col rounded-[13px] bg-[var(--surface-subtle)] p-1.5">
-          <div className="mb-1 flex shrink-0 items-center justify-between px-1">
-            <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
-              今日待做
-            </span>
-            <span className="tabular-nums text-[10.5px] font-semibold text-[var(--ink-faint)]">
-              {todoItems.length}
-            </span>
-          </div>
-          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-            {todoItems.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-[11.5px] text-[var(--ink-faint)]">
-                暂无
+      {isNarrow ? (
+        <div
+          data-no-drag="true"
+          className="flex min-h-0 flex-1 flex-col rounded-[20px] bg-[var(--surface-subtle)] p-2.5"
+        >
+          <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
+            {currentNarrowLane.items.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-[12.5px] text-[var(--ink-faint)]">
+                {currentNarrowLane.emptyText}
               </div>
             ) : (
-              todoItems.map(renderTodoRow)
+              currentNarrowLane.items.map(currentNarrowLane.render)
             )}
           </div>
         </div>
-
-        <div className="flex min-h-0 flex-col rounded-[13px] bg-[var(--surface-subtle)] p-1.5">
-          <div className="mb-1 flex shrink-0 items-center justify-between px-1">
-            <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
-              正在进行
-            </span>
-            <span className="tabular-nums text-[10.5px] font-semibold text-[var(--ink-faint)]">
-              {ongoingItems.length}
-            </span>
-          </div>
-          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-            {ongoingItems.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-[11.5px] text-[var(--ink-faint)]">
-                暂无
+      ) : (
+        <div data-no-drag="true" className="grid min-h-0 flex-1 grid-cols-3 gap-2.5">
+          {lanes.map((lane) => (
+            <div
+              key={lane.key}
+              className="flex min-h-0 flex-col rounded-[20px] bg-[var(--surface-subtle)] p-2.5"
+            >
+              <div className="mb-2 flex shrink-0 items-center justify-between px-1">
+                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-secondary)]">
+                  <span
+                    style={{ backgroundColor: lane.dotColor }}
+                    className="h-2 w-2 rounded-full"
+                  />
+                  <span>{lane.label}</span>
+                </span>
+                <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-1.5 py-px text-[11px] font-semibold text-[var(--ink-muted)]">
+                  {lane.items.length}
+                </span>
               </div>
-            ) : (
-              ongoingItems.map(renderOngoingRow)
-            )}
-          </div>
-        </div>
-
-        <div className="flex min-h-0 flex-col rounded-[13px] bg-[var(--surface-subtle)] p-1.5">
-          <div className="mb-1 flex shrink-0 items-center justify-between px-1">
-            <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
-              已完成
-            </span>
-            <span className="tabular-nums text-[10.5px] font-semibold text-[var(--ink-faint)]">
-              {doneItems.length}
-            </span>
-          </div>
-          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-            {doneItems.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-[11.5px] text-[var(--ink-faint)]">
-                暂无
+              <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
+                {lane.items.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-[12px] text-[var(--ink-faint)]">
+                    {lane.emptyText}
+                  </div>
+                ) : (
+                  lane.items.map(lane.render)
+                )}
               </div>
-            ) : (
-              doneItems.map(renderDoneRow)
-            )}
-          </div>
+            </div>
+          ))}
         </div>
-      </div>
+      )}
     </div>
   );
 };

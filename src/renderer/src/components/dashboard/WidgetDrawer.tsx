@@ -212,22 +212,26 @@ function WidgetMiniThumb({ type }: { type: FreeWidgetType }) {
       );
     case "workload":
       return (
-        <div className="flex h-[68px] w-full items-end justify-between gap-1 rounded-[14px] bg-[var(--surface-card)] px-2.5 pt-4 pb-2.5 shadow-[var(--shadow-xs)]">
+        <div className="m3-card-tertiary flex h-[68px] w-full items-end justify-between gap-1 rounded-[16px] px-2.5 pt-4 pb-2.5">
           {[35, 65, 25, 90, 50, 75, 30].map((h, i) => (
             <span
               key={i}
-              style={{ height: `${h}%` }}
-              className={`flex-1 rounded-full ${
-                i === 3 ? "bg-[var(--accent)]" : "bg-[var(--surface-tonal)]"
-              }`}
+              style={{
+                height: `${h}%`,
+                backgroundColor:
+                  i === 3
+                    ? "var(--surface-tertiary-accent)"
+                    : "color-mix(in srgb, var(--surface-tertiary-on-container) 22%, transparent)",
+              }}
+              className="flex-1 rounded-full"
             />
           ))}
         </div>
       );
     case "intake":
       return (
-        <div className="flex h-[68px] w-full items-center rounded-[14px] bg-[var(--surface-card)] p-2.5 shadow-[var(--shadow-xs)]">
-          <div className="flex h-7 w-full items-center justify-between rounded-full bg-[var(--surface-tonal)] px-2.5">
+        <div className="hero-widget flex h-[68px] w-full items-center rounded-[16px] p-2.5">
+          <div className="flex h-7 w-full items-center justify-between rounded-full bg-[var(--surface-card)] px-2.5 shadow-[var(--shadow-xs)]">
             <span className="h-1.5 w-10 rounded-full bg-[var(--ink-faint)]/50" />
             <span className="h-4 w-4 rounded-full bg-[var(--accent)]" />
           </div>
@@ -319,28 +323,28 @@ export const WidgetDrawer: React.FC<WidgetDrawerProps> = ({
       role="dialog"
       aria-label="添加小组件"
       data-visible={presence.visible ? "true" : "false"}
-      className="ui-sheet-drawer fixed top-0 right-0 bottom-0 z-40 flex w-[316px] flex-col select-none"
+      className="ui-sheet-drawer fixed top-3 right-3 bottom-3 z-40 flex w-[328px] flex-col overflow-hidden rounded-[28px] select-none"
     >
       {/* Minimal Header */}
-      <div className="flex h-[60px] shrink-0 items-center justify-between px-5">
-        <span className="text-[15px] font-semibold text-[var(--ink-primary)]">
-          小组件
+      <div className="flex h-[62px] shrink-0 items-center justify-between px-6">
+        <span className="text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
+          小组件库
         </span>
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onResetLayout}
-            title="恢复默认"
+            title="恢复默认布局"
             aria-label="恢复默认"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="m3-icon-btn h-8 w-8"
           >
-            <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
+            <RotateCcw className="h-4 w-4" strokeWidth={2} />
           </button>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="m3-icon-btn h-8 w-8"
           >
             <X className="h-4 w-4" strokeWidth={2} />
           </button>

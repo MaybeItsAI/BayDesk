@@ -398,12 +398,12 @@ export default function App() {
     <div
       style={{
         transition:
-          "width 260ms var(--ease-apple-out), background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease",
+          "width 300ms var(--motion-spatial), background-color 200ms var(--motion-effects), box-shadow 200ms var(--motion-effects)",
       }}
-      className={`no-drag relative flex h-[34px] items-center overflow-hidden rounded-full border border-[var(--widget-edge)] bg-[var(--surface-card)] shadow-[var(--shadow-pill)] ${
+      className={`no-drag relative flex h-[38px] items-center overflow-hidden rounded-full ${
         searchExpanded
-          ? "w-[224px] ring-2 ring-[var(--accent-soft-strong)]"
-          : "w-[34px] hover:bg-[var(--surface-subtle)]"
+          ? "w-[248px] bg-[var(--surface-card)] shadow-[var(--shadow-sm)] ring-2 ring-[var(--accent-soft-strong)]"
+          : "w-[38px] bg-transparent hover:bg-[var(--surface-hover)]"
       }`}
     >
       <button
@@ -412,11 +412,11 @@ export default function App() {
         tabIndex={searchExpanded ? -1 : 0}
         title="搜索 (/)"
         aria-label="搜索"
-        className={`flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)] ${
-          searchExpanded ? "pointer-events-none text-[var(--ink-faint)]" : ""
+        className={`flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)] ${
+          searchExpanded ? "pointer-events-none text-[var(--ink-muted)]" : ""
         }`}
       >
-        <Search className="h-[15px] w-[15px]" strokeWidth={2} />
+        <Search className="h-[17px] w-[17px]" strokeWidth={2} />
       </button>
 
       <input
@@ -445,11 +445,11 @@ export default function App() {
             e.currentTarget.blur();
           }
         }}
-        placeholder="搜索"
+        placeholder="搜索任务、课程或文件…"
         aria-keyshortcuts="/ Escape"
         aria-label="搜索"
         tabIndex={searchExpanded ? 0 : -1}
-        className={`h-full min-w-0 bg-transparent text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-opacity duration-180 focus:outline-none ${
+        className={`h-full min-w-0 bg-transparent text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-opacity duration-180 focus:outline-none ${
           searchExpanded
             ? `flex-1 opacity-100 ${searchQuery ? "pr-8" : "pr-3.5"}`
             : "pointer-events-none w-0 opacity-0"
@@ -465,7 +465,7 @@ export default function App() {
           }}
           onMouseDown={(e) => e.preventDefault()}
           aria-label="清空"
-          className="absolute right-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)]"
+          className="m3-icon-btn absolute right-1.5 h-6.5 w-6.5"
         >
           <X className="h-3.5 w-3.5" strokeWidth={2} />
         </button>
@@ -498,18 +498,18 @@ export default function App() {
         onToggleMaximize={() => window.baydesk.toggleMaximizeWindow()}
       />
 
-      {/* Right Calm Canvas with Floating Scroll-Aware Frosted Header */}
+      {/* Right Calm Canvas with Scroll-Aware Material 3 Top App Bar */}
       <div className="relative flex min-w-0 flex-1 flex-col bg-[var(--surface-app)]">
-        {/* Scroll-Aware Frosted Glass Header */}
+        {/* Scroll-Aware M3 Top App Bar */}
         <header
           data-scrolled={mainScrolled ? "true" : "false"}
           onDoubleClick={() => window.baydesk.toggleMaximizeWindow()}
-          className={`app-header-frosted drag-region absolute inset-x-0 top-0 z-30 flex h-[58px] items-center justify-between gap-4 pl-6 select-none ${
-            isMac ? "pr-6" : "pr-1"
+          className={`app-header-frosted drag-region absolute inset-x-0 top-0 z-30 flex h-[62px] items-center justify-between gap-4 pl-7 select-none ${
+            isMac ? "pr-7" : "pr-1.5"
           }`}
         >
-          <div className="no-drag flex min-w-0 items-center gap-2.5">
-            <h1 className="text-[20px] font-bold tracking-[-0.028em] text-[var(--ink-primary)]">
+          <div className="no-drag flex min-w-0 items-center gap-3">
+            <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[var(--ink-primary)]">
               {navTitleMap[nav]}
             </h1>
             {selectedCourse && selectedCourseTonal && (
@@ -520,17 +520,17 @@ export default function App() {
                   backgroundColor: selectedCourseTonal.bg,
                   color: selectedCourseTonal.ink,
                 }}
-                className="apple-press inline-flex h-[26px] items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold transition-opacity hover:opacity-85 cursor-pointer"
+                className="m3-press inline-flex h-[28px] items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-opacity hover:opacity-85 cursor-pointer"
               >
-                <span className="max-w-[140px] truncate">{selectedCourse}</span>
-                <X className="h-3 w-3" strokeWidth={2.4} />
+                <span className="max-w-[160px] truncate">{selectedCourse}</span>
+                <X className="h-3.5 w-3.5" strokeWidth={2.3} />
               </button>
             )}
           </div>
 
-          {/* Right Minimal Native Utilities */}
+          {/* Right Clean M3 Top App Bar Actions */}
           <div className="no-drag flex h-full shrink-0 items-center">
-            <div className="flex items-center gap-1.5 pr-2">
+            <div className="flex items-center gap-1 pr-2">
               {searchBar}
 
               {nav === "overview" && (
@@ -538,15 +538,15 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setWidgetDrawerOpen((v) => !v)}
-                    title="小组件"
+                    title="添加小组件"
                     aria-label="添加小组件"
-                    className={`apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border shadow-[var(--shadow-pill)] cursor-pointer ${
+                    className={`m3-press flex h-[38px] w-[38px] items-center justify-center rounded-full cursor-pointer ${
                       widgetDrawerOpen
-                        ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                        : "border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                        ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
+                        : "text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
-                    <Plus className="h-[16px] w-[16px]" strokeWidth={2.1} />
+                    <Plus className="h-[18px] w-[18px]" strokeWidth={2.1} />
                   </button>
 
                   {dashboardEditMode ? (
@@ -556,10 +556,10 @@ export default function App() {
                         setDashboardEditMode(false);
                         setWidgetDrawerOpen(false);
                       }}
-                      className="apple-press inline-flex h-[34px] items-center gap-1 rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-semibold text-white shadow-[var(--shadow-pill)] hover:bg-[var(--accent-hover)] cursor-pointer"
+                      className="btn-primary btn-sm m3-press ml-0.5"
                     >
                       <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                      <span>完成</span>
+                      <span>完成布局</span>
                     </button>
                   ) : (
                     <button
@@ -567,9 +567,9 @@ export default function App() {
                       onClick={() => setDashboardEditMode(true)}
                       title="编辑布局"
                       aria-label="编辑布局"
-                      className="apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
+                      className="m3-icon-btn h-[38px] w-[38px]"
                     >
-                      <SlidersHorizontal className="h-[14px] w-[14px]" strokeWidth={2} />
+                      <SlidersHorizontal className="h-[16px] w-[16px]" strokeWidth={2} />
                     </button>
                   )}
                 </>
@@ -579,7 +579,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleTopUndo}
-                  className="btn-secondary btn-sm apple-press"
+                  className="btn-secondary btn-sm m3-press mx-0.5"
                 >
                   <RotateCcw className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
                   <span>撤销</span>
@@ -589,33 +589,35 @@ export default function App() {
               <button
                 type="button"
                 onClick={toggleTheme}
+                title={isDark ? "切换浅色" : "切换深色"}
                 aria-label={isDark ? "浅色" : "深色"}
-                className="apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
+                className="m3-icon-btn h-[38px] w-[38px]"
               >
                 {isDark ? (
-                  <Sun className="h-[15px] w-[15px]" strokeWidth={1.9} />
+                  <Sun className="h-[17px] w-[17px]" strokeWidth={1.9} />
                 ) : (
-                  <Moon className="h-[15px] w-[15px]" strokeWidth={1.9} />
+                  <Moon className="h-[17px] w-[17px]" strokeWidth={1.9} />
                 )}
               </button>
 
               <button
                 type="button"
                 onClick={() => openSettings("appearance")}
+                title="设置"
                 aria-label="设置"
-                className="apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
+                className="m3-icon-btn h-[38px] w-[38px]"
               >
-                <Settings className="h-[15px] w-[15px]" strokeWidth={1.9} />
+                <Settings className="h-[17px] w-[17px]" strokeWidth={1.9} />
               </button>
             </div>
 
             {!isMac && (
-              <div className="flex h-full items-start pt-1.5 pr-1">
+              <div className="ml-1 flex h-full items-start pt-2 pr-1">
                 <button
                   type="button"
                   onClick={() => window.baydesk.minimizeWindow()}
                   aria-label="最小化"
-                  className="flex h-8 w-9 items-center justify-center rounded-[8px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  className="flex h-8 w-9 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
                   <Minus className="h-4 w-4" strokeWidth={1.7} />
                 </button>
@@ -623,7 +625,7 @@ export default function App() {
                   type="button"
                   onClick={() => window.baydesk.toggleMaximizeWindow()}
                   aria-label={isMaximized ? "还原" : "最大化"}
-                  className="flex h-8 w-9 items-center justify-center rounded-[8px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  className="flex h-8 w-9 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
                   {isMaximized ? (
                     <RestoreWindowIcon />
@@ -635,7 +637,7 @@ export default function App() {
                   type="button"
                   onClick={() => window.baydesk.closeWindow()}
                   aria-label="关闭"
-                  className="flex h-8 w-9 items-center justify-center rounded-[8px] text-[var(--ink-muted)] transition-colors hover:bg-[#e81123] hover:text-white cursor-pointer"
+                  className="flex h-8 w-9 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[#e81123] hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -644,7 +646,7 @@ export default function App() {
           </div>
         </header>
 
-        {/* Workspace Scrolling Underneath Frosted Header */}
+        {/* Workspace Scrolling Underneath Top App Bar */}
         <main
           ref={mainRef}
           onScroll={(e) => {
@@ -653,7 +655,7 @@ export default function App() {
               setMainScrolled(scrolled);
             }
           }}
-          className="h-full min-h-0 flex-1 overflow-y-auto bg-[var(--surface-app)] pt-[58px]"
+          className="h-full min-h-0 flex-1 overflow-y-auto bg-[var(--surface-app)] pt-[62px]"
         >
           <div key={nav} className="ui-view-enter min-h-full">
             {nav === "overview" && (
@@ -790,22 +792,22 @@ export default function App() {
       {toastPresence.mounted && renderedToast && (
         <div
           data-visible={toastPresence.visible ? "true" : "false"}
-          className="ui-toast-pill fixed bottom-5 left-1/2 z-50 flex max-w-md items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] select-none"
+          className="ui-toast-pill fixed bottom-5 left-1/2 z-50 flex max-w-md items-center gap-2.5 rounded-full px-4 py-2.5 text-[13px] font-medium select-none"
         >
           {renderedToast.tone === "success" ? (
             <CheckCircle2
-              className="h-3.5 w-3.5 shrink-0 text-[var(--tone-success-ink)]"
-              strokeWidth={2}
+              className="h-4 w-4 shrink-0 text-[#6be0a6] dark:text-[#15693d]"
+              strokeWidth={2.2}
             />
           ) : renderedToast.tone === "warn" ? (
             <AlertCircle
-              className="h-3.5 w-3.5 shrink-0 text-[var(--tone-amber-ink)]"
-              strokeWidth={2}
+              className="h-4 w-4 shrink-0 text-[#ffc870] dark:text-[#8a5108]"
+              strokeWidth={2.2}
             />
           ) : (
             <AlertCircle
-              className="h-3.5 w-3.5 shrink-0 text-[var(--tone-danger-ink)]"
-              strokeWidth={2}
+              className="h-4 w-4 shrink-0 text-[#ff94a8] dark:text-[#a8223d]"
+              strokeWidth={2.2}
             />
           )}
           <span className="truncate">{renderedToast.msg}</span>
@@ -817,7 +819,7 @@ export default function App() {
                 setToast(null);
                 fn?.();
               }}
-              className="apple-press shrink-0 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--accent-ink)] cursor-pointer"
+              className="m3-press shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold text-[#9ec2ff] hover:bg-white/10 dark:text-[#1a56db] dark:hover:bg-black/8 cursor-pointer"
             >
               {renderedToast.action.label}
             </button>

@@ -99,7 +99,7 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
       <div
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog w-full max-w-[540px] overflow-hidden rounded-[22px] p-5"
+        className="ui-sheet-dialog w-full max-w-[540px] overflow-hidden rounded-[28px] p-6"
       >
         <div className="flex items-center justify-between gap-4">
           <div className="ui-segmented">
@@ -114,7 +114,7 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={`h-[28px] rounded-[6px] px-3 text-[12.5px] font-[520] transition-all cursor-pointer ${
+                className={`h-[30px] rounded-full px-3.5 text-[12.5px] font-semibold transition-all cursor-pointer ${
                   tab === item.key
                     ? "bg-[var(--surface-canvas)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -129,19 +129,19 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="m3-icon-btn h-8 w-8"
           >
-            <X className="h-4 w-4" strokeWidth={1.9} />
+            <X className="h-4 w-4" strokeWidth={2} />
           </button>
         </div>
 
         {tab === "ics" && (
-          <div className="mt-4 space-y-4">
-            <div className="flex flex-col items-center rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)] px-6 py-8 text-center">
-              <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent)]">
-                <Calendar className="h-5 w-5" strokeWidth={1.9} />
+          <div className="mt-5 space-y-4">
+            <div className="flex flex-col items-center rounded-[22px] bg-[var(--surface-subtle)] px-6 py-9 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
+                <Calendar className="h-5.5 w-5.5" strokeWidth={2} />
               </div>
-              <div className="mt-3 text-[14px] font-semibold text-[var(--ink-primary)]">
+              <div className="mt-3.5 text-[15px] font-semibold text-[var(--ink-primary)]">
                 导入标准 .ics 课表或日历文件
               </div>
               <button
@@ -155,7 +155,7 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
               </button>
             </div>
 
-            <label className="flex items-center gap-2 text-[12.5px] text-[var(--ink-secondary)] cursor-pointer select-none">
+            <label className="flex items-center gap-2 text-[13px] text-[var(--ink-secondary)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={importTasksFromIcs}
@@ -168,13 +168,13 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
         )}
 
         {tab === "text" && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-5 space-y-3">
             <textarea
               rows={6}
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               placeholder={"周一 08:00-09:40 线性代数 教一201\n周三 14:00-15:40 计算机系统基础 实验楼305"}
-              className="w-full resize-none rounded-[9px] border border-[var(--border-default)] bg-[var(--surface-subtle)] p-3 text-[13px] leading-relaxed text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:outline-none"
+              className="w-full resize-none rounded-[20px] border-2 border-transparent bg-[var(--surface-tonal)]/80 p-4 text-[13px] leading-relaxed text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:outline-none"
             />
             <div className="flex justify-end">
               <button
@@ -190,30 +190,30 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
         )}
 
         {tab === "manage" && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-5 space-y-3">
             {timetable.length === 0 ? (
-              <div className="rounded-[10px] border border-dashed border-[var(--border-default)] py-10 text-center text-[13px] text-[var(--ink-muted)]">
+              <div className="rounded-[20px] bg-[var(--surface-subtle)] py-12 text-center text-[13px] text-[var(--ink-muted)]">
                 暂未导入课表
               </div>
             ) : (
               <>
-                <div className="max-h-[280px] space-y-1.5 overflow-y-auto pr-0.5">
+                <div className="max-h-[280px] space-y-2 overflow-y-auto pr-0.5">
                   {timetable.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3 py-2 text-[12.5px]"
+                      className="flex items-center justify-between gap-2.5 rounded-[16px] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-[13px]"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
+                          <span className="rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--ink-secondary)]">
                             {WEEKDAY_NAMES[item.weekday]} {item.startTime}–{item.endTime}
                           </span>
-                          <span className="truncate font-[520] text-[var(--ink-primary)]">
+                          <span className="truncate font-semibold text-[var(--ink-primary)]">
                             {item.course}
                           </span>
                         </div>
                         {item.location && (
-                          <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                          <div className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
                             {item.location}
                           </div>
                         )}
@@ -222,9 +222,9 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
                         type="button"
                         onClick={() => handleRemoveClass(item.id)}
                         aria-label="移除课程"
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                        className="m3-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
                       </button>
                     </div>
                   ))}

@@ -130,21 +130,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <div
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog flex h-[564px] max-h-[88vh] w-full max-w-[780px] overflow-hidden rounded-[22px]"
+        className="ui-sheet-dialog flex h-[576px] max-h-[88vh] w-full max-w-[800px] overflow-hidden rounded-[28px]"
       >
         {/* Left Settings Navigation Rail */}
-        <aside className="flex w-[176px] shrink-0 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] p-3 select-none">
-          <div className="px-2.5 pt-1 pb-2.5 text-[11.5px] font-semibold tracking-[0.03em] text-[var(--sidebar-muted)]">
+        <aside className="flex w-[184px] shrink-0 flex-col bg-[var(--sidebar-bg)] p-3.5 select-none">
+          <div className="px-3 pt-1.5 pb-3 text-[12px] font-semibold tracking-[0.02em] text-[var(--sidebar-muted)]">
             设置
           </div>
           <nav className="relative space-y-1">
             <span
               aria-hidden="true"
               style={{
-                transform: `translate3d(0, ${activeTabIdx * 38}px, 0)`,
-                transition: "transform 300ms var(--ease-apple-out)",
+                transform: `translate3d(0, ${activeTabIdx * 40}px, 0)`,
+                transition: "transform 320ms var(--motion-spatial)",
               }}
-              className="pointer-events-none absolute top-0 right-0 left-0 h-[34px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[36px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
             />
             {navTabs.map((item) => {
               const active = activeTab === item.key;
@@ -153,17 +153,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   key={item.key}
                   type="button"
                   onClick={() => setActiveTab(item.key)}
-                  className={`apple-press group relative z-10 flex h-[34px] w-full items-center justify-between rounded-full px-3 text-[13.5px] cursor-pointer ${
+                  className={`m3-press group relative z-10 flex h-[36px] w-full items-center justify-between rounded-full px-3.5 text-[13.5px] cursor-pointer ${
                     active
-                      ? "font-semibold text-[var(--accent-ink)]"
-                      : "font-[460] text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)]"
+                      ? "font-semibold text-[var(--surface-primary-on-container)]"
+                      : "font-medium text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover)]"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
                     <span
                       className={`shrink-0 transition-colors ${
                         active
-                          ? "text-[var(--accent)]"
+                          ? "text-[var(--surface-primary-on-container)]"
                           : "text-[var(--sidebar-icon)] group-hover:text-[var(--sidebar-ink-active)]"
                       }`}
                     >
@@ -172,7 +172,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className="leading-none">{item.label}</span>
                   </span>
                   {item.dot && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--tone-amber-dot)]" />
+                    <span className="h-2 w-2 rounded-full bg-[var(--tone-amber-dot)]" />
                   )}
                 </button>
               );
@@ -183,17 +183,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Right Content Pane */}
         <div className="flex min-w-0 flex-1 flex-col bg-[var(--surface-canvas)]">
           {/* Header */}
-          <div className="flex h-[50px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-6 select-none">
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+          <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-6 select-none">
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
               {TAB_TITLES[activeTab]}
             </h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="关闭设置"
-              className="apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+              className="m3-icon-btn h-8 w-8"
             >
-              <X className="h-4 w-4" strokeWidth={1.9} />
+              <X className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>
 

@@ -37,20 +37,20 @@ export const AboutTab: React.FC<AboutTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Brand Card + Lightweight Update Check */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-[var(--surface-subtle)] p-4.5">
         <div className="flex min-w-0 items-center gap-4">
           <img
             src={appIcon}
             alt="BayDesk"
             draggable={false}
-            className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_2px_4px_rgba(15,23,42,0.14)]"
+            className="h-12 w-12 shrink-0 object-contain"
           />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[16px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+              <span className="text-[16px] font-bold tracking-[-0.02em] text-[var(--ink-primary)]">
                 BayDesk
               </span>
-              <span className="tabular-nums rounded-[6px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+              <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
                 {versionLabel}
               </span>
             </div>
@@ -73,12 +73,12 @@ export const AboutTab: React.FC<AboutTabProps> = ({
 
       {updateInfo && (
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-[9px] border px-3.5 py-2.5 text-[12.5px] ${
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-[16px] px-4 py-3 text-[12.5px] font-medium ${
             !updateInfo.ok
-              ? "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
+              ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
               : updateInfo.hasUpdate
-                ? "border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
-                : "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                ? "bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
+                : "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
           }`}
         >
           <span>{updateInfo.message}</span>
@@ -86,7 +86,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
             <button
               type="button"
               onClick={() => window.baydesk.openExternalUrl(updateInfo.releaseUrl!)}
-              className="btn-secondary !h-7 !px-2.5 !text-[11.5px]"
+              className="btn-secondary !h-7.5 !px-3 !text-[12px]"
             >
               <ExternalLink className="h-3 w-3" strokeWidth={1.9} />
               <span>前往下载</span>
@@ -96,16 +96,16 @@ export const AboutTab: React.FC<AboutTabProps> = ({
       )}
 
       {/* Details */}
-      <div className="overflow-hidden rounded-[10px] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+      <div className="overflow-hidden rounded-[20px] bg-[var(--surface-subtle)] divide-y divide-[var(--border-subtle)]">
         <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
           <span className="text-[var(--ink-muted)]">运行平台</span>
-          <span className="font-[500] text-[var(--ink-primary)]">
+          <span className="font-semibold text-[var(--ink-primary)]">
             {getPlatformLabel(platform)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
           <span className="text-[var(--ink-muted)]">隐私策略</span>
-          <span className="font-[500] text-[var(--ink-primary)]">
+          <span className="font-semibold text-[var(--ink-primary)]">
             本地优先存储
           </span>
         </div>
@@ -115,11 +115,11 @@ export const AboutTab: React.FC<AboutTabProps> = ({
             className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]"
           >
             <span className="text-[var(--ink-muted)]">{row.label}</span>
-            <span className="flex shrink-0 items-center gap-1">
+            <span className="flex shrink-0 items-center gap-1.5">
               {row.keys.map((key) => (
                 <kbd
                   key={key}
-                  className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] whitespace-nowrap text-[var(--ink-secondary)]"
+                  className="rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 font-mono text-[11.5px] font-semibold whitespace-nowrap text-[var(--ink-primary)]"
                 >
                   {key}
                 </kbd>
@@ -129,7 +129,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
         ))}
         <div className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
           <span className="text-[var(--ink-muted)]">快捷悬浮框</span>
-          <kbd className="rounded-[5px] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--ink-secondary)]">
+          <kbd className="rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--ink-primary)]">
             {formatShortcutLabel(shortcut, isMac)}
           </kbd>
         </div>

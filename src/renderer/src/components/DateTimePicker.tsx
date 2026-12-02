@@ -7,7 +7,7 @@ import {
   formatPartsToString,
   parseDateTimeParts,
 } from "../lib/wheelTime";
-import { IosDateWheel, IosTimeWheel } from "./IosWheelPicker";
+import { M3DatePicker, M3TimePicker } from "./IosWheelPicker";
 
 interface DateTimePickerProps {
   value: string | null;
@@ -35,24 +35,24 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => ensureInitializedAndToggle("date")}
-          className={`apple-press tabular-nums flex min-w-0 flex-1 items-center gap-2 rounded-[12px] border px-3 text-left transition-all cursor-pointer ${
-            compact ? "h-8 text-[12px]" : "h-9 text-[13px]"
+          className={`m3-press tabular-nums flex min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3.5 text-left transition-all cursor-pointer ${
+            compact ? "h-8.5 text-[12.5px]" : "h-10 text-[13px]"
           } ${
             openWheel === "date"
-              ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--ink-primary)] ring-2 ring-[var(--accent-soft-strong)]"
-              : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
+              ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+              : "bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
         >
           <Calendar
-            className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+            className="h-4 w-4 shrink-0 text-[var(--accent)]"
             strokeWidth={2}
           />
-          <span className="truncate font-[520]">
+          <span className="truncate font-semibold">
             {value ? formatDatePillLabel(parts) : "选择日期"}
           </span>
         </button>
@@ -60,19 +60,19 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
         <button
           type="button"
           onClick={() => ensureInitializedAndToggle("time")}
-          className={`apple-press tabular-nums flex items-center justify-center gap-1.5 rounded-[12px] border px-3 transition-all cursor-pointer ${
-            compact ? "h-8 w-[88px] text-[12px]" : "h-9 w-[102px] text-[13px]"
+          className={`m3-press tabular-nums flex items-center justify-center gap-1.5 rounded-[14px] px-3 transition-all cursor-pointer ${
+            compact ? "h-8.5 w-[92px] text-[12.5px]" : "h-10 w-[108px] text-[13px]"
           } ${
             openWheel === "time"
-              ? "border-[var(--accent)] bg-[var(--surface-card)] text-[var(--ink-primary)] ring-2 ring-[var(--accent-soft-strong)]"
-              : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
+              ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
+              : "bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
         >
           <Clock
-            className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+            className="h-4 w-4 shrink-0 text-[var(--accent)]"
             strokeWidth={2}
           />
-          <span className="font-[540]">
+          <span className="font-semibold">
             {value ? formatPartsTime(parts) : "--:--"}
           </span>
         </button>
@@ -85,15 +85,15 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
               onChange(null);
             }}
             aria-label="清除时间"
-            className="apple-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+            className="m3-icon-btn h-8.5 w-8.5 shrink-0"
           >
-            <X className="h-3.5 w-3.5" strokeWidth={2} />
+            <X className="h-4 w-4" strokeWidth={2} />
           </button>
         )}
       </div>
 
       {openWheel === "date" && (
-        <IosDateWheel
+        <M3DatePicker
           value={parts}
           onChange={(nextDate) =>
             onChange(formatPartsToString({ ...parts, ...nextDate }))
@@ -102,7 +102,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
       )}
 
       {openWheel === "time" && (
-        <IosTimeWheel
+        <M3TimePicker
           value={parts}
           onChange={(nextTime) =>
             onChange(formatPartsToString({ ...parts, ...nextTime }))
@@ -121,9 +121,9 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
                 onChange(preset.value);
                 setOpenWheel(null);
               }}
-              className={`apple-press h-6.5 rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
+              className={`m3-press h-7 rounded-full px-3 text-[12px] font-semibold transition-colors cursor-pointer ${
                 active
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                  ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
                   : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
               }`}
             >

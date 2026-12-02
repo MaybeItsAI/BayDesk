@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
-  Compass,
+  BookOpen,
   FileText,
   FolderUp,
   Loader2,
@@ -10,7 +10,6 @@ import {
   Plus,
   Sparkles,
   Trash2,
-  Wand2,
 } from "lucide-react";
 import { isHomeworkTask } from "../../../../shared/courseFilter";
 import { getEventLifecycle, isTaskMarkedInProgress } from "../../../../shared/eventModel";
@@ -245,6 +244,16 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     TABS.findIndex((t) => t.key === mode)
   );
 
+  const activeHomeworkTonal = activeHomework?.courseOrOrg
+    ? getTonalSurface(activeHomework.courseOrOrg, courses)
+    : null;
+  const activeHomeworkInProgress = activeHomework
+    ? isTaskMarkedInProgress(activeHomework)
+    : false;
+  const activeHomeworkLc = activeHomework
+    ? getEventLifecycle(activeHomework, nowMs)
+    : null;
+
   return (
     <div
       onDragOver={(e) => {
@@ -260,21 +269,20 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
         }
       }}
       onDrop={handleFileDrop}
-      className={`native-widget flex h-full min-h-0 flex-col p-4 ${
+      className={`native-widget flex h-full min-h-0 flex-col p-5 ${
         draggingFile ? "ring-2 ring-[var(--accent)]" : ""
       }`}
     >
       <WidgetHeader
-        icon={<Compass className="h-3.5 w-3.5" strokeWidth={2.1} />}
         title="工作区"
-        className="mb-3"
+        className="mb-3.5"
         actions={
           <div data-widget-control="true" className="ui-segmented relative grid grid-cols-3">
             <span
               aria-hidden="true"
               style={{
                 transform: `translate3d(${activeIdx * 100}%, 0, 0)`,
-                transition: "transform 260ms var(--ease-apple-out)",
+                transition: "transform 300ms var(--motion-spatial)",
               }}
               className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
             />
@@ -283,7 +291,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 key={t.key}
                 type="button"
                 onClick={() => setMode(t.key)}
-                className={`relative z-10 h-[24px] min-w-[52px] rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                className={`relative z-10 h-[28px] min-w-[58px] rounded-full px-3 text-[12px] font-semibold transition-colors cursor-pointer ${
                   mode === t.key
                     ? "text-[var(--ink-primary)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -298,11 +306,16 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
 
       <div data-no-drag="true" className="flex min-h-0 flex-1 flex-col">
         {mode === "homework" && (
-          <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+          <div key="homework" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3">
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
               {homeworkTasks.length === 0 ? (
-                <div className="flex h-full items-center justify-center rounded-[14px] bg-[var(--surface-subtle)] text-[12px] text-[var(--ink-faint)]">
-                  暂无作业
+                <div className="flex h-full flex-col items-center justify-center gap-2 rounded-[20px] bg-[var(--surface-subtle)] px-4 text-center">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)]">
+                    <BookOpen className="h-4.5 w-4.5" strokeWidth={1.9} />
+                  </span>
+                  <span className="text-[13px] font-medium text-[var(--ink-muted)]">
+                    当前没有待做作业
+                  </span>
                 </div>
               ) : (
                 homeworkTasks.map((hw) => {
@@ -313,40 +326,40 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     : null;
                   const inProg = isTaskMarkedInProgress(hw);
 
-                      return (
+                  return (
                     <div
                       key={hw.id}
                       onClick={() => setPickedHwId(hw.id)}
-                      className={`group flex items-center justify-between gap-2 rounded-[12px] border px-3 py-2 transition-colors cursor-pointer ${
+                      className={`group flex items-center justify-between gap-2.5 rounded-[16px] px-3.5 py-2.5 transition-colors cursor-pointer ${
                         picked
-                          ? "border-[var(--accent)]/40 bg-[var(--accent-soft)]/45"
-                          : "border-transparent bg-[var(--surface-subtle)] hover:bg-[var(--surface-tonal)]"
+                          ? "bg-[var(--surface-secondary-container)] text-[var(--surface-secondary-on-container)]"
+                          : "bg-[var(--surface-subtle)] hover:bg-[var(--surface-tonal)]"
                       }`}
                     >
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
-                        {tonal && (
-                          <span
-                            style={{ backgroundColor: tonal.bar }}
-                            className="h-2 w-2 shrink-0 rounded-full"
-                          />
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectTask(hw.id);
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <span
+                          style={{
+                            backgroundColor: tonal ? tonal.bar : "var(--ink-faint)",
                           }}
-                          className="min-w-0 flex-1 truncate text-left text-[12.5px] font-medium text-[var(--ink-primary)] hover:underline cursor-pointer"
-                        >
-                          {hw.title}
-                        </button>
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[13px] font-semibold text-[var(--ink-primary)]">
+                            {hw.title}
+                          </div>
+                          {hw.courseOrOrg && (
+                            <div className="truncate text-[11.5px] text-[var(--ink-muted)]">
+                              {hw.courseOrOrg}
+                            </div>
+                          )}
+                        </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-2">
                         <span
-                          className={`tabular-nums text-[11px] font-medium ${
+                          className={`tabular-nums rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                             lc.stage === "overdue"
-                              ? "text-[var(--tone-danger-ink)]"
+                              ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
                               : "text-[var(--ink-muted)]"
                           }`}
                         >
@@ -358,18 +371,18 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                             e.stopPropagation();
                             onToggleInProgress(hw, !inProg);
                           }}
-                          aria-label={inProg ? "暂停" : "开始"}
-                          title={inProg ? "暂停" : "开始"}
-                          className={`apple-press h-6 w-6 items-center justify-center rounded-full cursor-pointer ${
+                          aria-label={inProg ? "暂停" : "开始专注"}
+                          title={inProg ? "暂停" : "开始专注"}
+                          className={`m3-press h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
                             inProg
-                              ? "flex bg-[var(--accent)] text-white"
+                              ? "flex bg-[var(--accent)] text-white dark:text-[#0b1830]"
                               : "hidden bg-[var(--surface-card)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white group-hover:flex"
                           }`}
                         >
                           {inProg ? (
-                            <Pause className="h-2.5 w-2.5" strokeWidth={2.5} />
+                            <Pause className="h-3 w-3" strokeWidth={2.5} />
                           ) : (
-                            <Play className="h-2.5 w-2.5 fill-current" />
+                            <Play className="h-3 w-3 fill-current" />
                           )}
                         </button>
                       </div>
@@ -379,28 +392,70 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               )}
             </div>
 
-            {/* Minimal Automated Workflow Placeholder */}
-            <div className="flex shrink-0 items-center justify-between rounded-[13px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)] px-3.5 py-2.5">
-              <div className="flex items-center gap-2 text-[12.5px] font-medium text-[var(--ink-secondary)]">
-                <Wand2 className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
-                <span>自动工作流</span>
+            {/* Active Homework Focus Action Bar (replaces wireframe placeholder) */}
+            {activeHomework && activeHomeworkLc && (
+              <div className="flex shrink-0 items-center justify-between gap-3 rounded-[18px] bg-[var(--surface-primary-container)] px-4 py-3 text-[var(--surface-primary-on-container)]">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[11.5px] font-semibold opacity-75">
+                    {activeHomeworkTonal && (
+                      <span
+                        style={{ backgroundColor: activeHomeworkTonal.bar }}
+                        className="h-2 w-2 rounded-full"
+                      />
+                    )}
+                    <span className="truncate">
+                      {activeHomework.courseOrOrg ?? "作业聚焦"} · {activeHomeworkLc.timeLabel}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate text-[13.5px] font-semibold">
+                    {activeHomework.title}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onToggleInProgress(activeHomework, !activeHomeworkInProgress)
+                    }
+                    className="btn-primary m3-press !h-8 !px-3.5 !text-[12px]"
+                  >
+                    {activeHomeworkInProgress ? (
+                      <>
+                        <Pause className="h-3 w-3" strokeWidth={2.4} />
+                        <span>暂停</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3 w-3 fill-current" />
+                        <span>开始做</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTask(activeHomework.id)}
+                    aria-label="查看作业详情"
+                    title="查看作业详情"
+                    className="m3-press flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-card)]/75 text-[var(--surface-primary-on-container)] hover:bg-[var(--surface-card)] cursor-pointer"
+                  >
+                    <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                </div>
               </div>
-              <span className="rounded-full bg-[var(--surface-card)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--ink-faint)]">
-                待定
-              </span>
-            </div>
+            )}
           </div>
         )}
 
         {mode === "plan" && (
           <div
+            key="plan"
             style={{
               backgroundColor: "var(--surface-note-bg)",
               color: "var(--surface-note-ink)",
             }}
-            className="flex min-h-0 flex-1 flex-col rounded-[14px] border border-[var(--widget-tonal-edge)] p-3"
+            className="ui-tab-enter flex min-h-0 flex-1 flex-col rounded-[20px] p-4"
           >
-            <div className="mb-2 flex shrink-0 items-center justify-between gap-1.5">
+            <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
                 {notes.slice(0, 4).map((n) => (
                   <button
@@ -417,8 +472,8 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                           ? "var(--surface-note-tonal)"
                           : "transparent",
                     }}
-                    className={`max-w-[90px] shrink-0 truncate rounded-full px-2.5 py-0.5 text-[11px] font-medium cursor-pointer ${
-                      n.id === activeNoteId ? "opacity-100" : "opacity-55 hover:opacity-85"
+                    className={`max-w-[96px] shrink-0 truncate rounded-full px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                      n.id === activeNoteId ? "opacity-100" : "opacity-60 hover:opacity-90"
                     }`}
                   >
                     {n.title || "计划"}
@@ -432,14 +487,14 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     disabled={extracting}
                     onClick={() => void handleExtractPlan()}
                     title="AI 提取日程"
-                    className="apple-press inline-flex h-6.5 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 text-[11px] font-semibold text-[var(--accent-ink)] cursor-pointer"
+                    className="m3-press inline-flex h-7 items-center gap-1 rounded-full bg-[var(--surface-primary-container)] px-2.5 text-[11.5px] font-semibold text-[var(--surface-primary-on-container)] cursor-pointer"
                   >
                     {extracting ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Sparkles className="h-3 w-3" />
+                      <Sparkles className="h-3.5 w-3.5" />
                     )}
-                    <span>提取</span>
+                    <span>提取日程</span>
                   </button>
                 )}
                 <button
@@ -449,10 +504,10 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     setNoteContent("");
                     setNoteDirty(false);
                   }}
-                  aria-label="新建"
-                  className="flex h-6.5 w-6.5 items-center justify-center rounded-full opacity-75 hover:bg-black/6 hover:opacity-100 cursor-pointer"
+                  aria-label="新建计划"
+                  className="flex h-7 w-7 items-center justify-center rounded-full opacity-75 hover:bg-black/6 hover:opacity-100 cursor-pointer"
                 >
-                  <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  <Plus className="h-4 w-4" strokeWidth={2.2} />
                 </button>
                 {activeNote && (
                   <button
@@ -462,8 +517,8 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                       setActiveNoteId("__new__");
                       setNoteContent("");
                     }}
-                    aria-label="删除"
-                    className="flex h-6.5 w-6.5 items-center justify-center rounded-full opacity-55 hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] hover:opacity-100 cursor-pointer"
+                    aria-label="删除计划"
+                    className="flex h-7 w-7 items-center justify-center rounded-full opacity-60 hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] hover:opacity-100 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
                   </button>
@@ -477,38 +532,29 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               onBlur={() => {
                 if (noteDirty) void saveNoteNow(noteContent, activeNoteId);
               }}
-              placeholder="写计划…"
+              placeholder="写下今日安排或阶段计划，随时用 AI 一键拆解为日程…"
               style={{ color: "var(--surface-note-ink)" }}
-              className="min-h-0 flex-1 resize-none bg-transparent text-[13px] leading-relaxed placeholder:opacity-45 focus:outline-none"
+              className="min-h-0 flex-1 resize-none bg-transparent text-[13.5px] leading-relaxed placeholder:opacity-45 focus:outline-none"
             />
           </div>
         )}
 
         {mode === "files" && (
-          <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-            <div className="flex shrink-0 items-center justify-end gap-1">
-              <WidgetIconButton label="导入" disabled={fileBusy} onClick={() => void handlePickFiles()}>
-                <Plus className="h-4 w-4" strokeWidth={2.1} />
-              </WidgetIconButton>
-              <WidgetIconButton label="文件中心" onClick={onOpenFilesView}>
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
-              </WidgetIconButton>
-            </div>
-
+          <div key="files" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-2.5">
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
               {inboxItems.slice(0, 2).map((cand) => (
                 <div
                   key={cand.id}
-                  className="flex items-center justify-between gap-2 rounded-[11px] bg-[var(--accent-soft)]/55 px-2.5 py-1.5"
+                  className="flex items-center justify-between gap-2.5 rounded-[16px] bg-[var(--surface-primary-container)]/75 px-3.5 py-2.5 text-[var(--surface-primary-on-container)]"
                 >
-                  <span className="truncate text-[12px] font-medium text-[var(--accent-ink)]">
+                  <span className="truncate text-[13px] font-semibold">
                     {cand.fileName}
                   </span>
                   <button
                     type="button"
                     disabled={fileBusy}
                     onClick={() => void ingestPaths([cand.filePath])}
-                    className="shrink-0 text-[11px] font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+                    className="btn-primary m3-press !h-7 !px-3 !text-[11.5px] shrink-0"
                   >
                     归档
                   </button>
@@ -519,40 +565,63 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 <button
                   type="button"
                   onClick={() => void handlePickFiles()}
-                  className="tonal-tile flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-1.5 text-[var(--ink-muted)] cursor-pointer"
+                  className="tonal-tile flex h-full min-h-[140px] w-full flex-col items-center justify-center gap-2 text-[var(--ink-muted)] cursor-pointer"
                 >
-                  <FolderUp className="h-4.5 w-4.5" strokeWidth={1.85} />
-                  <span className="text-[12px] font-medium">
-                    {fileBusy ? "归档中…" : "拖入文件"}
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--accent)]">
+                    <FolderUp className="h-5 w-5" strokeWidth={1.9} />
+                  </span>
+                  <span className="text-[13px] font-semibold text-[var(--ink-secondary)]">
+                    {fileBusy ? "正在智能归档…" : "拖入或点击导入课程文件"}
                   </span>
                 </button>
               ) : (
-                recentArchives.map((rec) => (
-                  <button
-                    key={rec.id}
-                    type="button"
-                    onClick={() =>
-                      rec.targetPath && window.baydesk.openFile(rec.targetPath)
-                    }
-                    className="tonal-tile flex w-full items-center justify-between gap-2 px-3 py-2 text-left cursor-pointer"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <FileText
-                        className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]"
-                        strokeWidth={1.9}
-                      />
-                      <span className="truncate text-[12px] font-medium text-[var(--ink-primary)]">
-                        {rec.suggestedName}
-                      </span>
-                    </div>
-                    {rec.course && (
-                      <span className="shrink-0 text-[10.5px] text-[var(--ink-faint)]">
-                        {rec.course}
-                      </span>
-                    )}
-                  </button>
-                ))
+                recentArchives.map((rec) => {
+                  const tonal = getTonalSurface(rec.course, courses);
+                  return (
+                    <button
+                      key={rec.id}
+                      type="button"
+                      onClick={() =>
+                        rec.targetPath && window.baydesk.openFile(rec.targetPath)
+                      }
+                      className="tonal-tile flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left cursor-pointer"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <span
+                          style={{ backgroundColor: tonal.bg, color: tonal.ink }}
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px]"
+                        >
+                          <FileText className="h-3.5 w-3.5" strokeWidth={2} />
+                        </span>
+                        <span className="truncate text-[13px] font-medium text-[var(--ink-primary)]">
+                          {rec.suggestedName}
+                        </span>
+                      </div>
+                      {rec.course && (
+                        <span className="shrink-0 rounded-full bg-[var(--surface-card)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+                          {rec.course}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
               )}
+            </div>
+
+            {/* Clean Bottom Actions for Files Tab */}
+            <div className="flex shrink-0 items-center justify-between gap-2 pt-0.5">
+              <button
+                type="button"
+                disabled={fileBusy}
+                onClick={() => void handlePickFiles()}
+                className="btn-secondary btn-sm m3-press flex-1"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+                <span>{fileBusy ? "归档中…" : "导入文件"}</span>
+              </button>
+              <WidgetIconButton label="打开文件中心" onClick={onOpenFilesView} className="bg-[var(--surface-tonal)]">
+                <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
+              </WidgetIconButton>
             </div>
           </div>
         )}

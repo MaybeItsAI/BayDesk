@@ -155,7 +155,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
       )}
 
       {/* 14-Day DDL Density Strip */}
-      <section className="native-widget p-4">
+      <section className="native-widget p-5">
         <div className="grid grid-cols-7 gap-2 sm:grid-cols-14">
           {dailyWorkload.map((cell) => {
             const picked = selectedDayKey === cell.dateKey;
@@ -163,9 +163,9 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
               cell.intensity === 0
                 ? "bg-[var(--surface-muted)]"
                 : cell.intensity === 1
-                  ? "bg-[var(--accent)]/45"
+                  ? "bg-[var(--accent)]/50"
                   : cell.intensity === 2
-                    ? "bg-[var(--tone-amber-dot)]/85"
+                    ? "bg-[var(--tone-amber-dot)]/90"
                     : "bg-[var(--tone-danger-bar)]";
             const barHeight =
               cell.intensity === 0
@@ -184,27 +184,27 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                   setSelectedDayKey((cur) => (cur === cell.dateKey ? null : cell.dateKey))
                 }
                 title={`${cell.dateKey}（周${cell.weekdayLabel}）：${cell.count} 项`}
-                className={`apple-press flex flex-col items-center justify-between rounded-[14px] px-1 py-2.5 transition-all cursor-pointer ${
+                className={`m3-press flex flex-col items-center justify-between rounded-[18px] px-1 py-2.5 transition-all cursor-pointer ${
                   picked
                     ? "bg-[var(--surface-primary-container)] ring-2 ring-[var(--accent)]"
                     : cell.isToday
-                      ? "bg-[var(--accent-soft)]/70"
-                      : "bg-[var(--surface-tonal)]/60 hover:bg-[var(--surface-tonal)]"
+                      ? "bg-[var(--surface-primary-container)]/65"
+                      : "bg-[var(--surface-subtle)] hover:bg-[var(--surface-tonal)]"
                 }`}
               >
                 <span
-                  className={`text-[10.5px] font-semibold ${
+                  className={`text-[11px] font-semibold ${
                     cell.isToday || picked
-                      ? "text-[var(--accent-ink)]"
+                      ? "text-[var(--surface-primary-on-container)]"
                       : "text-[var(--ink-muted)]"
                   }`}
                 >
                   {cell.isToday ? "今" : cell.weekdayLabel}
                 </span>
                 <div className="my-1.5 flex h-8 items-end">
-                  <span className={`w-2.5 rounded-full transition-all ${barHeight} ${barColor}`} />
+                  <span className={`w-3 rounded-full transition-all ${barHeight} ${barColor}`} />
                 </div>
-                <span className="tabular-nums text-[10.5px] text-[var(--ink-muted)]">
+                <span className="tabular-nums text-[11px] text-[var(--ink-muted)]">
                   {cell.shortDate}
                 </span>
               </button>

@@ -739,7 +739,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
             backgroundSize: `${activeMetrics.stepX}px ${activeMetrics.stepY}px`,
             backgroundPosition: `${activeMetrics.colWidth / 2}px ${activeMetrics.rowHeight / 2}px`,
           }}
-          className={`pointer-events-none absolute inset-0 rounded-[24px] transition-opacity duration-300 ${
+          className={`pointer-events-none absolute inset-0 rounded-[28px] transition-opacity duration-300 ${
             editMode || isInteracting ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -753,7 +753,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
               height: `${dropGhostPx.height}px`,
               transform: `translate3d(${dropGhostPx.left}px, ${dropGhostPx.top}px, 0)`,
             }}
-            className="freeform-ghost pointer-events-none absolute top-0 left-0 z-10 rounded-[24px] border-2 border-dashed border-[var(--accent)]/40 bg-[var(--accent-soft)]/50"
+            className="freeform-ghost pointer-events-none absolute top-0 left-0 z-10 rounded-[28px] border-2 border-dashed border-[var(--accent)]/45 bg-[var(--accent-soft)]/50"
           />
         )}
 
@@ -802,7 +802,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
               }`}
             >
               <div
-                className={`h-full w-full overflow-hidden rounded-[24px] transition-shadow duration-200 ${
+                className={`h-full w-full overflow-hidden rounded-[28px] transition-shadow duration-200 ${
                   isLifted ? "native-widget-lifted" : ""
                 }`}
               >
@@ -814,7 +814,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
                 <>
                   <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute -inset-[3px] rounded-[27px] transition-opacity duration-200 ${
+                    className={`pointer-events-none absolute -inset-[3px] rounded-[31px] transition-opacity duration-200 ${
                       isSelected || isResizing
                         ? "border-2 border-[var(--accent)] opacity-100"
                         : "border border-dashed border-[var(--border-strong)]/65 opacity-80"

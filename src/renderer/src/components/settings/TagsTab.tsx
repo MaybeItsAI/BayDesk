@@ -82,7 +82,7 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
       {/* Existing Tags List */}
       <div className="space-y-2">
         {tagDrafts.length === 0 ? (
-          <div className="rounded-[10px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/50 py-6 text-center text-[12.5px] text-[var(--ink-muted)]">
+          <div className="rounded-[18px] bg-[var(--surface-subtle)] py-7 text-center text-[13px] text-[var(--ink-muted)]">
             暂无标签，请在下方添加
           </div>
         ) : (
@@ -91,13 +91,13 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
             return (
               <div
                 key={tag.id}
-                className="flex items-center gap-2.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-2.5 shadow-[var(--shadow-xs)]"
+                className="flex items-center gap-2.5 rounded-[16px] bg-[var(--surface-subtle)] p-2.5"
               >
                 <button
                   type="button"
                   onClick={() => handleCycleTagColor(tag.id)}
                   title="点击切换颜色"
-                  className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-[12px] font-[540] transition-opacity hover:opacity-85 cursor-pointer"
+                  className="m3-press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-opacity hover:opacity-85 cursor-pointer"
                   style={{ backgroundColor: tone.bg, color: tone.ink }}
                 >
                   <span
@@ -122,16 +122,16 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
                     }
                   }}
                   placeholder="填写适用示例，如：实验报告、课后作业、小组项目"
-                  className="ui-input !h-8 min-w-0 flex-1 !border-transparent !bg-[var(--surface-subtle)] !text-[12.5px] focus:!border-[var(--accent)] focus:!bg-[var(--surface-canvas)]"
+                  className="ui-input !h-8.5 min-w-0 flex-1 !bg-[var(--surface-card)] !text-[12.5px]"
                 />
 
                 <button
                   type="button"
                   onClick={() => handleRemoveTag(tag.id)}
                   aria-label={`删除标签 ${tag.name}`}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-[var(--ink-faint)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                  className="m3-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-faint)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                 >
-                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
                 </button>
               </div>
             );
@@ -140,7 +140,7 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
       </div>
 
       {/* Add New Tag Form */}
-      <div className="space-y-2.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+      <div className="space-y-3 rounded-[20px] bg-[var(--surface-subtle)] p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[12px] font-[540] text-[var(--ink-secondary)]">
             新增标签
