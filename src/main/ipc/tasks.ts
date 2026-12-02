@@ -8,6 +8,8 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from "electron";
+import { applyCourseBindingPolicy } from "../../shared/courseFilter";
+import { resolveEventKind } from "../../shared/eventModel";
 import type {
   CommitBatchResult,
   CommitNoticeDecision,
@@ -45,16 +47,29 @@ function detectImageMime(filePath: string): string {
 function buildCandidateDraft(
   item: ValidatedNoticeItem,
   rawSourceText: string,
+  configuredCourses: readonly string[],
   fallbackName?: string,
   sourceLabel?: string
 ): Omit<TaskItem, "id" | "createdAt" | "updatedAt"> {
   const p = item.parsed;
   const cleanSource = sourceLabel?.trim() || fallbackName?.trim() || undefined;
-  return {
+  const tags = Array.isArray(p.tags) ? p.tags : [];
+  const title = p.title || "未命名校园事项";
+  const kind = resolveEventKind({
+    kind: p.kind,
     intent: p.intent,
-    tags: Array.isArray(p.tags) ? p.tags : [],
-    title: p.title || "未命名校园事项",
+    tags,
+    title,
+    startDatetime: p.start_datetime ?? null,
+    endDatetime: p.end_datetime ?? null,
+  });
+  const baseDraft: Omit<TaskItem, "id" | "createdAt" | "updatedAt"> = {
+    intent: p.intent,
+    kind,
+    tags,
+    title,
     courseOrOrg: p.course_or_org,
+    suggestedCourse: null,
     dueDatetime: p.due_datetime,
     startDatetime: p.start_datetime ?? null,
     endDatetime: p.end_datetime ?? null,
@@ -67,6 +82,7 @@ function buildCandidateDraft(
     rawSourceText: rawSourceText || fallbackName || "图片通知",
     ...(cleanSource ? { sourceLabel: cleanSource } : {}),
   };
+  return applyCourseBindingPolicy(baseDraft, configuredCourses);
 }
 
 async function handleNoticeIngest(
@@ -169,7 +185,13 @@ async function handleNoticeIngest(
 
   const existingTasks = ctx.store.getTasks();
   const candidates: NoticeCandidate[] = actionable.map((item) => {
-    const draft = buildCandidateDraft(item, rawSourceText, image?.name, sourceLabel);
+    const draft = buildCandidateDraft(
+      item,
+      rawSourceText,
+      courses,
+      image?.name,
+      sourceLabel
+    );
     const matchedExisting = matchExistingTask(draft, existingTasks);
     return {
       tempId: randomUUID(),
@@ -305,24 +327,34 @@ export function registerTaskIpcHandlers(ctx: IpcContext): void {
       let createdCount = 0;
       let updatedCount = 0;
 
+      const configuredCourses = ctx.store.getCourses();
       for (const decision of decisions) {
         if (decision.action === "skip") continue;
+        const normalizedDraft = applyCourseBindingPolicy(
+          {
+            ...decision.draft,
+            kind: resolveEventKind(decision.draft),
+          },
+          configuredCourses
+        );
         if (decision.action === "update" && decision.targetTaskId) {
           const updated = ctx.store.updateTask(decision.targetTaskId, {
-            title: decision.draft.title,
-            tags: decision.draft.tags,
-            courseOrOrg: decision.draft.courseOrOrg,
-            dueDatetime: decision.draft.dueDatetime,
-            startDatetime: decision.draft.startDatetime ?? null,
-            endDatetime: decision.draft.endDatetime ?? null,
-            locationOrLink: decision.draft.locationOrLink,
-            status: decision.draft.status,
-            missingFields: decision.draft.missingFields,
-            validationWarnings: decision.draft.validationWarnings,
-            reason: decision.draft.reason,
-            rawSourceText: decision.draft.rawSourceText,
-            ...(decision.draft.sourceLabel
-              ? { sourceLabel: decision.draft.sourceLabel }
+            title: normalizedDraft.title,
+            kind: normalizedDraft.kind,
+            tags: normalizedDraft.tags,
+            courseOrOrg: normalizedDraft.courseOrOrg,
+            suggestedCourse: normalizedDraft.suggestedCourse ?? null,
+            dueDatetime: normalizedDraft.dueDatetime,
+            startDatetime: normalizedDraft.startDatetime ?? null,
+            endDatetime: normalizedDraft.endDatetime ?? null,
+            locationOrLink: normalizedDraft.locationOrLink,
+            status: normalizedDraft.status,
+            missingFields: normalizedDraft.missingFields,
+            validationWarnings: normalizedDraft.validationWarnings,
+            reason: normalizedDraft.reason,
+            rawSourceText: normalizedDraft.rawSourceText,
+            ...(normalizedDraft.sourceLabel
+              ? { sourceLabel: normalizedDraft.sourceLabel }
               : {}),
           });
           if (updated) {
@@ -333,7 +365,7 @@ export function registerTaskIpcHandlers(ctx: IpcContext): void {
         }
         const task: TaskItem = {
           id: randomUUID(),
-          ...decision.draft,
+          ...normalizedDraft,
           createdAt: nowIso,
           updatedAt: nowIso,
         };
@@ -352,12 +384,39 @@ export function registerTaskIpcHandlers(ctx: IpcContext): void {
 
   ipcMain.handle("task:create", (_e, payload: CreateTaskPayload): TaskItem => {
     const nowIso = new Date().toISOString();
+    const configuredCourses = ctx.store.getCourses();
+    const tags = Array.isArray(payload.tags) ? payload.tags : [];
+    const title = payload.title.trim() || "未命名校园事项";
+    const intent = payload.intent ?? (payload.kind === "event" ? "event" : "ddl");
+    const kind = resolveEventKind({
+      kind: payload.kind,
+      intent,
+      tags,
+      title,
+      startDatetime: payload.startDatetime ?? null,
+      endDatetime: payload.endDatetime ?? null,
+    });
+    const bound = applyCourseBindingPolicy(
+      {
+        intent,
+        kind,
+        tags,
+        title,
+        courseOrOrg: payload.courseOrOrg?.trim() || null,
+        suggestedCourse: payload.suggestedCourse?.trim() || null,
+        startDatetime: payload.startDatetime ?? null,
+        endDatetime: payload.endDatetime ?? null,
+      },
+      configuredCourses
+    );
     const task: TaskItem = {
       id: randomUUID(),
-      intent: payload.intent ?? "ddl",
-      tags: Array.isArray(payload.tags) ? payload.tags : [],
-      title: payload.title.trim() || "未命名校园事项",
-      courseOrOrg: payload.courseOrOrg?.trim() || null,
+      intent,
+      kind,
+      tags,
+      title,
+      courseOrOrg: bound.courseOrOrg,
+      suggestedCourse: bound.suggestedCourse ?? null,
       dueDatetime: payload.dueDatetime ?? null,
       startDatetime: payload.startDatetime ?? null,
       endDatetime: payload.endDatetime ?? null,

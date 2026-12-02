@@ -26,6 +26,48 @@ interface WidgetDrawerProps {
 
 function WidgetMiniThumb({ type }: { type: FreeWidgetType }) {
   switch (type) {
+    case "board":
+      return (
+        <div className="grid h-[68px] w-full grid-cols-3 gap-1 rounded-[14px] bg-[var(--surface-card)] p-2 shadow-[var(--shadow-xs)]">
+          <div className="flex flex-col gap-1 rounded-[7px] bg-[var(--surface-subtle)] p-1">
+            <span className="h-1.5 w-4 rounded-full bg-[var(--accent)]" />
+            <span className="h-2.5 rounded-[4px] bg-[var(--surface-card)]" />
+            <span className="h-2.5 rounded-[4px] bg-[var(--surface-card)]" />
+          </div>
+          <div className="flex flex-col gap-1 rounded-[7px] bg-[var(--surface-subtle)] p-1">
+            <span className="h-1.5 w-4 rounded-full bg-[var(--tone-amber-dot)]" />
+            <span className="h-3 rounded-[4px] bg-[var(--accent-soft)]" />
+          </div>
+          <div className="flex flex-col gap-1 rounded-[7px] bg-[var(--surface-subtle)] p-1">
+            <span className="h-1.5 w-4 rounded-full bg-[var(--tone-success-ink)]" />
+            <span className="h-2.5 rounded-[4px] bg-[var(--surface-card)] opacity-60" />
+          </div>
+        </div>
+      );
+    case "workspace":
+      return (
+        <div className="flex h-[68px] w-full flex-col gap-1.5 rounded-[14px] bg-[var(--surface-card)] p-2 shadow-[var(--shadow-xs)]">
+          <div className="grid grid-cols-3 gap-1">
+            <span className="h-3.5 rounded-full bg-[var(--accent-soft)]" />
+            <span className="h-3.5 rounded-full bg-[var(--surface-tonal)]" />
+            <span className="h-3.5 rounded-full bg-[var(--surface-tonal)]" />
+          </div>
+          <div className="flex-1 rounded-[8px] bg-[var(--surface-subtle)]" />
+        </div>
+      );
+    case "hero":
+      return (
+        <div className="hero-widget flex h-[68px] w-full flex-col justify-between rounded-[14px] p-2.5">
+          <div className="space-y-1">
+            <span className="block h-2 w-12 rounded-full bg-[var(--surface-primary-on-container)]/65" />
+            <span className="block h-1.5 w-16 rounded-full bg-[var(--surface-primary-on-container)]/30" />
+          </div>
+          <div className="flex h-5 w-full items-center justify-between rounded-[7px] bg-[var(--surface-card)] px-1.5 shadow-[var(--shadow-xs)]">
+            <span className="h-1.5 w-10 rounded-full bg-[var(--ink-faint)]/45" />
+            <span className="h-3 w-3 rounded-[4px] bg-[var(--accent)]" />
+          </div>
+        </div>
+      );
     case "course":
       return (
         <div
@@ -76,19 +118,24 @@ function WidgetMiniThumb({ type }: { type: FreeWidgetType }) {
       );
     case "today":
       return (
-        <div
-          style={{
-            backgroundColor: "var(--surface-primary-container)",
-            color: "var(--surface-primary-on-container)",
-          }}
-          className="flex h-[68px] w-full flex-col justify-between rounded-[14px] p-2.5"
-        >
-          <span className="text-[16px] leading-none font-bold tabular-nums">
-            14:00
-          </span>
-          <div className="space-y-1">
-            <div className="h-2 w-4/5 rounded-full bg-white/60 dark:bg-white/15" />
-            <div className="h-2 w-3/5 rounded-full bg-white/45 dark:bg-white/10" />
+        <div className="flex h-[68px] w-full flex-col justify-center gap-1.5 rounded-[14px] bg-[var(--surface-card)] p-2.5 shadow-[var(--shadow-xs)]">
+          <div className="flex items-center gap-1.5">
+            <span className="h-1.5 w-4 rounded-full bg-[var(--ink-faint)]/50" />
+            <span
+              className="h-4 flex-1 rounded-[5px]"
+              style={{ backgroundColor: "var(--tonal-mist-bg)" }}
+            />
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+            <span className="h-[1.5px] flex-1 bg-[var(--accent)]/55" />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="h-1.5 w-4 rounded-full bg-[var(--ink-faint)]/50" />
+            <span
+              className="h-4 flex-1 rounded-[5px]"
+              style={{ backgroundColor: "var(--tonal-sage-bg)" }}
+            />
           </div>
         </div>
       );
@@ -161,15 +208,6 @@ function WidgetMiniThumb({ type }: { type: FreeWidgetType }) {
             style={{ backgroundColor: "var(--surface-note-tonal)" }}
             className="h-1.5 w-2/3 rounded-full"
           />
-        </div>
-      );
-    case "vault":
-      return (
-        <div className="grid h-[68px] w-full grid-cols-2 gap-1.5 rounded-[14px] bg-[var(--surface-card)] p-2 shadow-[var(--shadow-xs)]">
-          <span className="rounded-[7px] bg-[var(--surface-tonal)]" />
-          <span className="rounded-[7px] bg-[var(--surface-tonal)]" />
-          <span className="rounded-[7px] bg-[var(--surface-tonal)]" />
-          <span className="rounded-[7px] bg-[var(--surface-tonal)]" />
         </div>
       );
     case "workload":

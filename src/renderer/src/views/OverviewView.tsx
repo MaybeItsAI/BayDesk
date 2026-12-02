@@ -4,16 +4,18 @@ import type {
   CourseScheduleItem,
   EventTag,
   InboxCandidate,
-  LocalTemplate,
-  ProfileField,
   ScratchpadNote,
   TaskItem,
 } from "../../../shared/types";
+import { isCourseTask } from "../../../shared/courseFilter";
+import { resolveEventKind } from "../../../shared/eventModel";
+import { CourseSetupBanner } from "../components/dashboard/CourseSetupBanner";
 import {
   FreeformGrid,
   type ExternalDragPayload,
   type FreeformGridHandle,
 } from "../components/dashboard/FreeformGrid";
+import { HeroWidget } from "../components/dashboard/HeroWidget";
 import {
   CourseTileWidget,
   FilesWidget,
@@ -22,12 +24,12 @@ import {
   ReviewWidget,
   TodayWidget,
   TodoWidget,
-  VaultWidget,
   WorkloadWidget,
 } from "../components/dashboard/MinimalWidgets";
 import { ScheduleMatrixWidget } from "../components/dashboard/ScheduleMatrixWidget";
+import { ThreeColumnBoard } from "../components/dashboard/ThreeColumnBoard";
 import { WidgetDrawer } from "../components/dashboard/WidgetDrawer";
-import { isCourseTask } from "../../../shared/courseFilter";
+import { WorkspacePanel } from "../components/dashboard/WorkspacePanel";
 import { getCountdownSummary } from "../lib/datetime";
 import {
   createDefaultGridLayout,
@@ -45,19 +47,18 @@ interface OverviewViewProps {
   inboxItems: InboxCandidate[];
   timetable: CourseScheduleItem[];
   notes: ScratchpadNote[];
-  profileFields: ProfileField[];
-  templates: LocalTemplate[];
   courses: string[];
   eventTags: EventTag[];
-  gridLayout: GridWidgetItem[];
   hasApiKey: boolean;
+  userName?: string;
   selectedCourse: string | null;
   searchQuery: string;
   selectedTaskId: string | null;
+  gridLayout: GridWidgetItem[];
   editMode: boolean;
   drawerOpen: boolean;
-  onSetEditMode: (next: boolean) => void;
-  onSetDrawerOpen: (next: boolean) => void;
+  onSetEditMode: (editing: boolean) => void;
+  onSetDrawerOpen: (open: boolean) => void;
   onChangeGridLayout: (next: GridWidgetItem[]) => void;
   onSelectCourse: (course: string) => void;
   onSelectTask: (taskId: string) => void;
@@ -66,7 +67,6 @@ interface OverviewViewProps {
   onQuickCreateManual: (dateYmd: string | null) => void;
   onNavigateToCourses: () => void;
   onNavigateToFiles: () => void;
-  onNavigateToProfile: () => void;
   onNavigateToSchedule: () => void;
   onNavigateToScheduleDay: (dateKey: string) => void;
   onToast: (
@@ -82,15 +82,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   inboxItems,
   timetable,
   notes,
-  profileFields,
-  templates,
   courses,
   eventTags,
-  gridLayout,
   hasApiKey,
+  userName,
   selectedCourse,
   searchQuery,
   selectedTaskId,
+  gridLayout,
   editMode,
   drawerOpen,
   onSetEditMode,
@@ -103,19 +102,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onQuickCreateManual,
   onNavigateToCourses,
   onNavigateToFiles,
-  onNavigateToProfile,
   onNavigateToSchedule,
   onNavigateToScheduleDay,
   onToast,
 }) => {
+  const gridRef = useRef<FreeformGridHandle>(null);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [externalDrag, setExternalDrag] = useState<ExternalDragPayload | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const gridRef = useRef<FreeformGridHandle>(null);
 
   useEffect(() => {
     const syncNow = () => setNowMs(Date.now());
-    const timer = setInterval(syncNow, 60_000);
+    const timer = setInterval(syncNow, 30_000);
     window.addEventListener("focus", syncNow);
     document.addEventListener("visibilitychange", syncNow);
     return () => {
@@ -131,7 +129,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     }
   }, [editMode]);
 
-  // Global Pointer Tracking for Dragging a Widget Out of WidgetDrawer onto FreeformGrid
+  useEffect(() => {
+    if (!editMode || drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onSetEditMode(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editMode, drawerOpen, onSetEditMode]);
+
+  // Global pointer tracking for dragging a widget out of WidgetDrawer onto FreeformGrid
+  const externalDragRef = useRef<ExternalDragPayload | null>(null);
+  externalDragRef.current = externalDrag;
+
   useEffect(() => {
     if (!externalDrag) return;
     const onMove = (e: PointerEvent) => {
@@ -140,26 +152,30 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       );
     };
     const onUp = (e: PointerEvent) => {
-      const payload: ExternalDragPayload = {
-        ...externalDrag,
-        clientX: e.clientX,
-        clientY: e.clientY,
-      };
-      gridRef.current?.commitExternalDrop(payload);
+      const current = externalDragRef.current;
       setExternalDrag(null);
+      if (current) {
+        gridRef.current?.commitExternalDrop({
+          ...current,
+          clientX: e.clientX,
+          clientY: e.clientY,
+        });
+      }
     };
+    const onCancel = () => setExternalDrag(null);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", () => setExternalDrag(null));
+    window.addEventListener("pointercancel", onCancel);
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
     };
-  }, [externalDrag]);
+  }, [Boolean(externalDrag)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = searchQuery.trim().toLowerCase();
 
-  const { activeTasks, completedTasks, reviewTasks } = useMemo(() => {
+  const { filteredTasks, activeTasks, completedTasks, reviewTasks } = useMemo(() => {
     const filtered = tasks.filter((t) => {
       if (selectedCourse && (t.courseOrOrg !== selectedCourse || !isCourseTask(t))) return false;
       if (!q) return true;
@@ -186,9 +202,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         getCountdownSummary(a.dueDatetime, nowMs).sortKey -
         getCountdownSummary(b.dueDatetime, nowMs).sortKey
     );
-    completed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
-    return { activeTasks: active, completedTasks: completed, reviewTasks: review };
+    return {
+      filteredTasks: filtered,
+      activeTasks: active,
+      completedTasks: completed,
+      reviewTasks: review,
+    };
   }, [tasks, selectedCourse, q, nowMs]);
 
   const reviewFiles = useMemo(
@@ -205,66 +225,81 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     [archives, selectedCourse, q]
   );
 
-  const scheduleTasks = useMemo(
-    () =>
-      tasks.filter((t) => {
-        if (selectedCourse && t.courseOrOrg !== selectedCourse) return false;
-        if (!q) return true;
-        return (
-          t.title.toLowerCase().includes(q) ||
-          (t.courseOrOrg ?? "").toLowerCase().includes(q)
-        );
-      }),
-    [tasks, selectedCourse, q]
-  );
-
   const scheduleTimetable = useMemo(
     () => (selectedCourse ? timetable.filter((c) => c.course === selectedCourse) : timetable),
     [timetable, selectedCourse]
   );
 
-  async function handleToggleComplete(task: TaskItem) {
-    const nextStatus = task.status === "completed" ? "active" : "completed";
-    await window.baydesk.updateTask(task.id, { status: nextStatus });
-  }
+  const handleToggleComplete = useCallback(
+    async (task: TaskItem) => {
+      if (resolveEventKind(task) === "event") {
+        onToast("日程类事件只能到点进行，过时间自动结束", "warn");
+        return;
+      }
+      const nextStatus = task.status === "completed" ? "active" : "completed";
+      await window.baydesk.updateTask(task.id, {
+        status: nextStatus,
+        meta: { ...(task.meta ?? {}), inProgress: false },
+      });
+    },
+    [onToast]
+  );
 
-  async function handleApproveTask(task: TaskItem) {
-    await window.baydesk.updateTask(task.id, {
-      status: "active",
-      validationWarnings: [],
-    });
-    onToast("已采纳", "success");
-  }
+  const handleToggleInProgress = useCallback(
+    async (task: TaskItem, nextInProgress: boolean) => {
+      if (resolveEventKind(task) === "event") return;
+      await window.baydesk.updateTask(task.id, {
+        status: "active",
+        meta: { ...(task.meta ?? {}), inProgress: nextInProgress },
+      });
+      onToast(nextInProgress ? `已开始「${task.title}」` : "已移回待做", "success");
+    },
+    [onToast]
+  );
 
-  async function handlePostponeTask(task: TaskItem, preset: PostponePreset) {
-    const prevSnapshot = {
-      dueDatetime: task.dueDatetime,
-      startDatetime: task.startDatetime ?? null,
-      endDatetime: task.endDatetime ?? null,
-    };
-    const patch = postponeTaskDatetime(task, preset, nowMs);
-    await window.baydesk.updateTask(task.id, patch);
-    onToast(`延期至 ${patch.dueDatetime}`, "success", {
-      label: "撤销",
-      onClick: async () => {
-        await window.baydesk.updateTask(task.id, prevSnapshot);
-      },
-    });
-  }
+  const handlePostpone = useCallback(
+    async (task: TaskItem, preset: PostponePreset) => {
+      const patch = postponeTaskDatetime(task, preset, nowMs);
+      await window.baydesk.updateTask(task.id, patch);
+      onToast("已顺延", "success");
+    },
+    [nowMs, onToast]
+  );
 
-  async function handleOpenUrl(url: string) {
-    const res = await window.baydesk.openExternalUrl(url);
-    if (!res.ok) onToast(res.error ?? "无法打开链接", "warn");
-  }
+  const handleApproveTask = useCallback(
+    async (task: TaskItem) => {
+      await window.baydesk.updateTask(task.id, {
+        status: "active",
+        validationWarnings: [],
+      });
+      onToast("已采纳", "success");
+    },
+    [onToast]
+  );
+
+  const handleOpenUrl = useCallback((url: string) => {
+    void window.baydesk.openExternalUrl(url);
+  }, []);
 
   const handleAddWidget = useCallback(
     (type: FreeWidgetType, config?: GridWidgetConfig) => {
-      const next = createGridWidgetInstance(type, gridLayout, undefined, config);
-      onChangeGridLayout([...gridLayout, next]);
-      setSelectedWidgetId(next.instanceId);
-      onSetEditMode(true);
+      const spec = getFreeWidgetSpec(type);
+      if (!spec.multiInstance && gridLayout.some((i) => i.type === type)) {
+        return;
+      }
+      const nextItem = createGridWidgetInstance(type, gridLayout, undefined, config);
+      onChangeGridLayout([...gridLayout, nextItem]);
+      setSelectedWidgetId(nextItem.instanceId);
     },
-    [gridLayout, onChangeGridLayout, onSetEditMode]
+    [gridLayout, onChangeGridLayout]
+  );
+
+  const handleRemoveWidget = useCallback(
+    (instanceId: string) => {
+      onChangeGridLayout(gridLayout.filter((i) => i.instanceId !== instanceId));
+      setSelectedWidgetId((cur) => (cur === instanceId ? null : cur));
+    },
+    [gridLayout, onChangeGridLayout]
   );
 
   const handleStartExternalDrag = useCallback(
@@ -280,143 +315,226 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     [onSetEditMode]
   );
 
-  const handleRemoveItem = useCallback(
-    (instanceId: string) => {
-      if (gridLayout.length <= 1) return;
-      onChangeGridLayout(gridLayout.filter((i) => i.instanceId !== instanceId));
-      setSelectedWidgetId((cur) => (cur === instanceId ? null : cur));
+  const handleResetLayout = useCallback(() => {
+    onChangeGridLayout(createDefaultGridLayout());
+    setSelectedWidgetId(null);
+    onToast("已恢复默认布局", "success");
+  }, [onChangeGridLayout, onToast]);
+
+  const renderWidget = useCallback(
+    (item: GridWidgetItem) => {
+      switch (item.type) {
+        case "board":
+          return (
+            <ThreeColumnBoard
+              tasks={filteredTasks}
+              timetable={scheduleTimetable}
+              courses={courses}
+              nowMs={nowMs}
+              selectedTaskId={selectedTaskId}
+              onSelectTask={onSelectTask}
+              onToggleComplete={handleToggleComplete}
+              onToggleInProgress={handleToggleInProgress}
+              onQuickCreate={() => onQuickCreateManual(null)}
+            />
+          );
+        case "workspace":
+          return (
+            <WorkspacePanel
+              tasks={filteredTasks}
+              archives={archives}
+              inboxItems={inboxItems}
+              notes={notes}
+              courses={courses}
+              selectedCourse={selectedCourse}
+              nowMs={nowMs}
+              hasApiKey={hasApiKey}
+              onOpenApiSettings={onOpenApiSettings}
+              onSelectTask={onSelectTask}
+              onToggleInProgress={handleToggleInProgress}
+              onOpenFilesView={onNavigateToFiles}
+              onToast={(msg, tone) => onToast(msg, tone)}
+            />
+          );
+        case "schedule":
+          return (
+            <ScheduleMatrixWidget
+              tasks={filteredTasks}
+              timetable={scheduleTimetable}
+              courses={courses}
+              eventTags={eventTags}
+              nowMs={nowMs}
+              selectedTaskId={selectedTaskId}
+              initialMode="3day"
+              onSelectTask={onSelectTask}
+              onQuickCreateForDate={(ymd) => onQuickCreateManual(ymd)}
+              onNavigateToSchedule={onNavigateToSchedule}
+              onToast={(msg, tone) => onToast(msg, tone)}
+            />
+          );
+        case "intake":
+          return (
+            <IntakeWidget
+              hasApiKey={hasApiKey}
+              onOpenApiSettings={onOpenApiSettings}
+              onToast={(msg, tone) => onToast(msg, tone)}
+            />
+          );
+        case "workload":
+          return (
+            <WorkloadWidget
+              item={item}
+              tasks={filteredTasks}
+              nowMs={nowMs}
+              onSelectDay={onNavigateToScheduleDay}
+            />
+          );
+        case "note":
+          return (
+            <NoteWidget
+              item={item}
+              notes={notes}
+              selectedCourse={selectedCourse}
+              hasApiKey={hasApiKey}
+              onOpenApiSettings={onOpenApiSettings}
+              onToast={(msg, tone) => onToast(msg, tone)}
+            />
+          );
+        case "course":
+          return (
+            <CourseTileWidget
+              item={item}
+              courses={courses}
+              tasks={tasks}
+              archives={archives}
+              timetable={timetable}
+              selectedCourse={selectedCourse}
+              nowMs={nowMs}
+              onSelectCourse={onSelectCourse}
+              onNavigateToCourses={onNavigateToCourses}
+              onNavigateToFiles={onNavigateToFiles}
+              onNavigateToSchedule={onNavigateToSchedule}
+              onQuickCreate={() => onQuickCreateManual(null)}
+            />
+          );
+        case "files":
+          return (
+            <FilesWidget
+              item={item}
+              archives={archives}
+              inboxItems={inboxItems}
+              selectedCourse={selectedCourse}
+              onOpenFilesView={onNavigateToFiles}
+              onToast={(msg, tone) => onToast(msg, tone)}
+            />
+          );
+        case "review":
+          return (
+            <ReviewWidget
+              reviewTasks={reviewTasks}
+              reviewFiles={reviewFiles}
+              onSelectTask={onSelectTask}
+              onApproveTask={handleApproveTask}
+              onOpenFilesView={onNavigateToFiles}
+            />
+          );
+        case "hero":
+          return (
+            <HeroWidget
+              item={item}
+              userName={userName}
+              activeTasks={activeTasks}
+              scheduleTasks={filteredTasks}
+              timetable={scheduleTimetable}
+              reviewTasks={reviewTasks}
+              reviewFiles={reviewFiles}
+              nowMs={nowMs}
+              hasApiKey={hasApiKey}
+              onOpenApiSettings={onOpenApiSettings}
+              onSelectTask={onSelectTask}
+              onOpenFilesView={onNavigateToFiles}
+              onToast={(msg, tone) => onToast(msg, tone)}
+            />
+          );
+        case "todo":
+          return (
+            <TodoWidget
+              item={item}
+              activeTasks={activeTasks}
+              completedTasks={completedTasks}
+              courses={courses}
+              eventTags={eventTags}
+              nowMs={nowMs}
+              selectedTaskId={selectedTaskId}
+              onSelectTask={onSelectTask}
+              onToggleComplete={handleToggleComplete}
+              onPostpone={handlePostpone}
+              onDelete={onDeleteTask}
+              onOpenUrl={handleOpenUrl}
+              onQuickCreate={() => onQuickCreateManual(null)}
+            />
+          );
+        case "today":
+          return (
+            <TodayWidget
+              item={item}
+              tasks={filteredTasks}
+              timetable={scheduleTimetable}
+              courses={courses}
+              nowMs={nowMs}
+              onSelectTask={onSelectTask}
+              onQuickCreateToday={(ymd) => onQuickCreateManual(ymd)}
+              onNavigateToSchedule={onNavigateToSchedule}
+            />
+          );
+      }
     },
-    [gridLayout, onChangeGridLayout]
+    [
+      activeTasks,
+      archives,
+      completedTasks,
+      courses,
+      eventTags,
+      filteredTasks,
+      handleApproveTask,
+      handleOpenUrl,
+      handlePostpone,
+      handleToggleComplete,
+      handleToggleInProgress,
+      hasApiKey,
+      inboxItems,
+      notes,
+      nowMs,
+      onDeleteTask,
+      onNavigateToCourses,
+      onNavigateToFiles,
+      onNavigateToSchedule,
+      onNavigateToScheduleDay,
+      onOpenApiSettings,
+      onQuickCreateManual,
+      onSelectCourse,
+      onSelectTask,
+      onToast,
+      reviewFiles,
+      reviewTasks,
+      scheduleTimetable,
+      selectedCourse,
+      selectedTaskId,
+      tasks,
+      timetable,
+      userName,
+    ]
   );
 
-  function renderWidget(item: GridWidgetItem) {
-    switch (item.type) {
-      case "course":
-        return (
-          <CourseTileWidget
-            item={item}
-            courses={courses}
-            tasks={tasks}
-            archives={archives}
-            timetable={timetable}
-            selectedCourse={selectedCourse}
-            nowMs={nowMs}
-            onSelectCourse={onSelectCourse}
-            onNavigateToCourses={onNavigateToCourses}
-            onNavigateToFiles={onNavigateToFiles}
-            onNavigateToSchedule={onNavigateToSchedule}
-            onQuickCreate={() => onQuickCreateManual(null)}
-          />
-        );
-      case "todo":
-        return (
-          <TodoWidget
-            item={item}
-            activeTasks={activeTasks}
-            completedTasks={completedTasks}
-            courses={courses}
-            eventTags={eventTags}
-            nowMs={nowMs}
-            selectedTaskId={selectedTaskId}
-            onSelectTask={onSelectTask}
-            onToggleComplete={handleToggleComplete}
-            onPostpone={handlePostponeTask}
-            onDelete={onDeleteTask}
-            onOpenUrl={handleOpenUrl}
-            onQuickCreate={() => onQuickCreateManual(null)}
-          />
-        );
-      case "today":
-        return (
-          <TodayWidget
-            item={item}
-            tasks={scheduleTasks}
-            timetable={scheduleTimetable}
-            nowMs={nowMs}
-            onSelectTask={onSelectTask}
-            onQuickCreateToday={(ymd) => onQuickCreateManual(ymd)}
-          />
-        );
-      case "schedule":
-        return (
-          <ScheduleMatrixWidget
-            tasks={scheduleTasks}
-            timetable={scheduleTimetable}
-            courses={courses}
-            eventTags={eventTags}
-            nowMs={nowMs}
-            selectedTaskId={selectedTaskId}
-            compactCols={item.w <= 7}
-            onSelectTask={onSelectTask}
-            onQuickCreateForDate={(ymd) => onQuickCreateManual(ymd)}
-            onNavigateToSchedule={onNavigateToSchedule}
-            onToast={(msg, tone) => onToast(msg, tone)}
-          />
-        );
-      case "review":
-        return (
-          <ReviewWidget
-            reviewTasks={reviewTasks}
-            reviewFiles={reviewFiles}
-            onSelectTask={onSelectTask}
-            onApproveTask={handleApproveTask}
-            onOpenFilesView={onNavigateToFiles}
-          />
-        );
-      case "files":
-        return (
-          <FilesWidget
-            item={item}
-            archives={archives}
-            inboxItems={inboxItems}
-            selectedCourse={selectedCourse}
-            onOpenFilesView={onNavigateToFiles}
-            onToast={(msg, tone) => onToast(msg, tone)}
-          />
-        );
-      case "note":
-        return (
-          <NoteWidget
-            item={item}
-            notes={notes}
-            selectedCourse={selectedCourse}
-            hasApiKey={hasApiKey}
-            onOpenApiSettings={onOpenApiSettings}
-            onToast={(msg, tone) => onToast(msg, tone)}
-          />
-        );
-      case "vault":
-        return (
-          <VaultWidget
-            item={item}
-            profileFields={profileFields}
-            templates={templates}
-            onOpenProfileView={onNavigateToProfile}
-            onToast={(msg, tone) => onToast(msg, tone)}
-          />
-        );
-      case "workload":
-        return (
-          <WorkloadWidget
-            item={item}
-            tasks={scheduleTasks}
-            nowMs={nowMs}
-            onSelectDay={onNavigateToScheduleDay}
-          />
-        );
-      case "intake":
-        return (
-          <IntakeWidget
-            hasApiKey={hasApiKey}
-            onOpenApiSettings={onOpenApiSettings}
-            onToast={(msg, tone) => onToast(msg, tone)}
-          />
-        );
-    }
-  }
-
   return (
-    <div className="mx-auto min-h-full max-w-[1440px] px-6 pt-1 pb-10">
+    <div className="mx-auto max-w-[1440px] px-6 pt-1 pb-6">
+      <CourseSetupBanner
+        tasks={tasks}
+        courses={courses}
+        onToast={(msg, tone) => onToast(msg, tone)}
+        className="mb-3"
+      />
+
       <FreeformGrid
         ref={gridRef}
         items={gridLayout}
@@ -426,7 +544,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         onSelectId={setSelectedWidgetId}
         onEnterEditMode={() => onSetEditMode(true)}
         onChangeLayout={onChangeGridLayout}
-        onRemoveItem={handleRemoveItem}
+        onRemoveItem={handleRemoveWidget}
         renderItem={(item) => renderWidget(item)}
       />
 
@@ -437,20 +555,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         onClose={() => onSetDrawerOpen(false)}
         onAddWidget={handleAddWidget}
         onStartExternalDrag={handleStartExternalDrag}
-        onResetLayout={() => {
-          onChangeGridLayout(createDefaultGridLayout());
-          setSelectedWidgetId(null);
-        }}
+        onResetLayout={handleResetLayout}
       />
 
-      {/* Floating Live Pointer Preview When Dragging a New Widget From Drawer */}
       {externalDrag && (
         <div
           aria-hidden="true"
           style={{
-            transform: `translate3d(${externalDrag.clientX - 72}px, ${externalDrag.clientY - 36}px, 0) scale(1.04)`,
+            transform: `translate3d(${externalDrag.clientX + 12}px, ${externalDrag.clientY + 12}px, 0)`,
           }}
-          className="native-widget native-widget-lifted pointer-events-none fixed top-0 left-0 z-50 flex h-[72px] w-[144px] items-center justify-center rounded-[20px] px-4 text-[13px] font-semibold text-[var(--ink-primary)] opacity-92 ring-2 ring-[var(--accent)]"
+          className="pointer-events-none fixed top-0 left-0 z-[70] rounded-full bg-[var(--accent)] px-3 py-1 text-[12px] font-semibold text-white shadow-[var(--shadow-md)]"
         >
           {externalDrag.config?.course ?? getFreeWidgetSpec(externalDrag.type).label}
         </div>

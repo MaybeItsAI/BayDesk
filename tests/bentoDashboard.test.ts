@@ -6,7 +6,17 @@ import { join } from "node:path";
 
 import { createBackupPayload, parseBackupPayload } from "../src/main/backup.ts";
 import { BayDeskStore, type SecretCipher } from "../src/main/store.ts";
-import { deriveCourseNames, isCourseTask, isNonCourseTask } from "../src/shared/courseFilter.ts";
+import {
+  applyCourseBindingPolicy,
+  deriveCourseNames,
+  isCourseTask,
+  isHomeworkTask,
+  isNonCourseTask,
+} from "../src/shared/courseFilter.ts";
+import {
+  getEventLifecycle,
+  resolveEventKind,
+} from "../src/shared/eventModel.ts";
 import {
   addMinutesToParts,
   clampDateParts,
@@ -269,27 +279,141 @@ test("BayDeskStore persists scratchpad notes with pin-first ordering and backup 
   }
 });
 
-test("courseFilter strictly excludes 活动/讲座/行政 tasks from derived courses", () => {
-  const activityTask = { intent: "event" as const, tags: ["活动"], courseOrOrg: "校学生会" };
-  const activityWithCourseName = { intent: "ddl" as const, tags: ["活动"], courseOrOrg: "高等数学" };
-  const lectureTask = { intent: "event" as const, tags: ["讲座"], courseOrOrg: "计算机学院" };
-  const adminTask = { intent: "admin" as const, tags: ["行政"], courseOrOrg: "教务处" };
-  const hwTask = { intent: "ddl" as const, tags: ["作业"], courseOrOrg: "数据结构" };
-  const courseEventTask = { intent: "event" as const, tags: ["课程"], courseOrOrg: "线性代数" };
+test("courseFilter binds courses only to homework and enforces unconfigured course policy", () => {
+  const activityTask = { intent: "event" as const, tags: ["活动"], title: "社团招新", courseOrOrg: "校学生会" };
+  const activityWithCourseName = { intent: "ddl" as const, tags: ["活动"], title: "校园跑", courseOrOrg: "高等数学" };
+  const lectureTask = { intent: "event" as const, tags: ["讲座"], title: "AI 前沿讲座", courseOrOrg: "计算机学院" };
+  const adminTask = { intent: "admin" as const, tags: ["行政"], title: "期末评教问卷", courseOrOrg: "教务处" };
+  const hwTask = { intent: "ddl" as const, tags: ["作业"], title: "红黑树实验", courseOrOrg: "数据结构" };
+  const courseEventTask = { intent: "event" as const, tags: ["课程"], title: "线性代数补课", courseOrOrg: "线性代数" };
 
   assert.equal(isNonCourseTask(activityTask), true);
   assert.equal(isCourseTask(activityTask), false);
   assert.equal(isCourseTask(activityWithCourseName), false);
   assert.equal(isCourseTask(lectureTask), false);
   assert.equal(isCourseTask(adminTask), false);
+  assert.equal(isHomeworkTask(hwTask), true);
   assert.equal(isCourseTask(hwTask), true);
-  assert.equal(isCourseTask(courseEventTask), true);
+  // Courses only bind to homework, NOT scheduled course events
+  assert.equal(isHomeworkTask(courseEventTask), false);
+  assert.equal(isCourseTask(courseEventTask), false);
+
+  // Unconfigured course on homework defaults courseOrOrg to null and preserves suggestedCourse
+  const unboundHw = applyCourseBindingPolicy(
+    {
+      kind: "task" as const,
+      intent: "ddl" as const,
+      tags: ["作业"],
+      title: "红黑树实验",
+      courseOrOrg: "数据结构",
+      suggestedCourse: null,
+    },
+    []
+  );
+  assert.equal(unboundHw.courseOrOrg, null);
+  assert.equal(unboundHw.suggestedCourse, "数据结构");
+
+  // Configured course binds directly
+  const boundHw = applyCourseBindingPolicy(
+    {
+      kind: "task" as const,
+      intent: "ddl" as const,
+      tags: ["作业"],
+      title: "红黑树实验",
+      courseOrOrg: "数据结构",
+      suggestedCourse: null,
+    },
+    ["数据结构"]
+  );
+  assert.equal(boundHw.courseOrOrg, "数据结构");
+  assert.equal(boundHw.suggestedCourse, null);
+
+  // Non-homework survey clears courseOrOrg & suggestedCourse
+  const survey = applyCourseBindingPolicy(
+    {
+      kind: "task" as const,
+      intent: "admin" as const,
+      tags: ["行政"],
+      title: "教学满意度问卷",
+      courseOrOrg: "教务处",
+      suggestedCourse: null,
+    },
+    ["教务处"]
+  );
+  assert.equal(survey.courseOrOrg, null);
+  assert.equal(survey.suggestedCourse, null);
 
   const derived = deriveCourseNames(
     ["高等数学"],
     [activityTask, activityWithCourseName, lectureTask, adminTask, hwTask, courseEventTask]
   );
-  assert.deepEqual(derived, ["高等数学", "数据结构", "线性代数"]);
+  assert.deepEqual(derived, ["高等数学", "数据结构"]);
+});
+
+test("eventModel separates tasks (completable, overdue) from scheduled events (time-bound, auto-ended)", () => {
+  const nowMs = new Date(2026, 11, 2, 15, 0, 0).getTime(); // 2026-12-02 15:00
+
+  const baseTask = {
+    id: "t1",
+    intent: "ddl" as const,
+    kind: "task" as const,
+    tags: ["作业"],
+    title: "作业一",
+    courseOrOrg: "数据结构",
+    dueDatetime: "2026-12-02 12:00",
+    locationOrLink: null,
+    confidence: 0.95,
+    status: "active" as const,
+    missingFields: [],
+    validationWarnings: [],
+    reason: "",
+    rawSourceText: "",
+    createdAt: "",
+    updatedAt: "",
+  };
+
+  // Missed task enters overdue with overdue hours
+  const overdueLc = getEventLifecycle(baseTask, nowMs);
+  assert.equal(overdueLc.kind, "task");
+  assert.equal(overdueLc.stage, "overdue");
+  assert.equal(overdueLc.canComplete, true);
+  assert.match(overdueLc.timeLabel, /已逾期 3 小时/);
+
+  // Manually started future task enters ongoing
+  const ongoingTaskLc = getEventLifecycle(
+    { ...baseTask, dueDatetime: "2026-12-02 22:00", meta: { inProgress: true } },
+    nowMs
+  );
+  assert.equal(ongoingTaskLc.stage, "ongoing");
+  assert.equal(ongoingTaskLc.canComplete, true);
+
+  // Scheduled event auto-transitions: upcoming -> ongoing -> ended ("已结束"), never completable
+  const lecture = {
+    ...baseTask,
+    id: "e1",
+    intent: "event" as const,
+    kind: "event" as const,
+    tags: ["讲座"],
+    title: "系统讲座",
+    startDatetime: "2026-12-02 14:00",
+    endDatetime: "2026-12-02 16:00",
+    dueDatetime: "2026-12-02 14:00",
+  };
+  assert.equal(resolveEventKind(lecture), "event");
+
+  const beforeLc = getEventLifecycle(lecture, new Date(2026, 11, 2, 13, 0).getTime());
+  assert.equal(beforeLc.stage, "todo");
+  assert.equal(beforeLc.canComplete, false);
+
+  const duringLc = getEventLifecycle(lecture, nowMs);
+  assert.equal(duringLc.stage, "ongoing");
+  assert.equal(duringLc.canComplete, false);
+  assert.equal(duringLc.progressPct, 50);
+
+  const afterLc = getEventLifecycle(lecture, new Date(2026, 11, 2, 16, 5).getTime());
+  assert.equal(afterLc.stage, "ended");
+  assert.equal(afterLc.timeLabel, "已结束");
+  assert.equal(afterLc.canComplete, false);
 });
 
 test("wheelTime clamps leap-year dates and computes current-time defaults cleanly", () => {

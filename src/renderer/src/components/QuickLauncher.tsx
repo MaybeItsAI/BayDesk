@@ -19,11 +19,10 @@ import {
   type NoticeFeedback,
 } from "../lib/useNoticeComposer";
 import { AttachedImageBanner } from "./AttachedImageBanner";
-import { LauncherAutofillPane } from "./launcher/LauncherAutofillPane";
 import { LauncherSearchPane } from "./launcher/LauncherSearchPane";
 import { NoticeCandidatesPanel } from "./NoticeCandidatesPanel";
 
-type LauncherMode = "capture" | "autofill" | "search";
+type LauncherMode = "capture" | "search";
 
 export const QuickLauncher: React.FC = () => {
   const [visible, setVisible] = useState(false);
@@ -77,9 +76,6 @@ export const QuickLauncher: React.FC = () => {
         e.preventDefault();
         setMode("capture");
       } else if (e.altKey && e.key === "2") {
-        e.preventDefault();
-        setMode("autofill");
-      } else if (e.altKey && e.key === "3") {
         e.preventDefault();
         setMode("search");
       }
@@ -176,7 +172,6 @@ export const QuickLauncher: React.FC = () => {
               {(
                 [
                   { key: "capture", label: "AI 解析" },
-                  { key: "autofill", label: "本地速填" },
                   { key: "search", label: "速搜" },
                 ] as Array<{ key: LauncherMode; label: string }>
               ).map((item) => (
@@ -329,17 +324,6 @@ export const QuickLauncher: React.FC = () => {
               </div>
             )}
           </>
-        )}
-
-        {mode === "autofill" && (
-          <LauncherAutofillPane
-            fields={snapshot?.profileFields ?? []}
-            templates={snapshot?.templates ?? []}
-            onCopied={(label) => {
-              setStatus({ tone: "ok", message: `已复制到剪贴板：${label}` });
-              setTimeout(() => window.baydesk.hideLauncher(), 420);
-            }}
-          />
         )}
 
         {mode === "search" && (

@@ -43,7 +43,6 @@ import { useShortcuts } from "./lib/useShortcuts";
 import { CourseHubView } from "./views/CourseHubView";
 import { FilesView } from "./views/FilesView";
 import { OverviewView } from "./views/OverviewView";
-import { ProfileView } from "./views/ProfileView";
 import { ScheduleView } from "./views/ScheduleView";
 
 interface ToastState {
@@ -103,15 +102,13 @@ export default function App() {
   const [createModalDate, setCreateModalDate] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
+  const [dashboardEditMode, setDashboardEditMode] = useState(false);
+  const [widgetDrawerOpen, setWidgetDrawerOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] =
     useState<SettingsTab>("appearance");
   const [theme, setTheme] = useState<ThemePreference>(() => loadThemePreference());
   const [isMaximized, setIsMaximized] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
-
-  // Freeform 2D desktop controls
-  const [dashboardEditMode, setDashboardEditMode] = useState(false);
-  const [widgetDrawerOpen, setWidgetDrawerOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -134,6 +131,10 @@ export default function App() {
 
   useEffect(() => {
     setMainScrolled(false);
+    if (nav !== "overview") {
+      setDashboardEditMode(false);
+      setWidgetDrawerOpen(false);
+    }
     if (mainRef.current) {
       mainRef.current.scrollTop = 0;
     }
@@ -204,8 +205,7 @@ export default function App() {
         nextNav === "overview" ||
         nextNav === "courses" ||
         nextNav === "schedule" ||
-        nextNav === "files" ||
-        nextNav === "profile"
+        nextNav === "files"
       ) {
         setNav(nextNav);
       }
@@ -350,7 +350,6 @@ export default function App() {
     const next =
       categories[(current + delta + categories.length) % categories.length];
     setSelectedCourse(next);
-    if (next && nav === "profile") setNav("overview");
   }
 
   function handleSelectNav(nextNav: NavKey) {
@@ -360,19 +359,12 @@ export default function App() {
     if (nextNav !== "schedule") {
       setScheduleFocusDay(null);
     }
-    if (nextNav !== "overview") {
-      setDashboardEditMode(false);
-      setWidgetDrawerOpen(false);
-    }
     setNav(nextNav);
   }
 
   function handleToggleCourse(course: string) {
     const next = selectedCourse === course ? null : course;
     setSelectedCourse(next);
-    if (next && nav === "profile") {
-      setNav("overview");
-    }
   }
 
   if (!state) {
@@ -400,7 +392,6 @@ export default function App() {
     courses: "课程",
     schedule: "日程",
     files: "文件",
-    profile: "资料",
   };
 
   const searchBar = (
@@ -521,7 +512,7 @@ export default function App() {
             <h1 className="text-[20px] font-bold tracking-[-0.028em] text-[var(--ink-primary)]">
               {navTitleMap[nav]}
             </h1>
-            {selectedCourse && selectedCourseTonal && nav !== "profile" && (
+            {selectedCourse && selectedCourseTonal && (
               <button
                 type="button"
                 onClick={() => setSelectedCourse(null)}
@@ -542,36 +533,20 @@ export default function App() {
             <div className="flex items-center gap-1.5 pr-2">
               {searchBar}
 
-              {state.canUndoArchive && (
-                <button
-                  type="button"
-                  onClick={handleTopUndo}
-                  className="btn-secondary btn-sm apple-press"
-                >
-                  <RotateCcw className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
-                  <span>撤销</span>
-                </button>
-              )}
-
               {nav === "overview" && (
                 <>
                   <button
                     type="button"
                     onClick={() => setWidgetDrawerOpen((v) => !v)}
-                    title="添加小组件"
+                    title="小组件"
                     aria-label="添加小组件"
                     className={`apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border shadow-[var(--shadow-pill)] cursor-pointer ${
                       widgetDrawerOpen
-                        ? "border-transparent bg-[var(--accent)] text-white"
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                         : "border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
-                    <Plus
-                      className={`h-4 w-4 transition-transform duration-250 ${
-                        widgetDrawerOpen ? "rotate-45" : "rotate-0"
-                      }`}
-                      strokeWidth={2.2}
-                    />
+                    <Plus className="h-[16px] w-[16px]" strokeWidth={2.1} />
                   </button>
 
                   {dashboardEditMode ? (
@@ -581,9 +556,9 @@ export default function App() {
                         setDashboardEditMode(false);
                         setWidgetDrawerOpen(false);
                       }}
-                      className="btn-primary apple-press !h-[34px] !px-3.5 !text-[12.5px]"
+                      className="apple-press inline-flex h-[34px] items-center gap-1 rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-semibold text-white shadow-[var(--shadow-pill)] hover:bg-[var(--accent-hover)] cursor-pointer"
                     >
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+                      <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
                       <span>完成</span>
                     </button>
                   ) : (
@@ -594,10 +569,21 @@ export default function App() {
                       aria-label="编辑布局"
                       className="apple-press flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[var(--widget-edge)] bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--ink-primary)] cursor-pointer"
                     >
-                      <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
+                      <SlidersHorizontal className="h-[14px] w-[14px]" strokeWidth={2} />
                     </button>
                   )}
                 </>
+              )}
+
+              {state.canUndoArchive && (
+                <button
+                  type="button"
+                  onClick={handleTopUndo}
+                  className="btn-secondary btn-sm apple-press"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
+                  <span>撤销</span>
+                </button>
               )}
 
               <button
@@ -677,28 +663,26 @@ export default function App() {
                 inboxItems={state.inboxItems ?? []}
                 timetable={state.timetable ?? []}
                 notes={state.notes ?? []}
-                profileFields={state.profileFields}
-                templates={state.templates}
                 courses={state.settings.courses}
                 eventTags={state.settings.eventTags}
-                gridLayout={uiPrefs.gridLayout}
                 hasApiKey={state.settings.ai.hasApiKey}
+                userName={userDisplayName}
                 selectedCourse={selectedCourse}
                 searchQuery={searchQuery}
                 selectedTaskId={selectedTaskId}
+                gridLayout={uiPrefs.gridLayout}
                 editMode={dashboardEditMode}
                 drawerOpen={widgetDrawerOpen}
                 onSetEditMode={setDashboardEditMode}
                 onSetDrawerOpen={setWidgetDrawerOpen}
-                onChangeGridLayout={(gridLayout) => handleChangePrefs({ gridLayout })}
+                onChangeGridLayout={(next) => handleChangePrefs({ gridLayout: next })}
                 onSelectCourse={handleToggleCourse}
                 onSelectTask={(id) => setSelectedTaskId(id)}
                 onDeleteTask={handleDeleteTaskWithUndo}
                 onOpenApiSettings={() => openSettings("api")}
-                onQuickCreateManual={(dateKey) => openCreateModal("notice", dateKey)}
+                onQuickCreateManual={(dateKey) => openCreateModal("manual", dateKey)}
                 onNavigateToCourses={() => setNav("courses")}
                 onNavigateToFiles={() => setNav("files")}
-                onNavigateToProfile={() => setNav("profile")}
                 onNavigateToSchedule={() => setNav("schedule")}
                 onNavigateToScheduleDay={(dateKey) => {
                   setScheduleFocusDay(dateKey);
@@ -752,15 +736,6 @@ export default function App() {
                 selectedCourse={selectedCourse}
                 searchQuery={searchQuery}
                 onSelectCourse={setSelectedCourse}
-                onToast={showToast}
-              />
-            )}
-
-            {nav === "profile" && (
-              <ProfileView
-                fields={state.profileFields}
-                templates={state.templates}
-                searchQuery={searchQuery}
                 onToast={showToast}
               />
             )}

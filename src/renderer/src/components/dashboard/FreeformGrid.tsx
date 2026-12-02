@@ -158,7 +158,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
     }, []);
 
     const displayCols =
-      containerWidth >= 880 ? GRID_COLS : containerWidth >= 560 ? 6 : 4;
+      containerWidth >= 820 ? GRID_COLS : containerWidth >= 540 ? 6 : 4;
     const isFullGrid = displayCols === GRID_COLS;
     const metrics = useMemo(
       () => computeGridMetrics(containerWidth, displayCols),
@@ -691,11 +691,14 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           : resizeState
             ? resizeState.targetRect.y + resizeState.targetRect.h
             : 0;
-      const padRows = editMode || isInteracting ? 3 : 1;
-      return Math.max(8, baseRows + padRows, ghostRows + 2);
+      const padRows = editMode || isInteracting ? 3 : 0;
+      return Math.max(6, baseRows + padRows, ghostRows + (isInteracting ? 2 : 0));
     }, [activeItems, externalPreview, dragState, resizeState, editMode, isInteracting]);
 
-    const canvasHeightPx = totalRows * activeMetrics.stepY;
+    const canvasHeightPx = Math.max(
+      activeMetrics.rowHeight,
+      totalRows * activeMetrics.stepY - activeMetrics.gap
+    );
 
     const dropGhostRect: GridRect | null = dragState
       ? { x: dragState.hoverX, y: dragState.hoverY, w: dragState.w, h: dragState.h }

@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, User, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import appIcon from "../assets/app-icon.png";
 import { APP_SHORTCUT_SPECS } from "../lib/appShortcuts";
 import { getTonalSurface } from "../lib/palette";
@@ -9,10 +9,9 @@ import {
   CoursesNavIcon,
   DashboardNavIcon,
   FilesNavIcon,
-  ProfileNavIcon,
 } from "./SidebarIcons";
 
-export type NavKey = "overview" | "courses" | "schedule" | "files" | "profile";
+export type NavKey = "overview" | "courses" | "schedule" | "files";
 
 interface SidebarProps {
   nav: NavKey;
@@ -100,23 +99,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ),
       badge: pendingReviewFilesCount > 0 ? pendingReviewFilesCount : undefined,
     },
-    {
-      key: "profile",
-      label: "资料",
-      renderIcon: (active) => (
-        <ProfileNavIcon active={active} className="h-[19px] w-[19px]" />
-      ),
-    },
   ];
 
   const activeNavIdx = Math.max(
     0,
     navItems.findIndex((i) => i.key === nav)
   );
-  const displayName = (userDisplayName ?? "").trim() || "BayDesk";
-  const avatarInitial = userDisplayName?.trim()
-    ? userDisplayName.trim().slice(0, 1)
-    : null;
 
   return (
     <aside className="flex w-[80px] shrink-0 flex-col items-center border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] pb-3.5 transition-colors duration-250 select-none">
@@ -270,35 +258,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ) : (
         <div className="flex-1" />
       )}
-
-      {/* Minimal Bottom Avatar */}
-      <div className="mt-2 flex w-full shrink-0 flex-col items-center gap-2 pt-2.5">
-        <div className="mb-0.5 h-px w-8 bg-[var(--sidebar-divider)]" />
-
-        <button
-          type="button"
-          onClick={() => onSelectNav("profile")}
-          title={displayName}
-          aria-label={displayName}
-          className={`apple-press relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--widget-edge)] text-[12.5px] font-semibold transition-all ${
-            nav === "profile"
-              ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]/40"
-              : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
-          }`}
-        >
-          {avatarInitial ? (
-            <span>{avatarInitial}</span>
-          ) : (
-            <User className="h-4 w-4" strokeWidth={2} />
-          )}
-          {!hasApiKey && (
-            <span
-              title="未配置 AI Key"
-              className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[var(--tone-amber-dot)] ring-2 ring-[var(--sidebar-bg)]"
-            />
-          )}
-        </button>
-      </div>
     </aside>
   );
 };

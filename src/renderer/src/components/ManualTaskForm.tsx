@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, Calendar, Clock, MapPin, Plus } from "lucide-react";
-import type { EventTag, NoticeIntent } from "../../../shared/types";
+import type { EventKind, EventTag, NoticeIntent } from "../../../shared/types";
 import { getQuickPresets } from "../lib/datetime";
 import { getTagToneByColor, getTonalSurface } from "../lib/palette";
 import {
@@ -55,6 +55,7 @@ type ActiveWheelSlot =
   | null;
 
 interface CategorySchema {
+  kind: EventKind;
   intent: NoticeIntent;
   timeMode: "deadline" | "range";
   showCourse: boolean;
@@ -64,8 +65,15 @@ interface CategorySchema {
 
 function getCategorySchema(categoryName: string): CategorySchema {
   const name = categoryName.trim();
-  if (name === "作业" || name.includes("作业") || name.toUpperCase().includes("DDL")) {
+  if (
+    name === "作业" ||
+    name.includes("作业") ||
+    name === "实验" ||
+    name.includes("实验") ||
+    name.toUpperCase().includes("DDL")
+  ) {
     return {
+      kind: "task",
       intent: "ddl",
       timeMode: "deadline",
       showCourse: true,
@@ -73,25 +81,28 @@ function getCategorySchema(categoryName: string): CategorySchema {
       locationPlaceholder: "提交链接或地点",
     };
   }
+  if (name === "行政" || name.includes("行政") || name.includes("问卷")) {
+    return {
+      kind: "task",
+      intent: "admin",
+      timeMode: "deadline",
+      showCourse: false,
+      defaultDurationMinutes: 60,
+      locationPlaceholder: "填报链接或地点",
+    };
+  }
   if (name === "课程" || name.includes("课程")) {
     return {
+      kind: "event",
       intent: "event",
       timeMode: "range",
-      showCourse: true,
+      showCourse: false,
       defaultDurationMinutes: 90,
       locationPlaceholder: "教室或地点",
     };
   }
-  if (name === "行政" || name.includes("行政")) {
-    return {
-      intent: "admin",
-      timeMode: "range",
-      showCourse: false,
-      defaultDurationMinutes: 60,
-      locationPlaceholder: "地点或链接",
-    };
-  }
   return {
+    kind: "event",
     intent: "event",
     timeMode: "range",
     showCourse: false,
@@ -118,8 +129,10 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
   }, [categories]);
 
   const [title, setTitle] = useState("");
+  const [kind, setKind] = useState<EventKind>("task");
   const [category, setCategory] = useState<string>(defaultCategory);
   const [courseOrOrg, setCourseOrOrg] = useState<string>("");
+  const [newCourseDraft, setNewCourseDraft] = useState("");
   const [dueParts, setDueParts] = useState<DateTimeParts>(() =>
     getDefaultDeadlineParts(initialDate)
   );
@@ -136,7 +149,17 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
 
   const titleRef = useRef<HTMLInputElement>(null);
   const presets = useMemo(() => getQuickPresets(), []);
-  const schema = useMemo(() => getCategorySchema(category), [category]);
+  const categorySchema = useMemo(() => getCategorySchema(category), [category]);
+  const schema = useMemo<CategorySchema>(
+    () => ({
+      ...categorySchema,
+      kind,
+      intent: kind === "event" ? "event" : categorySchema.intent === "admin" ? "admin" : "ddl",
+      timeMode: kind === "event" ? "range" : "deadline",
+      showCourse: kind === "task" && categorySchema.showCourse,
+    }),
+    [categorySchema, kind]
+  );
 
   useEffect(() => {
     const now = new Date();
@@ -163,19 +186,45 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
   }, [courses]);
 
   function handleSelectCategory(nextCat: string) {
-    const prevSchema = getCategorySchema(category);
+    const prevTimeMode = schema.timeMode;
     const nextSchema = getCategorySchema(nextCat);
     setCategory(nextCat);
+    setKind(nextSchema.kind);
     setActiveWheel(null);
 
     if (!nextSchema.showCourse) {
       setCourseOrOrg("");
     }
-    // When entering range mode from deadline mode, adjust end duration nicely for the chosen category
-    if (prevSchema.timeMode === "deadline" && nextSchema.timeMode === "range") {
+    if (prevTimeMode === "deadline" && nextSchema.timeMode === "range") {
       const nextEnd = addMinutesToParts(startParts, nextSchema.defaultDurationMinutes);
       setEndParts(nextEnd);
     }
+  }
+
+  function handleSelectKind(nextKind: EventKind) {
+    setKind(nextKind);
+    setActiveWheel(null);
+    if (nextKind === "event") {
+      setCourseOrOrg("");
+      if (categorySchema.kind === "task") {
+        const lecture = categories.find((c) => c.name === "讲座" || c.name === "课程");
+        if (lecture) setCategory(lecture.name);
+      }
+      setEndParts(addMinutesToParts(startParts, 90));
+    } else if (categorySchema.kind === "event") {
+      const hw = categories.find((c) => c.name === "作业");
+      if (hw) setCategory(hw.name);
+    }
+  }
+
+  async function handleQuickAddCourse() {
+    const clean = newCourseDraft.trim();
+    if (!clean) return;
+    if (!courses.includes(clean)) {
+      await window.baydesk.updateCourses([...courses, clean]);
+    }
+    setCourseOrOrg(clean);
+    setNewCourseDraft("");
   }
 
   function updateStartParts(nextStart: DateTimeParts) {
@@ -222,6 +271,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
 
       await window.baydesk.createTask({
         title: cleanTitle,
+        kind: schema.kind,
         intent: schema.intent,
         tags: category ? [category] : [],
         courseOrOrg: schema.showCourse && courseOrOrg ? courseOrOrg : null,
@@ -253,6 +303,34 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         className="ui-input w-full !h-10 !rounded-[14px] !px-3.5 !text-[14px] font-[540]"
       />
 
+      {/* Primary Event Type Toggle: Task vs Schedule Event */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => handleSelectKind("task")}
+          className={`apple-press flex flex-col items-start rounded-[14px] border px-3 py-2 text-left transition-all cursor-pointer ${
+            kind === "task"
+              ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+              : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
+          }`}
+        >
+          <span className="text-[12.5px] font-semibold">任务</span>
+          <span className="text-[10.5px] opacity-75">有截止时间，可提前完成（作业、问卷）</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectKind("event")}
+          className={`apple-press flex flex-col items-start rounded-[14px] border px-3 py-2 text-left transition-all cursor-pointer ${
+            kind === "event"
+              ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+              : "border-transparent bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
+          }`}
+        >
+          <span className="text-[12.5px] font-semibold">日程</span>
+          <span className="text-[10.5px] opacity-75">到点进行，过时间自动结束（讲座、课程）</span>
+        </button>
+      </div>
+
       {/* Direct Fixed Category Pills */}
       <div className="flex flex-wrap items-center gap-1.5">
         {categories.map((cat) => {
@@ -280,13 +358,36 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         })}
       </div>
 
-      {/* Course Selector (Only for 作业 & 课程 when courses exist) */}
-      {schema.showCourse && courses.length > 0 && (
+      {/* Course Selector (Only bound to homework tasks) */}
+      {schema.showCourse && (
         <div className="space-y-1.5">
           <div className="text-[11.5px] font-medium text-[var(--ink-muted)]">
-            所属课程
+            所属课程（仅作业绑定课程）
           </div>
-          {courses.length <= 6 ? (
+          {courses.length === 0 ? (
+            <div className="flex items-center gap-2 rounded-[12px] bg-[var(--surface-tonal)] p-2">
+              <input
+                value={newCourseDraft}
+                onChange={(e) => setNewCourseDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleQuickAddCourse();
+                  }
+                }}
+                placeholder="尚未设置课程，可输入课程名快速添加（可选）"
+                className="min-w-0 flex-1 bg-transparent px-1.5 text-[12px] text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={!newCourseDraft.trim()}
+                onClick={() => void handleQuickAddCourse()}
+                className="apple-press h-7 shrink-0 rounded-full bg-[var(--accent)] px-3 text-[11.5px] font-semibold text-white disabled:opacity-35 cursor-pointer"
+              >
+                添加并绑定
+              </button>
+            </div>
+          ) : courses.length <= 6 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"

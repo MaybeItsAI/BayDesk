@@ -2,17 +2,24 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bell,
+  BookOpen,
   CalendarPlus,
   Check,
   Clock,
   Copy,
   ExternalLink,
   MapPin,
+  Play,
   Trash2,
   X,
 } from "lucide-react";
-import type { EventTag, TaskItem } from "../../../shared/types";
-import { isNonCourseTask } from "../../../shared/courseFilter";
+import type { EventKind, EventTag, TaskItem } from "../../../shared/types";
+import { isHomeworkTask } from "../../../shared/courseFilter";
+import {
+  getEventLifecycle,
+  isTaskMarkedInProgress,
+  resolveEventKind,
+} from "../../../shared/eventModel";
 import { combineDueDatetime, splitDueDatetime } from "../lib/datetime";
 import { extractOpenableUrl } from "../lib/overview";
 import { getCourseTone, getTagTone, getTagToneByColor } from "../lib/palette";
@@ -52,8 +59,10 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
   onToast,
 }) => {
   const [title, setTitle] = useState("");
+  const [kind, setKind] = useState<EventKind>("task");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [courseOrOrg, setCourseOrOrg] = useState("");
+  const [suggestedDraft, setSuggestedDraft] = useState("");
   const [dueDatetime, setDueDatetime] = useState<string | null>(null);
   const [endTime, setEndTime] = useState("");
   const [endWheelOpen, setEndWheelOpen] = useState(false);
@@ -66,8 +75,10 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
   useEffect(() => {
     if (!task) return;
     setTitle(task.title);
+    setKind(resolveEventKind(task));
     setSelectedTags(Array.isArray(task.tags) ? task.tags : []);
     setCourseOrOrg(task.courseOrOrg ?? "");
+    setSuggestedDraft(task.suggestedCourse ?? "");
     setDueDatetime(task.dueDatetime);
     setEndTime(splitDueDatetime(task.endDatetime ?? null).time);
     setEndWheelOpen(false);
@@ -109,6 +120,9 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
 
   const isCompleted = activeTask.status === "completed";
   const isReview = activeTask.status === "needs_review";
+  const resolvedOriginalKind = resolveEventKind(activeTask);
+  const lifecycle = getEventLifecycle({ ...activeTask, kind }, Date.now());
+  const inProgress = isTaskMarkedInProgress(activeTask);
   const openableUrl = extractOpenableUrl(locationOrLink);
 
   const originalTags = Array.isArray(activeTask.tags) ? activeTask.tags : [];
@@ -127,6 +141,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
 
   const isDirty =
     title.trim() !== activeTask.title ||
+    kind !== resolvedOriginalKind ||
     tagsChanged ||
     (courseOrOrg.trim() || null) !== activeTask.courseOrOrg ||
     dueDatetime !== activeTask.dueDatetime ||
@@ -157,10 +172,22 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
         endTime && date ? combineDueDatetime(date, endTime) : null;
       const nextStart = nextEnd && dueDatetime ? dueDatetime : null;
 
+      const hw = isHomeworkTask({
+        kind,
+        intent: kind === "event" ? "event" : task.intent,
+        tags: selectedTags,
+        title: title.trim() || task.title,
+        startDatetime: nextStart,
+        endDatetime: nextEnd,
+      });
+
       await window.baydesk.updateTask(task.id, {
         title: title.trim() || task.title,
+        kind,
+        intent: kind === "event" ? "event" : task.intent === "event" ? "ddl" : task.intent,
         tags: selectedTags,
-        courseOrOrg: courseOrOrg.trim() || null,
+        courseOrOrg: hw ? courseOrOrg.trim() || null : null,
+        suggestedCourse: hw && !courseOrOrg.trim() ? task.suggestedCourse ?? null : null,
         dueDatetime,
         startDatetime: nextStart,
         endDatetime: nextEnd,
@@ -170,18 +197,45 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
         missingFields: dueDatetime ? [] : task.missingFields,
         validationWarnings: approveReview ? [] : task.validationWarnings,
       });
-      onToast(approveReview ? "已确认并加入日程" : "已保存修改", "success");
+      onToast(approveReview ? "已确认并加入看板" : "已保存修改", "success");
       if (approveReview) onClose();
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleToggleComplete() {
+  async function handleConfirmSuggestedCourse() {
     if (!task) return;
+    const clean = suggestedDraft.trim();
+    if (!clean) return;
+    if (!courses.includes(clean)) {
+      await window.baydesk.updateCourses([...courses, clean]);
+    }
+    await window.baydesk.updateTask(task.id, {
+      courseOrOrg: clean,
+      suggestedCourse: null,
+    });
+    setCourseOrOrg(clean);
+    onToast(`已添加课程「${clean}」并绑定到作业`, "success");
+  }
+
+  async function handleToggleComplete() {
+    if (!task || kind === "event") return;
     const nextStatus = isCompleted ? "active" : "completed";
-    await window.baydesk.updateTask(task.id, { status: nextStatus });
-    onToast(nextStatus === "completed" ? "已标为完成" : "已恢复进行中", "success");
+    await window.baydesk.updateTask(task.id, {
+      status: nextStatus,
+      meta: { ...(task.meta ?? {}), inProgress: false },
+    });
+    onToast(nextStatus === "completed" ? "已标为完成" : "已恢复待办", "success");
+  }
+
+  async function handleToggleInProgress() {
+    if (!task || kind === "event" || isCompleted) return;
+    const next = !inProgress;
+    await window.baydesk.updateTask(task.id, {
+      meta: { ...(task.meta ?? {}), inProgress: next },
+    });
+    onToast(next ? "已移入「正在进行」" : "已移回「今日待做」", "success");
   }
 
   async function handleExportIcs() {
@@ -221,19 +275,55 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
           <div className="flex items-center gap-2">
-            {!isReview && (
-              <button
-                type="button"
-                onClick={handleToggleComplete}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] font-[520] transition-colors cursor-pointer ${
-                  isCompleted
-                    ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
-                    : "border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+            {!isReview && kind === "task" && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleToggleComplete}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] font-[520] transition-colors cursor-pointer ${
+                    isCompleted
+                      ? "border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
+                      : "border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  <span>{isCompleted ? "已完成" : "标为完成"}</span>
+                </button>
+                {!isCompleted && (
+                  <button
+                    type="button"
+                    onClick={handleToggleInProgress}
+                    className={`inline-flex h-7 items-center gap-1 rounded-[7px] border px-2 text-[11.5px] font-[520] transition-colors cursor-pointer ${
+                      inProgress
+                        ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                        : "border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]"
+                    }`}
+                  >
+                    <Play className="h-3 w-3" strokeWidth={2.2} />
+                    <span>{inProgress ? "进行中" : "开始做"}</span>
+                  </button>
+                )}
+              </>
+            )}
+            {!isReview && kind === "event" && (
+              <span
+                className={`inline-flex h-7 items-center gap-1 rounded-[7px] px-2.5 text-[12px] font-[540] ${
+                  lifecycle.stage === "ongoing"
+                    ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                    : lifecycle.stage === "ended"
+                      ? "bg-[var(--surface-tonal)] text-[var(--ink-muted)]"
+                      : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)]"
                 }`}
               >
-                <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
-                <span>{isCompleted ? "已完成" : "标为完成"}</span>
-              </button>
+                <Clock className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>
+                  {lifecycle.stage === "ongoing"
+                    ? `进行中 · ${lifecycle.timeLabel}`
+                    : lifecycle.stage === "ended"
+                      ? "已结束"
+                      : `日程 · ${lifecycle.timeLabel}`}
+                </span>
+              </span>
             )}
             {isReview ? (
               <span className="inline-flex h-7 items-center rounded-[6px] bg-[var(--tone-amber-bg)] px-2.5 text-[12px] font-[520] text-[var(--tone-amber-ink)]">
@@ -333,37 +423,94 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             </div>
           )}
 
+          <div>
+            <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
+              事件类型
+            </label>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setKind("task")}
+                className={`apple-press rounded-[11px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                  kind === "task"
+                    ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                }`}
+              >
+                <div className="text-[12px] font-semibold">任务</div>
+                <div className="text-[10.5px] opacity-75">有截止时间，可提前完成</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setKind("event");
+                  setCourseOrOrg("");
+                }}
+                className={`apple-press rounded-[11px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                  kind === "event"
+                    ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                }`}
+              >
+                <div className="text-[12px] font-semibold">日程</div>
+                <div className="text-[10.5px] opacity-75">到点进行，过时自动结束</div>
+              </button>
+            </div>
+          </div>
+
           {(() => {
-            const nonCourse = isNonCourseTask({
-              intent: activeTask.intent,
+            const hw = isHomeworkTask({
+              kind,
+              intent: kind === "event" ? "event" : activeTask.intent,
               tags: selectedTags,
+              title,
+              startDatetime: activeTask.startDatetime,
+              endDatetime: activeTask.endDatetime,
             });
-            if (nonCourse) {
-              return (
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
-                    主办方 / 来源
-                  </label>
-                  <input
-                    value={courseOrOrg}
-                    onChange={(e) => setCourseOrOrg(e.target.value)}
-                    placeholder="可选"
-                    className="ui-input w-full !rounded-[12px]"
-                  />
-                </div>
-              );
+            if (!hw) {
+              return null;
             }
             return (
-              <div>
-                <label className="mb-1.5 block text-[12px] font-[520] text-[var(--ink-muted)]">
-                  课程
+              <div className="space-y-2">
+                <label className="block text-[12px] font-[520] text-[var(--ink-muted)]">
+                  所属课程（仅作业绑定课程）
                 </label>
-                <SelectPopover
-                  ariaLabel="选择所属课程"
-                  value={courseOrOrg}
-                  options={courseSelectOptions}
-                  onChange={setCourseOrOrg}
-                />
+                {!courseOrOrg && (activeTask.suggestedCourse || courses.length === 0) && (
+                  <div className="space-y-2 rounded-[12px] border border-[var(--tone-amber-border)] bg-[var(--tone-amber-bg)]/80 p-2.5">
+                    <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--tone-amber-ink)]">
+                      <BookOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                      <span>
+                        {activeTask.suggestedCourse
+                          ? "未配置该课程，已为你自动识别，请确认添加："
+                          : "尚未设置课程，当前作业暂不归属任何课程"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        value={suggestedDraft}
+                        onChange={(e) => setSuggestedDraft(e.target.value)}
+                        placeholder="输入课程名称"
+                        className="h-8 min-w-0 flex-1 rounded-[9px] border border-[var(--border-default)] bg-[var(--surface-card)] px-2.5 text-[12px] text-[var(--ink-primary)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={!suggestedDraft.trim()}
+                        onClick={() => void handleConfirmSuggestedCourse()}
+                        className="apple-press h-8 shrink-0 rounded-[9px] bg-[var(--accent)] px-3 text-[11.5px] font-semibold text-white disabled:opacity-40 cursor-pointer"
+                      >
+                        添加并绑定
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {courses.length > 0 && (
+                  <SelectPopover
+                    ariaLabel="选择所属课程"
+                    value={courseOrOrg}
+                    options={courseSelectOptions}
+                    onChange={setCourseOrOrg}
+                  />
+                )}
               </div>
             );
           })()}

@@ -629,6 +629,33 @@
     box-shadow: var(--shadow-widget-lifted) !important;
   }
 
+  /* Dashboard hero: the single accent-tinted focal surface on the board */
+  .hero-widget {
+    background:
+      linear-gradient(
+        130deg,
+        var(--surface-primary-container) 0%,
+        color-mix(in srgb, var(--surface-primary-container) 62%, var(--surface-card)) 52%,
+        color-mix(in srgb, var(--surface-primary-container) 26%, var(--surface-card)) 100%
+      );
+  }
+
+  .hero-glow {
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--accent) 11%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 4%, transparent) 42%,
+      transparent 72%
+    );
+  }
+
+  /* Today timeline rail */
+  .today-rail {
+    background-image: linear-gradient(var(--border-default), var(--border-default));
+    background-size: 1.5px 100%;
+    background-repeat: no-repeat;
+  }
+
   .tonal-tile {
     background-color: var(--surface-tonal);
     border-radius: 14px;
@@ -788,7 +815,7 @@
   }
 
   .ui-view-enter {
-    animation: appleViewEnter 260ms var(--ease-apple-out) both;
+    animation: appleViewEnter 260ms var(--ease-apple-out) backwards;
   }
 
   .ui-tab-enter {
@@ -984,7 +1011,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 

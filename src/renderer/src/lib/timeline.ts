@@ -1,3 +1,4 @@
+import { getEventLifecycle, resolveEventKind } from "../../../shared/eventModel.ts";
 import type { TaskItem } from "../../../shared/types";
 
 export type TimelineBucketId =
@@ -83,6 +84,18 @@ export function buildTimelineBuckets(
     if (!parsed) {
       buckets.unscheduled.push(task);
       continue;
+    }
+    const kind = resolveEventKind(task);
+    if (kind === "event") {
+      const lc = getEventLifecycle(task, nowMs);
+      if (lc.stage === "ended") {
+        if (parsed.dateKey === todayKey) buckets.today.push(task);
+        continue;
+      }
+      if (lc.stage === "ongoing" || parsed.dateKey === todayKey) {
+        buckets.today.push(task);
+        continue;
+      }
     }
     if (parsed.ms < nowMs) {
       buckets.overdue.push(task);

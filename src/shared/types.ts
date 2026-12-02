@@ -1,4 +1,5 @@
 export type NoticeIntent = "ddl" | "event" | "admin" | "ignore";
+export type EventKind = "task" | "event";
 export type FileCategory = "Slides" | "Assignment" | "Ref" | "Unknown";
 export type TaskStatus = "active" | "needs_review" | "completed";
 export type ArchiveStatus = "archived" | "needs_review" | "undone";
@@ -23,9 +24,13 @@ export interface EventTag {
 export interface TaskItem {
   id: string;
   intent: NoticeIntent;
+  /** Primary classification: "task" (deadline, completable early) vs "event" (time-bound schedule, auto-ends). */
+  kind?: EventKind;
   tags: string[];
   title: string;
   courseOrOrg: string | null;
+  /** AI-detected course name for a homework task whose course is not yet configured by the user. */
+  suggestedCourse?: string | null;
   dueDatetime: string | null; // "YYYY-MM-DD HH:mm" or "YYYY-MM-DD"
   startDatetime?: string | null;
   endDatetime?: string | null;
@@ -205,8 +210,10 @@ export interface NoticeIngestResult {
 export interface CreateTaskPayload {
   title: string;
   intent?: NoticeIntent;
+  kind?: EventKind;
   tags?: string[];
   courseOrOrg?: string | null;
+  suggestedCourse?: string | null;
   dueDatetime?: string | null;
   startDatetime?: string | null;
   endDatetime?: string | null;

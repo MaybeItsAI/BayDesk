@@ -23,6 +23,7 @@ import type {
   TaskItem,
 } from "../../../shared/types";
 import { deriveCourseNames, isCourseTask } from "../../../shared/courseFilter";
+import { CourseSetupBanner } from "../components/dashboard/CourseSetupBanner";
 import { getCountdownSummary } from "../lib/datetime";
 import { summarizeFileIngestResults } from "../lib/noticeComposer";
 import { getTagTone, getTonalSurface } from "../lib/palette";
@@ -204,6 +205,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
   if (!selectedCourse) {
     return (
       <div className="mx-auto flex min-h-full max-w-[1220px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7">
+        <CourseSetupBanner tasks={tasks} courses={courses} onToast={onToast} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
             {courseSummaries.length} 门课程

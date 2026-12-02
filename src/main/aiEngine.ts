@@ -1,7 +1,9 @@
-import type { EventTag, FileCategory, NoticeIntent } from "../shared/types";
+import { resolveEventKind } from "../shared/eventModel.ts";
+import type { EventKind, EventTag, FileCategory, NoticeIntent } from "../shared/types";
 
 export interface RawNoticeModelOutput {
   intent: NoticeIntent;
+  kind?: EventKind;
   tags?: string[];
   title: string;
   course_or_org: string | null;
@@ -265,6 +267,15 @@ export function postValidateNotice(
     parsed.course_or_org = trimmedOrg.length > 0 ? trimmedOrg : null;
   }
 
+  parsed.kind = resolveEventKind({
+    kind: parsed.kind === "task" || parsed.kind === "event" ? parsed.kind : undefined,
+    intent: parsed.intent,
+    tags: parsed.tags ?? [],
+    title: parsed.title ?? "",
+    startDatetime: parsed.start_datetime ?? null,
+    endDatetime: parsed.end_datetime ?? null,
+  });
+
   if (parsed.intent === "ignore") {
     parsed.needs_review = false;
     return warnings;
@@ -349,15 +360,18 @@ ${calendarTable}
 ${tagLines}
 
 解析规则：
-1. intent 只能是 "ddl"（作业/实验/报名截止）、"event"（讲座/活动/会议）、"admin"（行政/问卷/调课通知）、"ignore"（日常闲聊噪音）。
-2. tags 必须严格从上方「可选事件标签列表」中按示例语境精确匹配；绝不允许自创标签。
-3. 若通知说“原定X推迟/改到Y”，只取最终生效的新时间 Y，忽略旧时间与顺带提到的无关日期。
-4. time_quote 必须摘抄原文里表示生效时间的原词片段（如 "下周二晚23:59"），如果原文压根没有时间（例如只说“尽快”），time_quote 和 due_datetime 必须都填 null，绝对禁止编造日期！
-5. due_datetime 格式严格为 "YYYY-MM-DD HH:mm" 或 "YYYY-MM-DD" 或 null；若明确包含起止时间段（如 14:00-16:00），同时填写 start_datetime 与 end_datetime（格式同上），否则均为 null。
-6. 缺少时间或信息模糊时，把缺失字段名放进 missing_fields，并将 needs_review 设为 true。
-7. 如果一条通知包含多个独立 DDL/考试/活动（如期末安排、多份作业），请全部拆出并放入 items 数组（最多 10 条）；只有 1 条事项时直接放进 items 数组（长度 1）或单对象均可。${
+1. 事件必须严格分为两大类 kind：
+   - "task"（任务类型）：有截止时间，可以提前完成（如作业、实验报告、问卷填写、报名/信息提交）。
+   - "event"（日程类型）：只能在规定时间段到点进行，过时间自动结束（如讲座、课程、考试、组会、校园活动）。
+2. intent 只能是 "ddl"（作业/实验/报名截止）、"event"（讲座/活动/会议/课程）、"admin"（行政/问卷/填报通知）、"ignore"（日常闲聊噪音）。
+3. tags 必须严格从上方「可选事件标签列表」中按示例语境精确匹配；绝不允许自创标签。
+4. 若通知说“原定X推迟/改到Y”，只取最终生效的新时间 Y，忽略旧时间与顺带提到的无关日期。
+5. time_quote 必须摘抄原文里表示生效时间的原词片段（如 "下周二晚23:59"），如果原文压根没有时间（例如只说“尽快”），time_quote 和 due_datetime 必须都填 null，绝对禁止编造日期！
+6. due_datetime 格式严格为 "YYYY-MM-DD HH:mm" 或 "YYYY-MM-DD" 或 null；若明确包含起止时间段（如 14:00-16:00），同时填写 start_datetime 与 end_datetime（格式同上），否则均为 null。
+7. 缺少时间或信息模糊时，把缺失字段名放进 missing_fields，并将 needs_review 设为 true。
+8. 如果一条通知包含多个独立 DDL/考试/活动（如期末安排、多份作业），请全部拆出并放入 items 数组（最多 10 条）；只有 1 条事项时直接放进 items 数组（长度 1）或单对象均可。${
     withImage
-      ? "\n8. 请先准确识别图片中的全部通知文字并放入顶层 ocr_text 字段，再结合附带文字完成结构化提取。"
+      ? "\n9. 请先准确识别图片中的全部通知文字并放入顶层 ocr_text 字段，再结合附带文字完成结构化提取。"
       : ""
   }
 
@@ -365,10 +379,11 @@ ${tagLines}
 {${withImage ? '\n  "ocr_text": "图片识别出的完整文本",' : ""}
   "items": [
     {
+      "kind": "task" | "event",
       "intent": "ddl" | "event" | "admin" | "ignore",
       "tags": ["精确匹配自上方白名单的标签名"],
       "title": "简洁事项标题",
-      "course_or_org": "仅课程/作业填所属课程名（优先匹配已配置课程）；活动/讲座/行政若无对应课程可填主办方或 null，禁止强行归为课程",
+      "course_or_org": "仅作业/实验类任务填所属课程名（优先匹配已配置课程；即使不在已配置列表中也要准确识别并填写课程名供用户确认添加）；非作业类（问卷/讲座/活动/行政）填 null",
       "time_quote": "原文时间片段或 null",
       "due_datetime": "YYYY-MM-DD HH:mm 或 YYYY-MM-DD 或 null",
       "start_datetime": "YYYY-MM-DD HH:mm 或 null",

@@ -2,16 +2,18 @@ export const GRID_COLS = 12;
 export const GRID_GAP_PX = 14;
 
 export type FreeWidgetType =
-  | "course"
-  | "todo"
-  | "today"
+  | "board"
+  | "workspace"
   | "schedule"
-  | "review"
-  | "files"
+  | "intake"
+  | "course"
   | "note"
-  | "vault"
+  | "files"
   | "workload"
-  | "intake";
+  | "review"
+  | "hero"
+  | "todo"
+  | "today";
 
 export interface GridWidgetConfig {
   course?: string;
@@ -61,6 +63,50 @@ export interface GridMetrics {
 
 export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
   {
+    type: "board",
+    label: "今日看板",
+    multiInstance: false,
+    minW: 5,
+    minH: 3,
+    maxW: 12,
+    maxH: 6,
+    defaultW: 6,
+    defaultH: 4,
+  },
+  {
+    type: "workspace",
+    label: "工作区",
+    multiInstance: false,
+    minW: 4,
+    minH: 4,
+    maxW: 7,
+    maxH: 7,
+    defaultW: 6,
+    defaultH: 5,
+  },
+  {
+    type: "schedule",
+    label: "日程",
+    multiInstance: false,
+    minW: 5,
+    minH: 5,
+    maxW: 12,
+    maxH: 9,
+    defaultW: 6,
+    defaultH: 6,
+  },
+  {
+    type: "intake",
+    label: "AI 速录",
+    multiInstance: false,
+    minW: 4,
+    minH: 2,
+    maxW: 12,
+    maxH: 3,
+    defaultW: 6,
+    defaultH: 2,
+  },
+  {
     type: "course",
     label: "课程",
     multiInstance: true,
@@ -68,7 +114,62 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     minH: 2,
     maxW: 6,
     maxH: 3,
+    defaultW: 2,
+    defaultH: 3,
+  },
+  {
+    type: "note",
+    label: "便签",
+    multiInstance: true,
+    minW: 3,
+    minH: 2,
+    maxW: 6,
+    maxH: 5,
     defaultW: 3,
+    defaultH: 3,
+  },
+  {
+    type: "files",
+    label: "文件",
+    multiInstance: false,
+    minW: 3,
+    minH: 2,
+    maxW: 8,
+    maxH: 5,
+    defaultW: 4,
+    defaultH: 3,
+  },
+  {
+    type: "workload",
+    label: "负载",
+    multiInstance: false,
+    minW: 3,
+    minH: 2,
+    maxW: 12,
+    maxH: 3,
+    defaultW: 5,
+    defaultH: 2,
+  },
+  {
+    type: "review",
+    label: "待确认",
+    multiInstance: false,
+    minW: 3,
+    minH: 2,
+    maxW: 6,
+    maxH: 5,
+    defaultW: 4,
+    defaultH: 3,
+  },
+  {
+    type: "hero",
+    label: "今日概览",
+    multiInstance: false,
+    minW: 6,
+    minH: 2,
+    maxW: 12,
+    maxH: 3,
+    defaultW: 7,
     defaultH: 2,
   },
   {
@@ -93,83 +194,6 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     defaultW: 4,
     defaultH: 3,
   },
-  {
-    type: "schedule",
-    label: "日程",
-    multiInstance: false,
-    minW: 6,
-    minH: 4,
-    maxW: 12,
-    maxH: 8,
-    defaultW: 12,
-    defaultH: 5,
-  },
-  {
-    type: "review",
-    label: "待确认",
-    multiInstance: false,
-    minW: 3,
-    minH: 2,
-    maxW: 6,
-    maxH: 5,
-    defaultW: 4,
-    defaultH: 3,
-  },
-  {
-    type: "files",
-    label: "文件",
-    multiInstance: false,
-    minW: 3,
-    minH: 2,
-    maxW: 8,
-    maxH: 5,
-    defaultW: 4,
-    defaultH: 3,
-  },
-  {
-    type: "note",
-    label: "便签",
-    multiInstance: true,
-    minW: 3,
-    minH: 2,
-    maxW: 6,
-    maxH: 5,
-    defaultW: 4,
-    defaultH: 3,
-  },
-  {
-    type: "vault",
-    label: "速取",
-    multiInstance: false,
-    minW: 3,
-    minH: 2,
-    maxW: 6,
-    maxH: 4,
-    defaultW: 4,
-    defaultH: 3,
-  },
-  {
-    type: "workload",
-    label: "负载",
-    multiInstance: false,
-    minW: 4,
-    minH: 2,
-    maxW: 12,
-    maxH: 3,
-    defaultW: 6,
-    defaultH: 2,
-  },
-  {
-    type: "intake",
-    label: "速录",
-    multiInstance: false,
-    minW: 4,
-    minH: 2,
-    maxW: 12,
-    maxH: 3,
-    defaultW: 6,
-    defaultH: 2,
-  },
 ] as const;
 
 const SPEC_BY_TYPE = new Map<FreeWidgetType, FreeWidgetSpec>(
@@ -180,17 +204,18 @@ export function getFreeWidgetSpec(type: FreeWidgetType): FreeWidgetSpec {
   return SPEC_BY_TYPE.get(type) ?? FREE_WIDGET_SPECS[0];
 }
 
-export const GRID_LAYOUT_VERSION = 2;
+// v5: Balanced 12×10 freeform grid — compact 6-col 3-column board + aligned 6-col 3-day 24h calendar
+// on left; AI capture + Workspace widget + Workload & Note widgets on right.
+export const GRID_LAYOUT_VERSION = 5;
 
 export function createDefaultGridLayout(): GridWidgetItem[] {
   return [
-    { instanceId: "today-main", type: "today", x: 0, y: 0, w: 4, h: 5 },
-    { instanceId: "course-0", type: "course", x: 4, y: 0, w: 3, h: 2, config: { courseIndex: 0 } },
-    { instanceId: "course-1", type: "course", x: 7, y: 0, w: 2, h: 2, config: { courseIndex: 1 } },
-    { instanceId: "course-2", type: "course", x: 9, y: 0, w: 3, h: 2, config: { courseIndex: 2 } },
-    { instanceId: "todo-main", type: "todo", x: 4, y: 2, w: 5, h: 3 },
-    { instanceId: "note-main", type: "note", x: 9, y: 2, w: 3, h: 3 },
-    { instanceId: "schedule-main", type: "schedule", x: 0, y: 5, w: 12, h: 5 },
+    { instanceId: "board-main", type: "board", x: 0, y: 0, w: 6, h: 3 },
+    { instanceId: "schedule-main", type: "schedule", x: 0, y: 3, w: 6, h: 6 },
+    { instanceId: "workspace-main", type: "workspace", x: 6, y: 0, w: 6, h: 5 },
+    { instanceId: "intake-main", type: "intake", x: 6, y: 5, w: 6, h: 2 },
+    { instanceId: "workload-main", type: "workload", x: 6, y: 7, w: 3, h: 2 },
+    { instanceId: "note-main", type: "note", x: 9, y: 7, w: 3, h: 2 },
   ];
 }
 
