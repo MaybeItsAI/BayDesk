@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: var(--ui-font-family);
@@ -1053,15 +1054,15 @@
   }
 
   .ui-view-enter {
-    animation: m3ViewEnter 260ms var(--motion-effects) backwards;
+    animation: none;
   }
 
   .ui-tab-enter {
-    animation: m3TabEnter 210ms var(--motion-effects) both;
+    animation: none;
   }
 
   .ui-popover-enter {
-    animation: m3PopoverEnter 220ms var(--motion-spatial) both;
+    animation: m3PopoverEnter 180ms var(--motion-effects) both;
   }
 
   /* M3 Filled Button */
@@ -1297,13 +1298,12 @@
   }
 }
 
-/* Atomic Light <-> Dark theme & palette flip: suppresses per-box staggered CSS transitions */
+/* Atomic Light <-> Dark theme & palette flip: suppresses CSS transitions without resetting entry animations */
 html.theme-switching,
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
   transition: none !important;
-  animation: none !important;
 }
 
 ::-webkit-scrollbar {

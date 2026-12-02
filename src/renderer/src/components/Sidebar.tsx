@@ -70,11 +70,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
-  const activeNavIdx = Math.max(
-    0,
-    navItems.findIndex((i) => i.key === nav)
-  );
-
   const fabShortcut =
     createShortcutLabel ?? formatShortcut(APP_SHORTCUT_SPECS.createNew, isMac);
 
@@ -86,17 +81,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         className={`drag-region w-full shrink-0 ${isMac ? "h-[48px]" : "h-[24px]"}`}
       />
 
-      {/* Material 3 Navigation Rail Destinations with Spring Gliding Indicator */}
-      <nav className="relative flex w-full flex-col items-center">
-        <span
-          aria-hidden="true"
-          style={{
-            transform: `translate3d(0, ${activeNavIdx * 58}px, 0)`,
-            transition: "transform 340ms var(--motion-spatial)",
-          }}
-          className="pointer-events-none absolute top-[2px] left-1/2 -ml-[28px] h-[32px] w-[56px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
-        />
-
+      {/* Material 3 Navigation Rail Destinations with In-Place Pill Indicator */}
+      <nav className="flex w-full flex-col items-center">
         {navItems.map((item) => {
           const active = nav === item.key;
           return (
@@ -105,20 +91,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => onSelectNav(item.key)}
               aria-current={active ? "page" : undefined}
-              className="m3-press group relative z-10 flex h-[58px] w-full cursor-pointer flex-col items-center justify-start gap-[5px] pt-[2px]"
+              className="group relative flex h-[58px] w-full cursor-pointer flex-col items-center justify-start gap-[5px] pt-[2px] active:scale-[0.97]"
             >
               <span
-                className={`relative flex h-[32px] w-[56px] items-center justify-center rounded-full transition-colors ${
+                className={`relative flex h-[32px] w-[56px] items-center justify-center rounded-full ${
                   active
                     ? "text-[var(--surface-primary-on-container)]"
                     : "text-[var(--sidebar-icon)] group-hover:bg-[var(--sidebar-hover)] group-hover:text-[var(--sidebar-ink-active)]"
                 }`}
               >
-                {item.renderIcon(active)}
+                {/* Authentic M3 in-place expanding pill indicator */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    transition:
+                      "transform 170ms var(--motion-effects), opacity 140ms var(--motion-effects)",
+                  }}
+                  className={`pointer-events-none absolute inset-0 rounded-full bg-[var(--sidebar-active-bg)] ${
+                    active ? "scale-x-100 opacity-100" : "scale-x-50 opacity-0"
+                  }`}
+                />
+                <span className="relative z-10 flex items-center justify-center">
+                  {item.renderIcon(active)}
+                </span>
 
                 {item.badge !== undefined && (
                   <span
-                    className="tabular-nums absolute -top-[2px] right-[5px] flex h-[16px] min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold ring-2 ring-[var(--sidebar-bg)]"
+                    className="tabular-nums absolute -top-[2px] right-[5px] z-20 flex h-[16px] min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold ring-2 ring-[var(--sidebar-bg)]"
                     style={{
                       backgroundColor: active
                         ? "var(--sidebar-badge-active-bg)"
@@ -134,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
 
               <span
-                className={`text-[11.5px] leading-none tracking-[0.01em] transition-colors ${
+                className={`text-[11.5px] leading-none tracking-[0.01em] ${
                   active
                     ? "font-semibold text-[var(--sidebar-ink-active)]"
                     : "font-medium text-[var(--sidebar-ink)] group-hover:text-[var(--sidebar-ink-active)]"

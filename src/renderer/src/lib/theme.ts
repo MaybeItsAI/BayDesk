@@ -2,22 +2,12 @@ export type ThemePreference = "light" | "dark" | "system";
 
 const STORAGE_KEY = "baydesk-theme";
 
-let cleanupRaf1: number | null = null;
-let cleanupRaf2: number | null = null;
-let cleanupFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let cleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clearScheduledCleanup(): void {
-  if (cleanupRaf1 !== null) {
-    cancelAnimationFrame(cleanupRaf1);
-    cleanupRaf1 = null;
-  }
-  if (cleanupRaf2 !== null) {
-    cancelAnimationFrame(cleanupRaf2);
-    cleanupRaf2 = null;
-  }
-  if (cleanupFallbackTimer !== null) {
-    clearTimeout(cleanupFallbackTimer);
-    cleanupFallbackTimer = null;
+  if (cleanupTimer !== null) {
+    clearTimeout(cleanupTimer);
+    cleanupTimer = null;
   }
 }
 
@@ -51,9 +41,9 @@ export function resolveDarkState(pref: ThemePreference): boolean {
 }
 
 /**
- * Suppresses all CSS transitions/animations for a single paint cycle while
- * mutating document-level theme or palette attributes so every box flips in
- * exact unison with zero staggered flicker.
+ * Suppresses CSS transitions (without touching keyframe animations) across both
+ * the immediate paint frame and Electron's async nativeTheme IPC round-trip so
+ * Light <-> Dark and palette switches flip every surface cleanly in unison.
  */
 export function runWithAtomicThemeUpdate(mutate: () => void): void {
   if (typeof document === "undefined") {
@@ -69,19 +59,10 @@ export function runWithAtomicThemeUpdate(mutate: () => void): void {
   void window.getComputedStyle(root).backgroundColor;
   void root.offsetHeight;
 
-  const finish = () => {
-    clearScheduledCleanup();
+  cleanupTimer = setTimeout(() => {
+    cleanupTimer = null;
     root.classList.remove("theme-switching");
-  };
-
-  cleanupRaf1 = requestAnimationFrame(() => {
-    cleanupRaf1 = null;
-    cleanupRaf2 = requestAnimationFrame(() => {
-      cleanupRaf2 = null;
-      finish();
-    });
-  });
-  cleanupFallbackTimer = setTimeout(finish, 140);
+  }, 110);
 }
 
 export function applyThemeToDocument(pref: ThemePreference): boolean {

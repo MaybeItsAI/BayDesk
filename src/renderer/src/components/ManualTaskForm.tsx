@@ -125,12 +125,18 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
 
   const defaultCategory = useMemo(() => {
     const hw = categories.find((c) => c.name === "作业");
-    return hw?.name ?? categories[0]?.name ?? "作业";
+    const firstTask = categories.find((c) => getCategorySchema(c.name).kind === "task");
+    return hw?.name ?? firstTask?.name ?? categories[0]?.name ?? "作业";
   }, [categories]);
 
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<EventKind>("task");
   const [category, setCategory] = useState<string>(defaultCategory);
+
+  const visibleCategories = useMemo(() => {
+    const matched = categories.filter((c) => getCategorySchema(c.name).kind === kind);
+    return matched.length > 0 ? matched : categories;
+  }, [categories, kind]);
   const [courseOrOrg, setCourseOrOrg] = useState<string>("");
   const [newCourseDraft, setNewCourseDraft] = useState("");
   const [dueParts, setDueParts] = useState<DateTimeParts>(() =>
@@ -204,16 +210,18 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
   function handleSelectKind(nextKind: EventKind) {
     setKind(nextKind);
     setActiveWheel(null);
+    const matching = categories.filter((c) => getCategorySchema(c.name).kind === nextKind);
     if (nextKind === "event") {
       setCourseOrOrg("");
-      if (categorySchema.kind === "task") {
-        const lecture = categories.find((c) => c.name === "讲座" || c.name === "课程");
-        if (lecture) setCategory(lecture.name);
+      if (!matching.some((c) => c.name === category)) {
+        const preferred =
+          matching.find((c) => c.name === "讲座" || c.name === "课程") ?? matching[0];
+        if (preferred) setCategory(preferred.name);
       }
       setEndParts(addMinutesToParts(startParts, 90));
-    } else if (categorySchema.kind === "event") {
-      const hw = categories.find((c) => c.name === "作业");
-      if (hw) setCategory(hw.name);
+    } else if (!matching.some((c) => c.name === category)) {
+      const preferred = matching.find((c) => c.name === "作业") ?? matching[0];
+      if (preferred) setCategory(preferred.name);
     }
   }
 
@@ -293,7 +301,8 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
   const dueStr = formatPartsToString(dueParts);
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col justify-between gap-3.5">
+      <div className="space-y-3.5">
       {/* Clean Title Input */}
       <input
         ref={titleRef}
@@ -329,9 +338,9 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         </button>
       </div>
 
-      {/* Direct Fixed Category Pills */}
+      {/* Kind-Specific Category Pills */}
       <div className="flex flex-wrap items-center gap-1.5">
-        {categories.map((cat) => {
+        {visibleCategories.map((cat) => {
           const active = category === cat.name;
           const tone = getTagToneByColor(cat.color);
           return (
@@ -651,9 +660,10 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
           className="ui-input !h-9 min-w-0 flex-1 !rounded-[12px] !text-[13px]"
         />
       </div>
+      </div>
 
       {/* Footer: Reminders + Submit */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pt-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <Bell className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
           {REMIND_OPTIONS.map((opt) => {

@@ -66,7 +66,6 @@ export const CoursesNavIcon: React.FC<NavIconProps> = ({
         strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"
-        opacity="0.7"
       />
     </svg>
   ) : (

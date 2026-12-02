@@ -386,43 +386,6 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             />
           </div>
 
-          {eventTags.length > 0 && (
-            <div>
-              <label className="mb-2 block text-[12px] font-semibold text-[var(--ink-muted)]">
-                标签
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {eventTags.map((tag) => {
-                  const active = selectedTags.includes(tag.name);
-                  const tone = getTagToneByColor(tag.color);
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => toggleTag(tag.name)}
-                      className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] transition-all cursor-pointer ${
-                        active
-                          ? "font-semibold"
-                          : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
-                      }`}
-                      style={
-                        active ? { backgroundColor: tone.bg, color: tone.ink } : undefined
-                      }
-                    >
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{
-                          backgroundColor: active ? tone.ink : "var(--ink-faint)",
-                        }}
-                      />
-                      <span>{tag.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           <div>
             <label className="mb-2 block text-[12px] font-semibold text-[var(--ink-muted)]">
               事件类型
@@ -430,7 +393,14 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setKind("task")}
+                onClick={() => {
+                  setKind("task");
+                  setSelectedTags((prev) =>
+                    prev.filter((name) =>
+                      /作业|实验|ddl|行政|问卷/i.test(name)
+                    )
+                  );
+                }}
                 className={`m3-press flex h-10 items-center justify-center rounded-full px-3.5 text-center transition-colors cursor-pointer ${
                   kind === "task"
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
@@ -444,6 +414,11 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                 onClick={() => {
                   setKind("event");
                   setCourseOrOrg("");
+                  setSelectedTags((prev) =>
+                    prev.filter((name) =>
+                      !/作业|实验|ddl|行政|问卷/i.test(name)
+                    )
+                  );
                 }}
                 className={`m3-press flex h-10 items-center justify-center rounded-full px-3.5 text-center transition-colors cursor-pointer ${
                   kind === "event"
@@ -455,6 +430,50 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               </button>
             </div>
           </div>
+
+          {(() => {
+            const visibleTags = eventTags.filter((tag) => {
+              const isTaskTag = /作业|实验|ddl|行政|问卷/i.test(tag.name);
+              return kind === "task" ? isTaskTag : !isTaskTag;
+            });
+            if (visibleTags.length === 0) return null;
+            return (
+              <div>
+                <label className="mb-2 block text-[12px] font-semibold text-[var(--ink-muted)]">
+                  标签
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {visibleTags.map((tag) => {
+                    const active = selectedTags.includes(tag.name);
+                    const tone = getTagToneByColor(tag.color);
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        onClick={() => toggleTag(tag.name)}
+                        className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] transition-all cursor-pointer ${
+                          active
+                            ? "font-semibold"
+                            : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
+                        }`}
+                        style={
+                          active ? { backgroundColor: tone.bg, color: tone.ink } : undefined
+                        }
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{
+                            backgroundColor: active ? tone.ink : "var(--ink-faint)",
+                          }}
+                        />
+                        <span>{tag.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {(() => {
             const hw = isHomeworkTask({

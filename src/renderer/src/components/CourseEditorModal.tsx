@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Calendar,
   Clock,
@@ -11,7 +11,6 @@ import type { CourseMeta, CourseScheduleItem } from "../../../shared/types";
 import {
   COURSE_ICON_OPTIONS,
   CourseIconGlyph,
-  getSemesterPresets,
   inferCourseIcon,
   resolveCourseIconKey,
   type CourseIconKey,
@@ -74,7 +73,6 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const semesterPresets = useMemo(() => getSemesterPresets(), []);
   const presence = usePresence(open, 250);
 
   useEffect(() => {
@@ -93,7 +91,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
       setName("");
       setIcon("graduation");
       setIconManuallyPicked(false);
-      setSemester(semesterPresets[0] ?? "");
+      setSemester("");
       setSlots([]);
     }
     setAddingSlot(false);
@@ -104,7 +102,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
     setConfirmDelete(false);
     setSaving(false);
     requestAnimationFrame(() => nameInputRef.current?.focus());
-  }, [open, mode, initialCourseName, courseMetas, timetable, semesterPresets]);
+  }, [open, mode, initialCourseName, courseMetas, timetable]);
 
   useEffect(() => {
     if (!open) return;
@@ -308,37 +306,18 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
           </div>
 
           {/* 3. Course Semester */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label
               htmlFor="course-semester-input"
               className="block text-[12.5px] font-semibold text-[var(--ink-secondary)]"
             >
               课程学期
             </label>
-            <div className="flex flex-wrap gap-1.5">
-              {semesterPresets.map((preset) => {
-                const active = semester.trim() === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setSemester(active ? "" : preset)}
-                    className={`m3-press h-8 rounded-full px-3 text-[12px] font-semibold cursor-pointer ${
-                      active
-                        ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
-                        : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                );
-              })}
-            </div>
             <input
               id="course-semester-input"
               value={semester}
               onChange={(e) => setSemester(e.target.value)}
-              placeholder="学期（如 2026 秋）"
+              placeholder="输入学期"
               className="ui-input w-full !h-9.5 !text-[13px]"
             />
           </div>
