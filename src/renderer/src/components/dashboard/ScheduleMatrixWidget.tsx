@@ -188,6 +188,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
   const todayKey = formatYmd(todayDate);
 
   const [mode, setMode] = useState<ScheduleMatrixMode>(initialMode);
+  const [modeDir, setModeDir] = useState<"initial" | "next" | "prev">("initial");
   const [cursor, setCursor] = useState<Date>(() => new Date(nowMs));
   const [showTimetable, setShowTimetable] = useState(true);
   const [full24h, setFull24h] = useState(false);
@@ -578,17 +579,21 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
               aria-hidden="true"
               style={{
                 transform: `translate3d(${activeModeIdx * 100}%, 0, 0)`,
-                transition: "transform 240ms var(--motion-effects)",
+                transition: "transform 300ms var(--motion-spring-crisp)",
               }}
               className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
             />
-            {modeOptions.map((opt) => {
+            {modeOptions.map((opt, idx) => {
               const active = mode === opt.key;
               return (
                 <button
                   key={opt.key}
                   type="button"
-                  onClick={() => setMode(opt.key)}
+                  onClick={() => {
+                    if (opt.key === mode) return;
+                    setModeDir(idx >= activeModeIdx ? "next" : "prev");
+                    setMode(opt.key);
+                  }}
                   className={`relative z-10 h-[26px] rounded-full text-[11.5px] font-semibold transition-colors cursor-pointer ${
                     compact ? "min-w-[34px] px-2" : "min-w-[42px] px-3"
                   } ${
@@ -693,7 +698,16 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
 
       {/* Body: Month OR Golden-Hours / 24h Google Calendar Grid */}
       {mode === "month" ? (
-        <div key="month" className="ui-tab-enter flex min-h-0 flex-1 flex-col">
+        <div
+          key="month"
+          className={`${
+            modeDir === "next"
+              ? "ui-axis-next"
+              : modeDir === "prev"
+                ? "ui-axis-prev"
+                : ""
+          } flex min-h-0 flex-1 flex-col`}
+        >
           <div className="mb-1.5 grid shrink-0 grid-cols-7 text-center text-[11.5px] font-semibold text-[var(--ink-muted)]">
             {WEEKDAY_SHORT.map((w) => (
               <div key={w} className="py-1">
@@ -713,6 +727,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                   key={key}
                   onClick={() => {
                     setCursor(day);
+                    setModeDir("prev");
                     setMode("3day");
                   }}
                   className={`flex min-h-0 flex-col overflow-hidden rounded-[14px] p-1.5 transition-colors cursor-pointer ${
@@ -763,7 +778,16 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
           </div>
         </div>
       ) : (
-        <div key={mode} className="ui-tab-enter flex min-h-0 flex-1 flex-col">
+        <div
+          key={mode}
+          className={`${
+            modeDir === "next"
+              ? "ui-axis-next"
+              : modeDir === "prev"
+                ? "ui-axis-prev"
+                : ""
+          } flex min-h-0 flex-1 flex-col`}
+        >
           {/* Google Calendar Stacked Day Headers */}
           <div className="flex shrink-0 border-b border-[var(--border-subtle)] pb-2">
             <div className="flex w-[46px] shrink-0 items-end justify-center pb-0.5">

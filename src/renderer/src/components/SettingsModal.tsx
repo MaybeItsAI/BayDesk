@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import type { AppSettings } from "../../../shared/types";
 import type { UiPreferences } from "../lib/preferences";
-import type { ThemePreference } from "../lib/theme";
+import type { ThemePreference, ThemeTransitionOrigin } from "../lib/theme";
 import { usePresence } from "../lib/usePresence";
 import { ApiTab } from "./settings/ApiTab";
 import { AppearanceTab } from "./settings/AppearanceTab";
@@ -30,8 +30,11 @@ interface SettingsModalProps {
   prefs: UiPreferences;
   isMac: boolean;
   onClose: () => void;
-  onChangeTheme: (next: ThemePreference) => void;
-  onChangePrefs: (patch: Partial<UiPreferences>) => void;
+  onChangeTheme: (next: ThemePreference, origin?: ThemeTransitionOrigin) => void;
+  onChangePrefs: (
+    patch: Partial<UiPreferences>,
+    origin?: ThemeTransitionOrigin
+  ) => void;
   onToast: ToastFn;
 }
 
@@ -48,6 +51,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onToast,
 }) => {
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+  const [tabDir, setTabDir] = useState<"initial" | "down" | "up">("initial");
   const [capturingShortcut, setCapturingShortcut] = useState(false);
   const prevOpenRef = useRef(false);
   const onCloseRef = useRef(onClose);
@@ -59,6 +63,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     prevOpenRef.current = open;
     if (justOpened) {
       setActiveTab(initialTab);
+      setTabDir("initial");
       setCapturingShortcut(false);
     }
   }, [open, initialTab]);
@@ -121,6 +126,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     navTabs.findIndex((t) => t.key === activeTab)
   );
 
+  function handleSelectTab(nextKey: SettingsTab) {
+    if (nextKey === activeTab) return;
+    const nextIdx = navTabs.findIndex((t) => t.key === nextKey);
+    setTabDir(nextIdx >= activeTabIdx ? "down" : "up");
+    setActiveTab(nextKey);
+  }
+
+  const tabMotionClass =
+    tabDir === "down"
+      ? "ui-axis-down"
+      : tabDir === "up"
+        ? "ui-axis-up"
+        : "";
+
   return (
     <div
       onClick={onClose}
@@ -142,7 +161,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               aria-hidden="true"
               style={{
                 transform: `translate3d(0, ${activeTabIdx * 40}px, 0)`,
-                transition: "transform 220ms var(--motion-effects)",
+                transition: "transform 300ms var(--motion-spring-crisp)",
               }}
               className="pointer-events-none absolute top-0 right-0 left-0 z-0 h-[36px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
             />
@@ -152,7 +171,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   key={item.key}
                   type="button"
-                  onClick={() => setActiveTab(item.key)}
+                  onClick={() => handleSelectTab(item.key)}
                   className={`group relative z-10 flex h-[36px] w-full items-center justify-between rounded-full px-3.5 text-[13.5px] transition-colors duration-160 cursor-pointer ${
                     active
                       ? "font-semibold text-[var(--surface-primary-on-container)]"
@@ -161,9 +180,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   <span className="flex items-center gap-2.5">
                     <span
+                      key={active ? "on" : "off"}
                       className={`shrink-0 transition-colors duration-160 ${
                         active
-                          ? "text-[var(--surface-primary-on-container)]"
+                          ? "m3-nav-icon-pop text-[var(--surface-primary-on-container)]"
                           : "text-[var(--sidebar-icon)] group-hover:text-[var(--sidebar-ink-active)]"
                       }`}
                     >
@@ -184,7 +204,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="flex min-w-0 flex-1 flex-col bg-[var(--surface-canvas)]">
           {/* Header */}
           <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-6 select-none">
-            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
+            <h2
+              key={activeTab}
+              className={`${tabMotionClass} text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]`}
+            >
               {TAB_TITLES[activeTab]}
             </h2>
             <button
@@ -197,9 +220,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </button>
           </div>
 
-          {/* Scrollable Body with Tab Cross-Fade */}
+          {/* Scrollable Body with Vertical Shared-Axis Transition */}
           <div className="flex-1 overflow-y-auto px-6 py-5">
-            <div key={activeTab} className="ui-tab-enter">
+            <div key={activeTab} className={tabMotionClass}>
               {activeTab === "appearance" && (
                 <AppearanceTab
                   theme={theme}

@@ -75,6 +75,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
   onToast,
 }) => {
   const [activeCourse, setActiveCourse] = useState<string | null>(initialCourse);
+  const [drillDir, setDrillDir] = useState<"initial" | "in" | "out">("initial");
   const [manageMode, setManageMode] = useState(false);
   const [confirmDeleteCourse, setConfirmDeleteCourse] = useState<string | null>(null);
   const [editorState, setEditorState] = useState<{
@@ -91,6 +92,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
 
   useEffect(() => {
     if (initialCourse) {
+      setDrillDir("in");
       setActiveCourse(initialCourse);
       setManageMode(false);
       onClearInitialCourse?.();
@@ -280,7 +282,9 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
     return (
       <div
         key="course-grid"
-        className="ui-tab-enter mx-auto flex min-h-full max-w-[1220px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7"
+        className={`${
+          drillDir === "out" ? "ui-drill-out" : ""
+        } mx-auto flex min-h-full max-w-[1220px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7`}
       >
         <CourseSetupBanner tasks={tasks} courses={courses} onToast={onToast} />
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -362,6 +366,11 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                   key={item.course}
                   role="button"
                   tabIndex={0}
+                  style={
+                    {
+                      "--stagger-i": Math.min(idx, 8),
+                    } as React.CSSProperties
+                  }
                   onClick={() => {
                     if (manageMode) {
                       setEditorState({
@@ -370,6 +379,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                         course: item.course,
                       });
                     } else {
+                      setDrillDir("in");
                       setActiveCourse(item.course);
                     }
                   }}
@@ -383,22 +393,28 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                           course: item.course,
                         });
                       } else {
+                        setDrillDir("in");
                         setActiveCourse(item.course);
                       }
                     }
                   }}
-                  className={`native-widget m3-press group flex flex-col justify-between p-6 text-left cursor-pointer ${
+                  className={`native-widget m3-course-card ui-stagger-item group flex flex-col justify-between p-6 text-left cursor-pointer ${
                     manageMode
                       ? "ring-1.5 ring-[var(--accent)]/35 hover:ring-[var(--accent)]"
-                      : "hover:shadow-[var(--shadow-card-hover)]"
+                      : ""
                   }`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3.5">
                         <span
-                          style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px]"
+                          style={{
+                            backgroundColor: tonal.bg,
+                            color: tonal.ink,
+                            transition:
+                              "transform 280ms var(--motion-spring-crisp)",
+                          }}
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] group-hover:scale-[1.08]"
                         >
                           <CourseIconGlyph
                             iconKey={item.iconKey}
@@ -606,7 +622,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
         }
       }}
       onDrop={handleDropFiles}
-      className="ui-tab-enter relative mx-auto flex min-h-full max-w-[1260px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7"
+      className="ui-drill-in relative mx-auto flex min-h-full max-w-[1260px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7"
     >
       {/* Tonal Course Header Banner */}
       <div
@@ -617,7 +633,10 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => setActiveCourse(null)}
+              onClick={() => {
+                setDrillDir("out");
+                setActiveCourse(null);
+              }}
               className="m3-press flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/60 text-current transition-colors hover:bg-white/85 dark:bg-black/20 dark:hover:bg-black/35"
               title="返回全部课程"
               aria-label="返回全部课程"

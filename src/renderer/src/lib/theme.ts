@@ -1,5 +1,10 @@
 export type ThemePreference = "light" | "dark" | "system";
 
+export interface ThemeTransitionOrigin {
+  x: number;
+  y: number;
+}
+
 const STORAGE_KEY = "baydesk-theme";
 
 interface ViewTransitionLike {
@@ -28,6 +33,49 @@ function prefersReducedMotion(): boolean {
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
+}
+
+/**
+ * Extracts a crisp Circular Reveal epicenter from a click or keyboard event.
+ * Compact controls (icon buttons / color circles) snap to their exact geometric
+ * center; wider cards use the pointer coordinate (or center when keyboard-fired).
+ */
+export function getTransitionOriginFromEvent(e?: {
+  clientX?: number;
+  clientY?: number;
+  currentTarget?: EventTarget | null;
+}): ThemeTransitionOrigin | undefined {
+  if (!e) return undefined;
+  const el =
+    e.currentTarget &&
+    typeof (e.currentTarget as Element).getBoundingClientRect === "function"
+      ? (e.currentTarget as Element)
+      : null;
+
+  if (el) {
+    const rect = el.getBoundingClientRect();
+    const isCompact = rect.width <= 72 && rect.height <= 72;
+    const hasPointer =
+      typeof e.clientX === "number" &&
+      typeof e.clientY === "number" &&
+      (e.clientX !== 0 || e.clientY !== 0);
+    if (isCompact || !hasPointer) {
+      return {
+        x: Math.round(rect.left + rect.width / 2),
+        y: Math.round(rect.top + rect.height / 2),
+      };
+    }
+  }
+
+  if (
+    typeof e.clientX === "number" &&
+    typeof e.clientY === "number" &&
+    (e.clientX !== 0 || e.clientY !== 0)
+  ) {
+    return { x: Math.round(e.clientX), y: Math.round(e.clientY) };
+  }
+
+  return undefined;
 }
 
 export function loadThemePreference(): ThemePreference {
@@ -84,11 +132,15 @@ export function runWithAtomicThemeUpdate(mutate: () => void): void {
 }
 
 /**
- * Runs a whole-window GPU-composited View Transition cross-fade for Light <-> Dark
- * and Material You palette switches while keeping individual element CSS transitions
- * disabled during the snapshot flip so zero boxes flicker or lag out of sync.
+ * Runs a whole-window GPU-composited View Transition for Light <-> Dark and
+ * Material You palette switches. When an `origin` is provided, expands a smooth
+ * circular reveal from the clicked control; otherwise cross-fades cleanly.
+ * Individual CSS transitions stay disabled during the flip so zero boxes flicker.
  */
-export function runWithSmoothThemeTransition(mutate: () => void): void {
+export function runWithSmoothThemeTransition(
+  mutate: () => void,
+  origin?: ThemeTransitionOrigin
+): void {
   if (typeof document === "undefined") {
     mutate();
     return;
@@ -101,6 +153,7 @@ export function runWithSmoothThemeTransition(mutate: () => void): void {
   }
 
   const root = document.documentElement;
+  const useRipple = Boolean(origin && typeof root.animate === "function");
   clearScheduledCleanup();
 
   if (activeTransition) {
@@ -112,6 +165,12 @@ export function runWithSmoothThemeTransition(mutate: () => void): void {
     activeTransition = null;
   }
 
+  if (useRipple) {
+    root.dataset.themeTransition = "ripple";
+  } else {
+    delete root.dataset.themeTransition;
+  }
+
   let transition: ViewTransitionLike;
   try {
     transition = doc.startViewTransition(() => {
@@ -121,11 +180,39 @@ export function runWithSmoothThemeTransition(mutate: () => void): void {
       void root.offsetHeight;
     });
   } catch {
+    delete root.dataset.themeTransition;
     runWithAtomicThemeUpdate(mutate);
     return;
   }
 
   activeTransition = transition;
+
+  if (useRipple && origin) {
+    const endRadius = Math.hypot(
+      Math.max(origin.x, window.innerWidth - origin.x),
+      Math.max(origin.y, window.innerHeight - origin.y)
+    );
+    void transition.ready
+      .then(() => {
+        if (activeTransition !== transition) return;
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${origin.x}px ${origin.y}px)`,
+              `circle(${Math.ceil(endRadius)}px at ${origin.x}px ${origin.y}px)`,
+            ],
+          },
+          {
+            duration: 440,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {
+        // ignore aborted transition
+      });
+  }
 
   const finishCleanup = () => {
     if (activeTransition === transition) {
@@ -133,10 +220,11 @@ export function runWithSmoothThemeTransition(mutate: () => void): void {
     }
     clearScheduledCleanup();
     root.classList.remove("theme-switching");
+    delete root.dataset.themeTransition;
   };
 
   // Safety timeout in case a transition promise is interrupted
-  cleanupTimer = setTimeout(finishCleanup, 420);
+  cleanupTimer = setTimeout(finishCleanup, 620);
   void transition.finished.then(finishCleanup, finishCleanup);
 }
 

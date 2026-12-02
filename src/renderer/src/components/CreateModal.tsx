@@ -51,6 +51,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
   onToast,
 }) => {
   const [tab, setTab] = useState<CreateModalTab>(initialTab);
+  const [tabDir, setTabDir] = useState<"initial" | "next" | "prev">("initial");
   const [fileBusy, setFileBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [feedback, setFeedback] = useState<NoticeFeedback | null>(null);
@@ -79,6 +80,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
     prevOpenRef.current = open;
     if (justOpened) {
       setTab(initialTab);
+      setTabDir("initial");
       setFeedback(null);
       setPendingCandidates(null);
     }
@@ -183,6 +185,22 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
   const tabIdx = Math.max(0, tabs.findIndex((t) => t.key === tab));
 
+  function handleSelectTab(nextKey: CreateModalTab) {
+    if (nextKey === tab) return;
+    const nextIdx = tabs.findIndex((t) => t.key === nextKey);
+    setTabDir(nextIdx >= tabIdx ? "next" : "prev");
+    setTab(nextKey);
+    setFeedback(null);
+    setPendingCandidates(null);
+  }
+
+  const tabMotionClass =
+    tabDir === "next"
+      ? "ui-axis-next"
+      : tabDir === "prev"
+        ? "ui-axis-prev"
+        : "";
+
   return (
     <div
       onClick={onClose}
@@ -201,7 +219,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               aria-hidden="true"
               style={{
                 transform: `translate3d(${tabIdx * 100}%, 0, 0)`,
-                transition: "transform 240ms var(--motion-effects)",
+                transition: "transform 300ms var(--motion-spring-crisp)",
               }}
               className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-canvas)] shadow-[var(--shadow-xs)] will-change-transform"
             />
@@ -209,11 +227,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               <button
                 key={item.key}
                 type="button"
-                onClick={() => {
-                  setTab(item.key);
-                  setFeedback(null);
-                  setPendingCandidates(null);
-                }}
+                onClick={() => handleSelectTab(item.key)}
                 className={`relative z-10 h-[30px] rounded-full px-4 text-[13px] font-semibold transition-colors duration-160 cursor-pointer ${
                   tab === item.key
                     ? "text-[var(--ink-primary)]"
@@ -236,8 +250,8 @@ export const CreateModal: React.FC<CreateModalProps> = ({
         </div>
 
         {/* Scrollable Fixed-Height Body */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6">
-          <div key={tab} className="ui-tab-enter flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-6">
+          <div key={tab} className={`${tabMotionClass} flex min-h-0 flex-1 flex-col`}>
           {/* Missing API Key Banner (only on AI tabs) */}
           {!hasApiKey && tab !== "manual" && (
             <div className="mb-3.5 flex shrink-0 items-center justify-between gap-2 rounded-[16px] bg-[var(--tone-amber-bg)] px-4 py-2.5 text-[13px] text-[var(--tone-amber-ink)]">

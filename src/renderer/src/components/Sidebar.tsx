@@ -86,13 +86,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         className={`drag-region w-full shrink-0 ${isMac ? "h-[48px]" : "h-[24px]"}`}
       />
 
-      {/* Material 3 Navigation Rail with Silky Damped Gliding Pill */}
+      {/* Material 3 Expressive Navigation Rail with Crisp Spatial Spring Pill */}
       <nav className="relative flex w-full flex-col items-center">
         <span
           aria-hidden="true"
           style={{
             transform: `translate3d(-50%, ${activeNavIdx * 58}px, 0)`,
-            transition: "transform 240ms var(--motion-effects)",
+            transition: "transform 320ms var(--motion-spring-crisp)",
           }}
           className="pointer-events-none absolute top-[2px] left-1/2 z-0 h-[32px] w-[56px] rounded-full bg-[var(--sidebar-active-bg)] will-change-transform"
         />
@@ -105,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => onSelectNav(item.key)}
               aria-current={active ? "page" : undefined}
-              className="group relative z-10 flex h-[58px] w-full cursor-pointer flex-col items-center justify-start gap-[5px] pt-[2px] active:scale-[0.96]"
+              className="group relative z-10 flex h-[58px] w-full cursor-pointer flex-col items-center justify-start gap-[5px] pt-[2px] transition-transform duration-200 active:scale-[0.95]"
             >
               <span
                 className={`relative flex h-[32px] w-[56px] items-center justify-center rounded-full transition-colors duration-180 ${
@@ -114,7 +114,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : "text-[var(--sidebar-icon)] group-hover:bg-[var(--sidebar-hover)] group-hover:text-[var(--sidebar-ink-active)]"
                 }`}
               >
-                <span className="relative z-10 flex items-center justify-center">
+                <span
+                  key={active ? "active" : "idle"}
+                  className={`relative z-10 flex items-center justify-center ${
+                    active ? "m3-nav-icon-pop" : ""
+                  }`}
+                >
                   {item.renderIcon(active)}
                 </span>
 

@@ -36,11 +36,13 @@ import {
 import { formatShortcut, resolveSearchEscapeAction } from "./lib/shortcut";
 import {
   applyThemeToDocument,
+  getTransitionOriginFromEvent,
   loadThemePreference,
   resolveDarkState,
   runWithSmoothThemeTransition,
   saveThemePreference,
   type ThemePreference,
+  type ThemeTransitionOrigin,
 } from "./lib/theme";
 import { usePresence, useStickyValue } from "./lib/usePresence";
 import { useShortcuts } from "./lib/useShortcuts";
@@ -295,7 +297,10 @@ export default function App() {
     setSettingsOpen(true);
   }
 
-  function handleChangeTheme(next: ThemePreference) {
+  function handleChangeTheme(
+    next: ThemePreference,
+    origin?: ThemeTransitionOrigin
+  ) {
     saveThemePreference(next);
     const isDarkNext = resolveDarkState(next);
     const root = document.documentElement;
@@ -305,13 +310,16 @@ export default function App() {
         flushSync(() => {
           setTheme(next);
         });
-      });
+      }, origin);
     } else {
       setTheme(next);
     }
   }
 
-  function handleChangePrefs(patch: Partial<UiPreferences>) {
+  function handleChangePrefs(
+    patch: Partial<UiPreferences>,
+    origin?: ThemeTransitionOrigin
+  ) {
     if (patch.accent !== undefined && patch.accent !== uiPrefs.accent) {
       const next = { ...uiPrefs, ...patch };
       saveUiPreferences(next);
@@ -320,7 +328,7 @@ export default function App() {
         flushSync(() => {
           setUiPrefs(next);
         });
-      });
+      }, origin);
       return;
     }
     setUiPrefs((prev) => {
@@ -330,9 +338,12 @@ export default function App() {
     });
   }
 
-  function toggleTheme() {
+  function toggleTheme(e?: React.MouseEvent<HTMLButtonElement>) {
     const currentlyDark = resolveDarkState(theme);
-    handleChangeTheme(currentlyDark ? "light" : "dark");
+    handleChangeTheme(
+      currentlyDark ? "light" : "dark",
+      getTransitionOriginFromEvent(e)
+    );
   }
 
   function showToast(
@@ -581,9 +592,17 @@ export default function App() {
                 className="m3-icon-btn h-[38px] w-[38px]"
               >
                 {isDark ? (
-                  <Sun className="h-[17px] w-[17px]" strokeWidth={1.9} />
+                  <Sun
+                    key="sun"
+                    className="m3-theme-icon-morph h-[17px] w-[17px]"
+                    strokeWidth={1.9}
+                  />
                 ) : (
-                  <Moon className="h-[17px] w-[17px]" strokeWidth={1.9} />
+                  <Moon
+                    key="moon"
+                    className="m3-theme-icon-morph h-[17px] w-[17px]"
+                    strokeWidth={1.9}
+                  />
                 )}
               </button>
 

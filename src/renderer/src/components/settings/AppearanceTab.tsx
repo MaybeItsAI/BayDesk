@@ -5,13 +5,20 @@ import type {
   FontPreference,
   UiPreferences,
 } from "../../lib/preferences";
-import type { ThemePreference } from "../../lib/theme";
+import {
+  getTransitionOriginFromEvent,
+  type ThemePreference,
+  type ThemeTransitionOrigin,
+} from "../../lib/theme";
 
 interface AppearanceTabProps {
   theme: ThemePreference;
   prefs: UiPreferences;
-  onChangeTheme: (next: ThemePreference) => void;
-  onChangePrefs: (patch: Partial<UiPreferences>) => void;
+  onChangeTheme: (next: ThemePreference, origin?: ThemeTransitionOrigin) => void;
+  onChangePrefs: (
+    patch: Partial<UiPreferences>,
+    origin?: ThemeTransitionOrigin
+  ) => void;
 }
 
 const ACCENT_OPTIONS: Array<{
@@ -118,7 +125,9 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => onChangeTheme(opt.value)}
+                onClick={(e) =>
+                  onChangeTheme(opt.value, getTransitionOriginFromEvent(e))
+                }
                 className={`m3-press group flex flex-col overflow-hidden rounded-[20px] p-2.5 text-left transition-all cursor-pointer ${
                   selected
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
@@ -204,15 +213,25 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => onChangePrefs({ accent: opt.value })}
-                className={`m3-press flex flex-col items-center gap-2 rounded-[20px] py-3 px-2 transition-all cursor-pointer ${
+                onClick={(e) =>
+                  onChangePrefs(
+                    { accent: opt.value },
+                    getTransitionOriginFromEvent(e)
+                  )
+                }
+                className={`m3-press group flex flex-col items-center gap-2 rounded-[20px] py-3 px-2 transition-all cursor-pointer ${
                   selected
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                     : "bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 {/* Pixel Wallpaper & Style Tri-Color Split Circle */}
-                <span className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full shadow-[var(--shadow-xs)]">
+                <span
+                  style={{
+                    transition: "transform 280ms var(--motion-spring-crisp)",
+                  }}
+                  className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full shadow-[var(--shadow-xs)] group-hover:scale-[1.08]"
+                >
                   <span
                     className="absolute inset-x-0 top-0 h-1/2"
                     style={{ backgroundColor: opt.topColor }}

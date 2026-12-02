@@ -758,7 +758,14 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
         )}
 
         {/* Freeform Positioned Widgets */}
-        {activeItems.map((item) => {
+        {(() => {
+          const visualOrderMap = new Map<string, number>();
+          [...activeItems]
+            .sort((a, b) => a.y - b.y || a.x - b.x)
+            .forEach((it, idx) => visualOrderMap.set(it.instanceId, Math.min(idx, 6)));
+
+          return activeItems.map((item) => {
+          const staggerIndex = visualOrderMap.get(item.instanceId) ?? 0;
           const isLifted = dragState?.instanceId === item.instanceId;
           const isResizing = resizeState?.instanceId === item.instanceId;
           const isCharging = !isLifted && chargingId === item.instanceId;
@@ -802,7 +809,8 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
               }`}
             >
               <div
-                className={`h-full w-full overflow-hidden rounded-[28px] transition-shadow duration-200 ${
+                style={{ "--stagger-i": staggerIndex } as React.CSSProperties}
+                className={`ui-stagger-item h-full w-full overflow-hidden rounded-[28px] transition-shadow duration-200 ${
                   isLifted ? "native-widget-lifted" : ""
                 }`}
               >
@@ -879,7 +887,8 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
               )}
             </div>
           );
-        })}
+          });
+        })()}
       </div>
     );
   }

@@ -24,6 +24,11 @@
     0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 14.9%,
     0.938 21.1%, 1.017 28%, 1.031 35%, 1.014 48%, 1.002 68%, 1
   );
+  /* Crisp M3 Spatial Spring (~1.6% overshoot — tactile, refined, zero wobble) */
+  --motion-spring-crisp: linear(
+    0, 0.012, 0.048 2.4%, 0.19 6%, 0.49 12.2%, 0.785 20.5%,
+    0.942 29.5%, 1.008 39%, 1.016 47%, 1.007 60%, 1.001 76%, 1
+  );
   --motion-effects: cubic-bezier(0.2, 0, 0, 1);
   --motion-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
 
@@ -1054,13 +1059,98 @@
   }
 
   .ui-view-enter {
-    animation: m3ViewEnter 220ms var(--motion-effects);
+    animation: m3ViewEnter 240ms var(--motion-effects);
     transform-origin: center top;
   }
 
   .ui-tab-enter {
-    animation: m3TabEnter 180ms var(--motion-effects);
+    animation: m3TabEnter 190ms var(--motion-effects);
     transform-origin: center top;
+  }
+
+  /* Material 3 Shared-Axis Directional Content Transitions */
+  .ui-axis-next {
+    animation: m3AxisNext 250ms var(--motion-effects);
+  }
+
+  .ui-axis-prev {
+    animation: m3AxisPrev 250ms var(--motion-effects);
+  }
+
+  .ui-axis-down {
+    animation: m3AxisDown 220ms var(--motion-effects);
+  }
+
+  .ui-axis-up {
+    animation: m3AxisUp 220ms var(--motion-effects);
+  }
+
+  /* Material 3 Hierarchical Depth Drill-In / Drill-Out */
+  .ui-drill-in {
+    animation: m3DrillIn 270ms var(--motion-effects);
+    transform-origin: center top;
+  }
+
+  .ui-drill-out {
+    animation: m3DrillOut 240ms var(--motion-effects);
+    transform-origin: center top;
+  }
+
+  /* Crisp Staggered Card Entrance */
+  .ui-stagger-item {
+    animation: m3CardStagger 350ms var(--motion-spring-crisp) both;
+    animation-delay: calc(var(--stagger-i, 0) * 26ms);
+  }
+
+  /* Tactile Icon / Chip Expressive Micro-Pop */
+  .m3-nav-icon-pop {
+    animation: m3NavIconPop 320ms var(--motion-effects);
+  }
+
+  .m3-theme-icon-morph {
+    animation: m3ThemeIconMorph 380ms var(--motion-spring-crisp);
+  }
+
+  .m3-chip-pop {
+    animation: m3ChipPop 260ms var(--motion-effects);
+  }
+
+  /* Expressive Interactive Tile / Card with Hover Lift + Press Shape Morphing */
+  .m3-tile-card {
+    border-radius: 24px;
+    transition:
+      transform 280ms var(--motion-spring-crisp),
+      border-radius 240ms var(--motion-spring-crisp),
+      box-shadow 220ms var(--motion-effects),
+      background-color 180ms var(--motion-effects);
+  }
+
+  .m3-tile-card:hover {
+    transform: translate3d(0, -2px, 0);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .m3-tile-card:active {
+    transform: translate3d(0, 0, 0) scale(0.975);
+    border-radius: 30px;
+  }
+
+  .m3-course-card {
+    transition:
+      transform 280ms var(--motion-spring-crisp),
+      border-radius 240ms var(--motion-spring-crisp),
+      box-shadow 220ms var(--motion-effects),
+      border-color 180ms var(--motion-effects);
+  }
+
+  .m3-course-card:hover {
+    transform: translate3d(0, -2px, 0);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .m3-course-card:active {
+    transform: translate3d(0, 0, 0) scale(0.98);
+    border-radius: 20px;
   }
 
   .ui-popover-enter {
@@ -1260,7 +1350,7 @@
 @keyframes m3ViewEnter {
   from {
     opacity: 0.15;
-    transform: scale(0.992);
+    transform: scale(0.988);
   }
   to {
     opacity: 1;
@@ -1271,11 +1361,123 @@
 @keyframes m3TabEnter {
   from {
     opacity: 0.25;
-    transform: scale(0.995);
+    transform: scale(0.992);
   }
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes m3AxisNext {
+  from {
+    opacity: 0.15;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m3AxisPrev {
+  from {
+    opacity: 0.15;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m3AxisDown {
+  from {
+    opacity: 0.2;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m3AxisUp {
+  from {
+    opacity: 0.2;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m3DrillIn {
+  from {
+    opacity: 0.12;
+    transform: scale(0.962);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m3DrillOut {
+  from {
+    opacity: 0.12;
+    transform: scale(1.028);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m3CardStagger {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes m3NavIconPop {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes m3ThemeIconMorph {
+  from {
+    opacity: 0.2;
+    transform: rotate(-85deg) scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes m3ChipPop {
+  0% {
+    transform: scale(0.93);
+  }
+  55% {
+    transform: scale(1.035);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
@@ -1290,11 +1492,25 @@
   }
 }
 
-/* Whole-window GPU-composited cross-fade for Light <-> Dark & palette switches */
+/* Whole-window GPU-composited View Transitions (Fallback Cross-Fade + Circular Reveal) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 260ms;
   animation-timing-function: var(--motion-effects);
+}
+
+html[data-theme-transition="ripple"]::view-transition-old(root),
+html[data-theme-transition="ripple"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition="ripple"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transition="ripple"]::view-transition-new(root) {
+  z-index: 2;
 }
 
 @media (prefers-reduced-motion: reduce) {

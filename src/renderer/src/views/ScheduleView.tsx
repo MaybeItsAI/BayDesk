@@ -38,7 +38,21 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onToast,
 }) => {
   const [mode, setMode] = useState<ScheduleViewMode>(initialMode);
+  const [modeDir, setModeDir] = useState<"initial" | "next" | "prev">("initial");
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  function handleSelectMode(next: ScheduleViewMode) {
+    if (next === mode) return;
+    setModeDir(next === "timeline" ? "next" : "prev");
+    setMode(next);
+  }
+
+  const modeMotionClass =
+    modeDir === "next"
+      ? "ui-axis-next"
+      : modeDir === "prev"
+        ? "ui-axis-prev"
+        : "";
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 60_000);
@@ -83,7 +97,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               aria-hidden="true"
               style={{
                 transform: `translate3d(${mode === "timeline" ? 100 : 0}%, 0, 0)`,
-                transition: "transform 240ms var(--motion-effects)",
+                transition: "transform 300ms var(--motion-spring-crisp)",
               }}
               className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/2)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
             />
@@ -91,7 +105,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               type="button"
               role="tab"
               aria-selected={mode === "calendar"}
-              onClick={() => setMode("calendar")}
+              onClick={() => handleSelectMode("calendar")}
               className={`relative z-10 flex h-[30px] min-w-[86px] items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
                 mode === "calendar"
                   ? "text-[var(--ink-primary)]"
@@ -105,7 +119,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               type="button"
               role="tab"
               aria-selected={mode === "timeline"}
-              onClick={() => setMode("timeline")}
+              onClick={() => handleSelectMode("timeline")}
               className={`relative z-10 flex h-[30px] min-w-[86px] items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
                 mode === "timeline"
                   ? "text-[var(--ink-primary)]"
@@ -129,7 +143,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       </div>
 
       {/* Consistent Full-Width Content Container */}
-      <div key={mode} className="ui-tab-enter min-w-0">
+      <div key={mode} className={`${modeMotionClass} min-w-0`}>
         {mode === "calendar" ? (
           <ScheduleMatrixWidget
             standalone

@@ -403,7 +403,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                 }}
                 className={`m3-press flex h-10 items-center justify-center rounded-full px-3.5 text-center transition-colors cursor-pointer ${
                   kind === "task"
-                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
+                    ? "m3-chip-pop bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
                     : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
                 }`}
               >
@@ -422,7 +422,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                 }}
                 className={`m3-press flex h-10 items-center justify-center rounded-full px-3.5 text-center transition-colors cursor-pointer ${
                   kind === "event"
-                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
+                    ? "m3-chip-pop bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
                     : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
                 }`}
               >
@@ -442,7 +442,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                 <label className="mb-2 block text-[12px] font-semibold text-[var(--ink-muted)]">
                   标签
                 </label>
-                <div className="flex flex-wrap gap-1.5">
+                <div key={kind} className="ui-tab-enter flex flex-wrap gap-1.5">
                   {visibleTags.map((tag) => {
                     const active = selectedTags.includes(tag.name);
                     const tone = getTagToneByColor(tag.color);
@@ -453,7 +453,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                         onClick={() => toggleTag(tag.name)}
                         className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] transition-all cursor-pointer ${
                           active
-                            ? "font-semibold"
+                            ? "m3-chip-pop font-semibold"
                             : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
                         }`}
                         style={

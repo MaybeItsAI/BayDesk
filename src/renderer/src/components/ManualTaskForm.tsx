@@ -319,7 +319,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
           onClick={() => handleSelectKind("task")}
           className={`m3-press flex h-10 items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-all cursor-pointer ${
             kind === "task"
-              ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
+              ? "m3-chip-pop bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
               : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
         >
@@ -330,7 +330,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
           onClick={() => handleSelectKind("event")}
           className={`m3-press flex h-10 items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-all cursor-pointer ${
             kind === "event"
-              ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
+              ? "m3-chip-pop bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-1.5 ring-[var(--accent)]/40"
               : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
           }`}
         >
@@ -339,7 +339,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
       </div>
 
       {/* Kind-Specific Category Pills */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div key={kind} className="ui-tab-enter flex flex-wrap items-center gap-1.5">
         {visibleCategories.map((cat) => {
           const active = category === cat.name;
           const tone = getTagToneByColor(cat.color);
@@ -349,9 +349,9 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
               type="button"
               onClick={() => handleSelectCategory(cat.name)}
               style={active ? { backgroundColor: tone.bg, color: tone.ink } : undefined}
-              className={`apple-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] transition-colors cursor-pointer ${
+              className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] transition-colors cursor-pointer ${
                 active
-                  ? "font-semibold ring-1 ring-current/15"
+                  ? "m3-chip-pop font-semibold ring-1 ring-current/15"
                   : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
               }`}
             >

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -124,6 +124,9 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
   onToast,
 }) => {
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
+  const [navTransition, setNavTransition] = useState<
+    "initial" | "drill-in" | "drill-out" | "axis-next" | "axis-prev"
+  >("initial");
   const [configuringModules, setConfiguringModules] = useState(false);
 
   const allModules = useMemo(() => getRegisteredWorkspaceModules(), []);
@@ -136,12 +139,31 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     [allModules, resolvedEnabledIds]
   );
 
+  const navigateModule = useCallback(
+    (nextId: string | null) => {
+      setActiveModuleId((cur) => {
+        if (nextId === cur) return cur;
+        if (nextId === null) {
+          setNavTransition("drill-out");
+        } else if (cur === null) {
+          setNavTransition("drill-in");
+        } else {
+          const curIdx = visibleModules.findIndex((m) => m.id === cur);
+          const nextIdx = visibleModules.findIndex((m) => m.id === nextId);
+          setNavTransition(nextIdx >= curIdx ? "axis-next" : "axis-prev");
+        }
+        return nextId;
+      });
+    },
+    [visibleModules]
+  );
+
   // If the active module gets disabled, return to launcher gracefully
   useEffect(() => {
     if (activeModuleId && !resolvedEnabledIds.includes(activeModuleId)) {
-      setActiveModuleId(null);
+      navigateModule(null);
     }
-  }, [activeModuleId, resolvedEnabledIds]);
+  }, [activeModuleId, resolvedEnabledIds, navigateModule]);
 
   const moduleCtx: WorkspaceModuleContext = useMemo(
     () => ({
@@ -165,7 +187,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
       onNavigateToSchedule,
       onNavigateToScheduleDay,
       onNavigateToFiles: onOpenFilesView,
-      onOpenModule: setActiveModuleId,
+      onOpenModule: navigateModule,
       onToast,
     }),
     [
@@ -189,6 +211,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
       onNavigateToSchedule,
       onNavigateToScheduleDay,
       onOpenFilesView,
+      navigateModule,
       onToast,
     ]
   );
@@ -357,7 +380,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     setDraggingFile(false);
     const files = Array.from(e.dataTransfer.files);
     if (files.length === 0) return;
-    setActiveModuleId("files");
+    navigateModule("files");
     const paths = files.map((f) => window.baydesk.getPathForFile(f)).filter(Boolean);
     await ingestPaths(paths);
   }
@@ -409,6 +432,18 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     ? allModules.find((m) => m.id === activeModuleId) ?? null
     : null;
 
+  const moduleEnterClass =
+    navTransition === "drill-in"
+      ? "ui-drill-in"
+      : navTransition === "axis-next"
+        ? "ui-axis-next"
+        : navTransition === "axis-prev"
+          ? "ui-axis-prev"
+          : "ui-tab-enter";
+
+  const launcherEnterClass =
+    navTransition === "drill-out" ? "ui-drill-out" : "";
+
   function toggleModuleEnabled(id: string) {
     if (!onChangeEnabledModules) return;
     const isEnabled = resolvedEnabledIds.includes(id);
@@ -457,13 +492,16 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
             <button
               type="button"
               data-widget-control="true"
-              onClick={() => setActiveModuleId(null)}
+              onClick={() => navigateModule(null)}
               className="m3-press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-tonal)] pr-3 pl-2.5 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.2} />
               <span>工作区</span>
             </button>
-            <h3 className="truncate text-[15.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
+            <h3
+              key={activeModuleDef.id}
+              className="ui-tab-enter truncate text-[15.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
+            >
               {activeModuleDef.title}
             </h3>
           </div>
@@ -481,14 +519,19 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                   type="button"
                   title={mod.title}
                   aria-label={mod.title}
-                  onClick={() => setActiveModuleId(mod.id)}
+                  onClick={() => navigateModule(mod.id)}
                   className={`m3-press flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
                     isCurrent
                       ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
                       : "text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
-                  {renderModuleIcon(mod.id, "h-3.5 w-3.5")}
+                  <span
+                    key={isCurrent ? "on" : "off"}
+                    className={isCurrent ? "m3-nav-icon-pop" : ""}
+                  >
+                    {renderModuleIcon(mod.id, "h-3.5 w-3.5")}
+                  </span>
                 </button>
               );
             })}
@@ -529,10 +572,13 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
       )}
 
       {/* Main Content Area */}
-      <div data-no-drag="true" className="flex min-h-0 flex-1 flex-col">
+      <div data-no-drag="true" className="flex min-h-0 flex-1 flex-col overflow-x-hidden">
         {/* ======================== LAUNCHER HUB VIEW ======================== */}
         {!activeModuleDef && (
-          <div key="launcher" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3.5">
+          <div
+            key="launcher"
+            className={`${launcherEnterClass} flex min-h-0 flex-1 flex-col gap-3.5`}
+          >
             {/* Inline Module Customization Bar */}
             {configuringModules && onChangeEnabledModules && (
               <div className="shrink-0 rounded-[20px] bg-[var(--surface-subtle)] p-3">
@@ -566,7 +612,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 {liveFocusedTask && (
                   <button
                     type="button"
-                    onClick={() => setActiveModuleId("homework")}
+                    onClick={() => navigateModule("homework")}
                     className="m3-press inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--surface-primary-container)] py-1.5 pr-3.5 pl-2.5 text-[12px] font-semibold text-[var(--surface-primary-on-container)] cursor-pointer"
                   >
                     <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" />
@@ -576,7 +622,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 {reviewTasks.length + reviewFiles.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setActiveModuleId("review")}
+                    onClick={() => navigateModule("review")}
                     className="m3-press inline-flex items-center gap-1.5 rounded-full bg-[var(--tone-amber-bg)] px-3 py-1.5 text-[12px] font-semibold text-[var(--tone-amber-ink)] cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5" strokeWidth={2.1} />
@@ -589,21 +635,33 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
             )}
 
             {/* Modular Material You Tile Buttons Grid */}
-            <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+            <div className="min-h-0 flex-1 overflow-y-auto px-0.5 pt-1 pb-1.5">
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                {visibleModules.map((mod) => {
+                {visibleModules.map((mod, idx) => {
                   const tonal = WORKSPACE_TONAL_TOKENS[mod.tonal];
                   const metric = mod.getMetric(moduleCtx);
                   return (
                     <button
                       key={mod.id}
                       type="button"
-                      onClick={() => setActiveModuleId(mod.id)}
-                      style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-                      className="m3-press group relative flex min-h-[112px] flex-col justify-between rounded-[24px] p-5 text-left transition-shadow hover:shadow-[var(--shadow-card-hover)] cursor-pointer"
+                      onClick={() => navigateModule(mod.id)}
+                      style={
+                        {
+                          backgroundColor: tonal.bg,
+                          color: tonal.ink,
+                          "--stagger-i": Math.min(idx, 6),
+                        } as React.CSSProperties
+                      }
+                      className="m3-tile-card ui-stagger-item group relative flex min-h-[112px] flex-col justify-between p-5 text-left cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-white/70 text-current shadow-[var(--shadow-xs)] dark:bg-black/25">
+                        <span
+                          style={{
+                            transition:
+                              "transform 280ms var(--motion-spring-crisp)",
+                          }}
+                          className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-white/70 text-current shadow-[var(--shadow-xs)] group-hover:scale-[1.08] dark:bg-black/25"
+                        >
                           {renderModuleIcon(mod.id, "h-5 w-5")}
                         </span>
 
@@ -622,7 +680,11 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                             </span>
                           )}
                           <ArrowUpRight
-                            className="h-4 w-4 opacity-45 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-90"
+                            style={{
+                              transition:
+                                "transform 240ms var(--motion-spring-crisp), opacity 180ms ease",
+                            }}
+                            className="h-4 w-4 opacity-45 group-hover:translate-x-[2px] group-hover:-translate-y-[2px] group-hover:opacity-95"
                             strokeWidth={2.2}
                           />
                         </div>
@@ -639,9 +701,19 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfiguringModules(true)}
-                  className="m3-press flex min-h-[112px] flex-col justify-between rounded-[24px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)] p-5 text-left text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  style={
+                    {
+                      "--stagger-i": Math.min(visibleModules.length, 6),
+                    } as React.CSSProperties
+                  }
+                  className="m3-tile-card ui-stagger-item group flex min-h-[112px] flex-col justify-between border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)] p-5 text-left text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-[var(--surface-card)] text-[var(--accent)] shadow-[var(--shadow-xs)]">
+                  <span
+                    style={{
+                      transition: "transform 280ms var(--motion-spring-crisp)",
+                    }}
+                    className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-[var(--surface-card)] text-[var(--accent)] shadow-[var(--shadow-xs)] group-hover:scale-[1.08]"
+                  >
                     <Puzzle className="h-5 w-5" strokeWidth={2} />
                   </span>
                   <div className="mt-4 text-[15px] font-bold tracking-[-0.015em] text-[var(--ink-primary)]">
@@ -655,7 +727,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
 
         {/* ======================== MODULE 1: 作业聚焦 ======================== */}
         {activeModuleId === "homework" && (
-          <div key="homework" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3">
+          <div key="homework" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
               {homeworkTasks.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2.5 rounded-[22px] bg-[var(--surface-subtle)] px-4 text-center">
@@ -821,7 +893,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               backgroundColor: "var(--surface-note-bg)",
               color: "var(--surface-note-ink)",
             }}
-            className="ui-tab-enter flex min-h-0 flex-1 flex-col rounded-[22px] p-4.5"
+            className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col rounded-[22px] p-4.5`}
           >
             <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
@@ -909,7 +981,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
 
         {/* ======================== MODULE 3: 文件快归 ======================== */}
         {activeModuleId === "files" && (
-          <div key="files" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3">
+          <div key="files" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
               {inboxItems.slice(0, 3).map((cand) => (
                 <div
@@ -1000,7 +1072,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
 
         {/* ======================== MODULE 4: 时间负载 ======================== */}
         {activeModuleId === "workload" && (
-          <div key="workload" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-4">
+          <div key="workload" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-4`}>
             <div className="m3-card-tertiary shrink-0 rounded-[22px] p-4.5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-baseline gap-2">
@@ -1125,7 +1197,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
 
         {/* ======================== MODULE 5: AI 待确认 ======================== */}
         {activeModuleId === "review" && (
-          <div key="review" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3">
+          <div key="review" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             {reviewTasks.length === 0 && reviewFiles.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 rounded-[22px] bg-[var(--surface-subtle)] text-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]">
@@ -1197,7 +1269,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
 
         {/* ======================== MODULE 6: 课程速览 ======================== */}
         {activeModuleId === "courses" && (
-          <div key="courses" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3">
+          <div key="courses" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             {courses.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-2.5 rounded-[22px] bg-[var(--surface-subtle)] text-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
