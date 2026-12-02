@@ -211,8 +211,17 @@ test("2D freeform grid engine preserves whitespace, resolves collisions without 
   assert.equal(added.type, "course");
   assert.equal(normalized.some((it) => rectsOverlap(it, added)), false);
 
-  // Default layout is overlap-free & narrow projection is overlap-free
+  // Default layout is overlap-free, 5:7 flush-aligned, & narrow projection is overlap-free
   const defaults = createDefaultGridLayout();
+  assert.deepEqual(
+    defaults.map((w) => [w.type, w.x, w.y, w.w, w.h]),
+    [
+      ["hero", 0, 0, 5, 2],
+      ["board", 0, 2, 5, 4],
+      ["schedule", 0, 6, 5, 6],
+      ["workspace", 5, 0, 7, 12],
+    ]
+  );
   for (let i = 0; i < defaults.length; i++) {
     for (let j = i + 1; j < defaults.length; j++) {
       assert.equal(rectsOverlap(defaults[i], defaults[j]), false);
@@ -264,6 +273,22 @@ test("BayDeskStore persists scratchpad notes with pin-first ordering and backup 
     assert.equal(reloaded.getNotes().length, 2);
     assert.equal(reloaded.deleteNote("n1"), true);
     assert.equal(reloaded.getNotes().length, 1);
+
+    // Course metadata (icon & semester) persists and round-trips through backup
+    reloaded.updateCourses(["线性代数"]);
+    reloaded.updateCourseMetas({
+      线性代数: { icon: "sigma", semester: "2026 秋" },
+    });
+    const reloaded2 = new BayDeskStore(dir, NOOP_CIPHER, "0.5.0");
+    assert.deepEqual(reloaded2.getSnapshot().settings.courseMetas, {
+      线性代数: { icon: "sigma", semester: "2026 秋" },
+    });
+    const metaBackup = parseBackupPayload(
+      JSON.stringify(createBackupPayload(reloaded2.getSnapshot()))
+    );
+    assert.deepEqual(metaBackup.courseMetas, {
+      线性代数: { icon: "sigma", semester: "2026 秋" },
+    });
 
     // Backward compatibility with legacy backup lacking notes field
     const legacy = parseBackupPayload(

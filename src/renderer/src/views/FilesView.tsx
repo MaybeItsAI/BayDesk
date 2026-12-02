@@ -27,9 +27,7 @@ interface FilesViewProps {
   archives: ArchiveRecord[];
   inboxItems: InboxCandidate[];
   courses: string[];
-  selectedCourse: string | null;
   searchQuery: string;
-  onSelectCourse: (course: string | null) => void;
   onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
 }
 
@@ -61,11 +59,10 @@ export const FilesView: React.FC<FilesViewProps> = ({
   archives,
   inboxItems,
   courses,
-  selectedCourse,
   searchQuery,
-  onSelectCourse,
   onToast,
 }) => {
+  const [selectedFileType, setSelectedFileType] = useState<FileCategory | null>(null);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -86,11 +83,11 @@ export const FilesView: React.FC<FilesViewProps> = ({
     return list;
   }, [courses]);
 
-  const courseCounts = useMemo(() => {
-    const map = new Map<string, number>();
+  const fileTypeCounts = useMemo(() => {
+    const map = new Map<FileCategory, number>();
     for (const rec of archives) {
-      if (rec.status === "archived" && rec.course) {
-        map.set(rec.course, (map.get(rec.course) ?? 0) + 1);
+      if (rec.status === "archived") {
+        map.set(rec.fileType, (map.get(rec.fileType) ?? 0) + 1);
       }
     }
     return map;
@@ -98,7 +95,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
 
   const filtered = useMemo(() => {
     return archives.filter((a) => {
-      if (selectedCourse && a.course !== selectedCourse) return false;
+      if (selectedFileType && a.fileType !== selectedFileType) return false;
       if (!q) return true;
       return (
         a.originalName.toLowerCase().includes(q) ||
@@ -106,7 +103,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
         (a.course ?? "").toLowerCase().includes(q)
       );
     });
-  }, [archives, selectedCourse, q]);
+  }, [archives, selectedFileType, q]);
 
   const pendingReviews = useMemo(
     () => filtered.filter((a) => a.status === "needs_review"),
@@ -234,14 +231,14 @@ export const FilesView: React.FC<FilesViewProps> = ({
       onDrop={handleDrop}
       className="relative mx-auto flex min-h-full max-w-[1180px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7"
     >
-      {/* Clean Filter Pill Bar + Import Button */}
+      {/* Atomic File-Type Filter Pill Bar + Import Button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => onSelectCourse(null)}
+            onClick={() => setSelectedFileType(null)}
             className={`m3-press h-9 rounded-full px-4 text-[13px] transition-colors cursor-pointer ${
-              selectedCourse === null
+              selectedFileType === null
                 ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
                 : "bg-[var(--surface-card)] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
             }`}
@@ -249,28 +246,23 @@ export const FilesView: React.FC<FilesViewProps> = ({
             全部
           </button>
 
-          {courses.map((course, idx) => {
-            const active = selectedCourse === course;
-            const tonal = getTonalSurface(course, courses, idx);
-            const count = courseCounts.get(course) ?? 0;
+          {(["Slides", "Assignment", "Ref", "Unknown"] as const).map((cat) => {
+            const active = selectedFileType === cat;
+            const count = fileTypeCounts.get(cat) ?? 0;
+            if (cat === "Unknown" && count === 0) return null;
 
             return (
               <button
-                key={course}
+                key={cat}
                 type="button"
-                onClick={() => onSelectCourse(active ? null : course)}
+                onClick={() => setSelectedFileType(active ? null : cat)}
                 className={`m3-press inline-flex h-9 items-center gap-2 rounded-full px-4 text-[13px] transition-colors cursor-pointer ${
                   active
-                    ? "font-semibold"
+                    ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
                     : "bg-[var(--surface-card)] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
                 }`}
-                style={active ? { backgroundColor: tonal.bg, color: tonal.ink } : undefined}
               >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: tonal.bar }}
-                />
-                <span>{course}</span>
+                <span>{FILE_TYPE_LABELS[cat]}</span>
                 <span className="tabular-nums text-[11.5px] opacity-65">{count}</span>
               </button>
             );

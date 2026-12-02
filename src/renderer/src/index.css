@@ -784,10 +784,7 @@
     border: 1px solid var(--widget-edge);
     border-radius: 28px;
     box-shadow: var(--shadow-widget);
-    transition:
-      box-shadow 260ms var(--motion-effects),
-      background-color 220ms var(--motion-effects),
-      border-color 220ms var(--motion-effects);
+    transition: box-shadow 240ms var(--motion-effects);
   }
 
   .native-widget-tonal {
@@ -795,8 +792,7 @@
     border-radius: 28px;
     box-shadow: var(--shadow-widget-tonal);
     transition:
-      box-shadow 260ms var(--motion-effects),
-      background-color 220ms var(--motion-effects),
+      box-shadow 240ms var(--motion-effects),
       opacity 180ms ease;
   }
 
@@ -1299,6 +1295,15 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Atomic Light <-> Dark theme & palette flip: suppresses per-box staggered CSS transitions */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+  animation: none !important;
 }
 
 ::-webkit-scrollbar {

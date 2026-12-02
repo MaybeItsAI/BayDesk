@@ -504,52 +504,59 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
       <WidgetHeader
         title="今日看板"
         count={todoItems.length + ongoingItems.length}
-        className="mb-3"
+        className={isNarrow ? "mb-2.5" : "mb-3"}
         actions={
-          <>
-            {isNarrow && (
-              <div data-widget-control="true" className="ui-segmented relative grid grid-cols-3">
-                <span
-                  aria-hidden="true"
-                  style={{
-                    transform: `translate3d(${Math.max(0, activeLaneIdx) * 100}%, 0, 0)`,
-                    transition: "transform 280ms var(--motion-spatial)",
-                  }}
-                  className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
-                />
-                {lanes.map((lane) => (
-                  <button
-                    key={lane.key}
-                    type="button"
-                    onClick={() => setNarrowLane(lane.key)}
-                    className={`relative z-10 h-[26px] rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
-                      narrowLane === lane.key
-                        ? "text-[var(--ink-primary)]"
-                        : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                    }`}
-                  >
-                    {lane.key === "todo"
-                      ? `待做 ${lane.items.length}`
-                      : lane.key === "ongoing"
-                        ? `进行 ${lane.items.length}`
-                        : `完成 ${lane.items.length}`}
-                  </button>
-                ))}
-              </div>
-            )}
-            <WidgetIconButton label="新建待办" onClick={onQuickCreate}>
-              <Plus className="h-[17px] w-[17px]" strokeWidth={2.1} />
-            </WidgetIconButton>
-          </>
+          <WidgetIconButton label="新建待办" onClick={onQuickCreate}>
+            <Plus className="h-[17px] w-[17px]" strokeWidth={2.1} />
+          </WidgetIconButton>
         }
       />
+
+      {isNarrow && (
+        <div
+          data-widget-control="true"
+          className="ui-segmented relative mb-3 grid w-full shrink-0 grid-cols-3"
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(${Math.max(0, activeLaneIdx) * 100}%, 0, 0)`,
+              transition: "transform 280ms var(--motion-spatial)",
+            }}
+            className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
+          />
+          {lanes.map((lane) => (
+            <button
+              key={lane.key}
+              type="button"
+              onClick={() => setNarrowLane(lane.key)}
+              className={`relative z-10 flex h-[28px] items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
+                narrowLane === lane.key
+                  ? "text-[var(--ink-primary)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              }`}
+            >
+              <span>
+                {lane.key === "todo"
+                  ? "待做"
+                  : lane.key === "ongoing"
+                    ? "进行中"
+                    : "已完成"}
+              </span>
+              <span className="tabular-nums text-[11px] opacity-70">
+                {lane.items.length}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {isNarrow ? (
         <div
           data-no-drag="true"
           className="flex min-h-0 flex-1 flex-col rounded-[20px] bg-[var(--surface-subtle)] p-2.5"
         >
-          <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
             {currentNarrowLane.items.length === 0 ? (
               <div className="flex h-full items-center justify-center text-[12.5px] text-[var(--ink-faint)]">
                 {currentNarrowLane.emptyText}

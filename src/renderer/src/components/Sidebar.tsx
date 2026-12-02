@@ -1,8 +1,7 @@
 import React from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import appIcon from "../assets/app-icon.png";
 import { APP_SHORTCUT_SPECS } from "../lib/appShortcuts";
-import { getTonalSurface } from "../lib/palette";
 import { formatShortcut } from "../lib/shortcut";
 import {
   CalendarNavIcon,
@@ -16,50 +15,21 @@ export type NavKey = "overview" | "courses" | "schedule" | "files";
 interface SidebarProps {
   nav: NavKey;
   isMac: boolean;
-  courses: string[];
-  courseTaskCounts: ReadonlyMap<string, number>;
-  selectedCourse: string | null;
-  showCourses: boolean;
   pendingReviewTasksCount: number;
   pendingReviewFilesCount: number;
-  hasApiKey: boolean;
-  settingsOpen: boolean;
-  launcherShortcut: string;
-  userDisplayName?: string;
+  createShortcutLabel?: string;
   onSelectNav: (nav: NavKey) => void;
-  onToggleCourse: (course: string) => void;
-  onClearCourse: () => void;
   onOpenCreate: () => void;
-  onOpenSettings: () => void;
-  onOpenShortcutsHelp: () => void;
-  onToggleLauncher: () => void;
   onToggleMaximize: () => void;
-}
-
-function getCourseMonogram(course: string): string {
-  const trimmed = course.trim();
-  if (!trimmed) return "课";
-  // If ASCII letters/digits, take up to 2 uppercase characters
-  if (/^[A-Za-z0-9]/.test(trimmed)) {
-    return trimmed.slice(0, 2).toUpperCase();
-  }
-  return trimmed.slice(0, 1);
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   nav,
   isMac,
-  courses,
-  courseTaskCounts,
-  selectedCourse,
-  showCourses,
   pendingReviewTasksCount,
   pendingReviewFilesCount,
-  hasApiKey,
-  userDisplayName,
+  createShortcutLabel,
   onSelectNav,
-  onToggleCourse,
-  onClearCourse,
   onOpenCreate,
   onToggleMaximize,
 }) => {
@@ -106,8 +76,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     navItems.findIndex((i) => i.key === nav)
   );
 
+  const fabShortcut =
+    createShortcutLabel ?? formatShortcut(APP_SHORTCUT_SPECS.createNew, isMac);
+
   return (
-    <aside className="flex w-[84px] shrink-0 flex-col items-center bg-[var(--sidebar-bg)] pb-4 transition-colors duration-250 select-none">
+    <aside className="flex w-[84px] shrink-0 flex-col items-center bg-[var(--sidebar-bg)] pb-4 select-none">
       {/* Brand Mark / Window Drag Area */}
       <div
         onDoubleClick={onToggleMaximize}
@@ -133,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={onOpenCreate}
-          title={`新建 (${formatShortcut(APP_SHORTCUT_SPECS.createNew, isMac)})`}
+          title={`新建 (${fabShortcut})`}
           aria-label="新建"
           aria-keyshortcuts="Control+N Meta+N"
           className="m3-fab h-[48px] w-[48px]"
@@ -203,61 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
-      {/* Material You Course Filter Squircles */}
-      {showCourses && courses.length > 0 ? (
-        <div className="mt-3 flex min-h-0 w-full flex-1 flex-col items-center pt-3">
-          <div className="mb-3 h-px w-8 shrink-0 bg-[var(--sidebar-divider)]" />
-
-          {selectedCourse && (
-            <button
-              type="button"
-              onClick={onClearCourse}
-              title="清除课程筛选"
-              aria-label="清除课程筛选"
-              className="m3-press mb-2 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
-            >
-              <X className="h-3.5 w-3.5" strokeWidth={2.3} />
-            </button>
-          )}
-
-          <div className="flex w-full flex-1 flex-col items-center gap-2.5 overflow-y-auto py-1">
-            {courses.map((course, idx) => {
-              const active = selectedCourse === course;
-              const tonal = getTonalSurface(course, courses, idx);
-              const count = courseTaskCounts.get(course) ?? 0;
-
-              return (
-                <button
-                  key={course}
-                  type="button"
-                  onClick={() => onToggleCourse(course)}
-                  title={count > 0 ? `${course} · ${count} 项待办` : course}
-                  aria-label={course}
-                  style={{
-                    backgroundColor: tonal.bg,
-                    color: tonal.ink,
-                  }}
-                  className={`m3-press relative flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center text-[12.5px] font-bold transition-all ${
-                    active
-                      ? "rounded-full ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--sidebar-bg)]"
-                      : "rounded-[13px] opacity-90 hover:rounded-[16px] hover:opacity-100"
-                  }`}
-                >
-                  <span>{getCourseMonogram(course)}</span>
-                  {count > 0 && (
-                    <span
-                      style={{ backgroundColor: tonal.bar }}
-                      className="absolute -right-[2px] -bottom-[2px] h-2.5 w-2.5 rounded-full ring-2 ring-[var(--sidebar-bg)]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <div className="flex-1" />
-      )}
+      <div className="flex-1" />
     </aside>
   );
 };

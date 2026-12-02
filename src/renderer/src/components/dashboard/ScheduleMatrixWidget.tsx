@@ -37,6 +37,7 @@ interface ScheduleMatrixWidgetProps {
   selectedTaskId: string | null;
   initialMode?: ScheduleMatrixMode;
   standalone?: boolean;
+  compact?: boolean;
   headerLeftExtra?: React.ReactNode;
   onSelectTask: (taskId: string) => void;
   onQuickCreateForDate: (dateYmd: string) => void;
@@ -176,6 +177,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
   selectedTaskId,
   initialMode = "3day",
   standalone = false,
+  compact = false,
   headerLeftExtra,
   onSelectTask,
   onQuickCreateForDate,
@@ -532,22 +534,22 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
       }`}
     >
       {/* Editorial Google Calendar Header */}
-      <div className="mb-3 flex shrink-0 items-center justify-between gap-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <h3 className="text-[16px] font-semibold tracking-[-0.018em] text-[var(--ink-primary)]">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="shrink-0 text-[16px] font-semibold tracking-[-0.018em] text-[var(--ink-primary)]">
             日程
           </h3>
           {headerLeftExtra}
 
           <div
             data-widget-control="true"
-            className="flex items-center gap-0.5 rounded-full bg-[var(--surface-tonal)] px-1 py-0.5"
+            className="flex min-w-0 items-center gap-0.5 rounded-full bg-[var(--surface-tonal)] px-1 py-0.5"
           >
             <button
               type="button"
               onClick={() => stepCursor(-1)}
               aria-label="上一周期"
-              className="m3-press flex h-6.5 w-6.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)]/70 hover:text-[var(--ink-primary)] cursor-pointer"
+              className="m3-press flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)]/70 hover:text-[var(--ink-primary)] cursor-pointer"
             >
               <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.1} />
             </button>
@@ -555,7 +557,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
               type="button"
               onClick={() => setCursor(new Date(nowMs))}
               title="回到今天"
-              className="m3-press tabular-nums px-1.5 text-[12px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+              className="m3-press tabular-nums truncate px-1 text-[11.5px] font-semibold whitespace-nowrap text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
             >
               {periodLabel}
             </button>
@@ -563,14 +565,14 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
               type="button"
               onClick={() => stepCursor(1)}
               aria-label="下一周期"
-              className="m3-press flex h-6.5 w-6.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)]/70 hover:text-[var(--ink-primary)] cursor-pointer"
+              className="m3-press flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)]/70 hover:text-[var(--ink-primary)] cursor-pointer"
             >
               <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.1} />
             </button>
           </div>
         </div>
 
-        <div data-widget-control="true" className="flex shrink-0 items-center gap-1.5">
+        <div data-widget-control="true" className="flex shrink-0 items-center gap-1">
           <div className="ui-segmented relative grid grid-cols-3">
             <span
               aria-hidden="true"
@@ -587,7 +589,9 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                   key={opt.key}
                   type="button"
                   onClick={() => setMode(opt.key)}
-                  className={`relative z-10 h-[28px] min-w-[42px] rounded-full px-3 text-[12px] font-semibold transition-colors cursor-pointer ${
+                  className={`relative z-10 h-[26px] rounded-full text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                    compact ? "min-w-[34px] px-2" : "min-w-[42px] px-3"
+                  } ${
                     active
                       ? "text-[var(--ink-primary)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"

@@ -4,14 +4,19 @@ import assert from "node:assert/strict";
 import {
   APP_SHORTCUT_DEFS,
   bindAppShortcuts,
+  detectAppShortcutConflict,
+  resolveAppShortcutDefs,
 } from "../src/renderer/src/lib/appShortcuts.ts";
 import {
   formatShortcut,
   groupShortcutRows,
   isEditableTarget,
+  keyboardEventToShortcutSpec,
   matchesShortcut,
+  parseElectronAcceleratorToSpec,
   resolveSearchEscapeAction,
   resolveShortcut,
+  shortcutSpecToElectronAccelerator,
   type Shortcut,
 } from "../src/renderer/src/lib/shortcut.ts";
 
@@ -322,4 +327,74 @@ test("APP_SHORTCUT_DEFS blocks Ctrl+K when an overlay is open while allowing sel
     resolveShortcut({ key: "?", shiftKey: true, target: BODY }, registry, { overlayOpen: true })?.id,
     "showShortcuts"
   );
+});
+
+test("custom shortcuts detect in-app, global launcher, and reserved OS/editing conflicts", () => {
+  const defs = resolveAppShortcutDefs({
+    createNew: { key: "j", mod: true },
+  });
+  assert.equal(defs.find((d) => d.id === "createNew")?.spec.key, "j");
+
+  // Conflicts with another app shortcut (openSettings = Mod+,)
+  const appConflict = detectAppShortcutConflict(
+    "createNew",
+    { key: ",", mod: true },
+    defs,
+    "CommandOrControl+Shift+B"
+  );
+  assert.equal(appConflict.ok, false);
+  if (!appConflict.ok) {
+    assert.equal(appConflict.conflictWith, "openSettings");
+  }
+
+  // Conflicts with global Quick Launcher shortcut
+  const globalConflict = detectAppShortcutConflict(
+    "createNew",
+    { key: "b", mod: true, shift: true },
+    defs,
+    "CommandOrControl+Shift+B"
+  );
+  assert.equal(globalConflict.ok, false);
+  if (!globalConflict.ok) {
+    assert.equal(globalConflict.conflictWith, "globalLauncher");
+  }
+
+  // Reserved editing shortcut (Ctrl/Cmd + C) is rejected
+  const reservedConflict = detectAppShortcutConflict(
+    "createNew",
+    { key: "c", mod: true },
+    defs,
+    "CommandOrControl+Shift+B"
+  );
+  assert.equal(reservedConflict.ok, false);
+
+  // Bare letter without modifier is rejected
+  const bareLetter = detectAppShortcutConflict(
+    "createNew",
+    { key: "a" },
+    defs,
+    "CommandOrControl+Shift+B"
+  );
+  assert.equal(bareLetter.ok, false);
+
+  // Clean custom combo succeeds and converts cleanly to Electron accelerator
+  const cleanSpec = keyboardEventToShortcutSpec({
+    key: "L",
+    ctrlKey: true,
+    shiftKey: true,
+  });
+  assert.deepEqual(cleanSpec, { key: "l", mod: true, shift: true });
+  assert.equal(
+    detectAppShortcutConflict("createNew", cleanSpec!, defs, "CommandOrControl+Shift+B").ok,
+    true
+  );
+  assert.equal(
+    shortcutSpecToElectronAccelerator(cleanSpec!),
+    "CommandOrControl+Shift+L"
+  );
+  assert.deepEqual(parseElectronAcceleratorToSpec("CommandOrControl+Shift+L"), {
+    key: "l",
+    mod: true,
+    shift: true,
+  });
 });

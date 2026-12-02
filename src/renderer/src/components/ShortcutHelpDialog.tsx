@@ -12,6 +12,7 @@ interface ShortcutHelpDialogProps {
   shortcuts: readonly ShortcutDescriptor[];
   isMac: boolean;
   onClose: () => void;
+  onOpenCustomize?: () => void;
 }
 
 export const ShortcutHelpDialog: React.FC<ShortcutHelpDialogProps> = ({
@@ -19,6 +20,7 @@ export const ShortcutHelpDialog: React.FC<ShortcutHelpDialogProps> = ({
   shortcuts,
   isMac,
   onClose,
+  onOpenCustomize,
 }) => {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -94,8 +96,20 @@ export const ShortcutHelpDialog: React.FC<ShortcutHelpDialogProps> = ({
           ))}
         </div>
 
-        <div className="shrink-0 border-t border-[var(--border-subtle)] px-6 py-2.5 text-[12px] text-[var(--ink-muted)] select-none">
-          按 Esc 关闭
+        <div className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] px-6 py-2.5 text-[12px] text-[var(--ink-muted)] select-none">
+          <span>按 Esc 关闭</span>
+          {onOpenCustomize && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenCustomize();
+              }}
+              className="font-semibold text-[var(--accent-ink)] hover:underline cursor-pointer"
+            >
+              自定义快捷键
+            </button>
+          )}
         </div>
       </div>
     </div>

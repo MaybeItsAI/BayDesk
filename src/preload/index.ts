@@ -6,6 +6,7 @@ import type {
   CommitBatchResult,
   CommitNoticeDecision,
   ConnectionTestResult,
+  CourseMeta,
   CourseScheduleItem,
   CreateTaskPayload,
   EventTag,
@@ -111,6 +112,7 @@ export interface BayDeskApi {
   }) => Promise<AppSettings>;
   testAiConnection: () => Promise<ConnectionTestResult>;
   updateCourses: (courses: string[]) => Promise<AppSettings>;
+  updateCourseMetas: (metas: Record<string, CourseMeta>) => Promise<AppSettings>;
   updateEventTags: (tags: EventTag[]) => Promise<AppSettings>;
   pickArchiveRoot: () => Promise<{ ok: boolean; archiveRoot?: string; canceled?: boolean }>;
   updateShortcut: (accelerator: string) => Promise<{ ok: boolean; message?: string }>;
@@ -220,6 +222,8 @@ const api: BayDeskApi = {
   updateAiSettings: (patch) => ipcRenderer.invoke("settings:updateAi", patch),
   testAiConnection: () => ipcRenderer.invoke("settings:testAi"),
   updateCourses: (courses) => ipcRenderer.invoke("settings:updateCourses", courses),
+  updateCourseMetas: (metas) =>
+    ipcRenderer.invoke("settings:updateCourseMetas", metas),
   updateEventTags: (tags) => ipcRenderer.invoke("settings:updateEventTags", tags),
   pickArchiveRoot: () => ipcRenderer.invoke("settings:pickArchiveRoot"),
   updateShortcut: (accelerator) => ipcRenderer.invoke("settings:updateShortcut", accelerator),

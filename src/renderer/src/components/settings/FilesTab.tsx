@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { Download, FolderPlus, Plus, Upload, X } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import type { AppSettings } from "../../../../shared/types";
-import { getCourseTone } from "../../lib/palette";
 import { getFolderDisplayName, type ToastFn } from "./shared";
 
 interface FilesTabProps {
@@ -10,58 +9,14 @@ interface FilesTabProps {
 }
 
 export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
-  const [newCourse, setNewCourse] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [includeSensitiveBackup, setIncludeSensitiveBackup] = useState(false);
-
-  const canAddCourse = newCourse.trim().length > 0;
-  const inboxWatch = settings.inboxWatch ?? { enabled: false, directories: [] };
-
-  async function addCourse() {
-    const clean = newCourse.trim();
-    if (!clean) return;
-    if (settings.courses.includes(clean)) {
-      onToast("课程已存在", "warn");
-      return;
-    }
-    await window.baydesk.updateCourses([...settings.courses, clean]);
-    setNewCourse("");
-    onToast(`已添加课程：${clean}`, "success");
-  }
-
-  async function removeCourse(course: string) {
-    await window.baydesk.updateCourses(settings.courses.filter((c) => c !== course));
-  }
 
   async function pickArchiveRoot() {
     const res = await window.baydesk.pickArchiveRoot();
     if (res.ok && res.archiveRoot) {
       onToast("归档目录已更新", "success");
     }
-  }
-
-  async function toggleInboxWatch() {
-    await window.baydesk.updateInboxWatch({ enabled: !inboxWatch.enabled });
-    onToast(
-      !inboxWatch.enabled ? "已开启下载目录监听" : "已暂停目录监听",
-      "success"
-    );
-  }
-
-  async function addWatchDir() {
-    const res = await window.baydesk.pickInboxDirectory();
-    if (res.ok && res.directory) {
-      if (!inboxWatch.enabled) {
-        await window.baydesk.updateInboxWatch({ enabled: true });
-      }
-      onToast("已添加监听目录", "success");
-    }
-  }
-
-  async function removeWatchDir(dir: string) {
-    await window.baydesk.updateInboxWatch({
-      directories: inboxWatch.directories.filter((d) => d !== dir),
-    });
   }
 
   async function handleExportBackup() {
@@ -108,117 +63,6 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
         >
           更改目录
         </button>
-      </div>
-
-      {/* Watched Inbox Directories */}
-      <div className="space-y-2.5 py-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="text-[13.5px] font-[520] text-[var(--ink-primary)]">
-            下载目录监听
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={inboxWatch.enabled}
-            onClick={toggleInboxWatch}
-            className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-              inboxWatch.enabled ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]"
-            }`}
-          >
-            <span
-              className={`inline-block h-[16px] w-[16px] rounded-full bg-white shadow-xs transition-transform ${
-                inboxWatch.enabled ? "translate-x-[19px]" : "translate-x-[3px]"
-              }`}
-            />
-          </button>
-        </div>
-
-        {inboxWatch.directories.length > 0 && (
-          <div className="space-y-1.5">
-            {inboxWatch.directories.map((dir) => (
-              <div
-                key={dir}
-                className="flex items-center justify-between gap-2 rounded-[14px] bg-[var(--surface-subtle)] px-3.5 py-2 text-[12.5px]"
-              >
-                <span title={dir} className="min-w-0 truncate text-[var(--ink-secondary)]">
-                  {getFolderDisplayName(dir)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeWatchDir(dir)}
-                  aria-label="移除监听目录"
-                  className="m3-icon-btn h-6 w-6 shrink-0"
-                >
-                  <X className="h-3.5 w-3.5" strokeWidth={2} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div>
-          <button
-            type="button"
-            onClick={addWatchDir}
-            className="btn-secondary btn-sm"
-          >
-            <FolderPlus className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
-            <span>添加监听目录</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Course Folders */}
-      <div className="space-y-3 py-4">
-        <div className="text-[13.5px] font-[520] text-[var(--ink-primary)]">
-          课程目录
-        </div>
-
-        {settings.courses.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {settings.courses.map((course) => {
-              const tone = getCourseTone(course, settings.courses);
-              return (
-                <span
-                  key={course}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full pr-2 pl-3 text-[12.5px] font-semibold"
-                  style={{ backgroundColor: tone.bg, color: tone.ink }}
-                >
-                  <span>{course}</span>
-                  <button
-                    type="button"
-                    onClick={() => removeCourse(course)}
-                    aria-label={`移除 ${course}`}
-                    className="flex h-4.5 w-4.5 items-center justify-center rounded-full transition-colors hover:bg-black/10 cursor-pointer"
-                  >
-                    <X className="h-3 w-3" strokeWidth={2.2} />
-                  </button>
-                </span>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="flex items-center gap-2">
-          <input
-            value={newCourse}
-            onChange={(e) => setNewCourse(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && canAddCourse) addCourse();
-            }}
-            placeholder="输入课程名称"
-            className="ui-input flex-1"
-          />
-          <button
-            type="button"
-            disabled={!canAddCourse}
-            onClick={addCourse}
-            className="btn-secondary btn-sm shrink-0"
-          >
-            <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-            <span>添加</span>
-          </button>
-        </div>
       </div>
 
       {/* Backup & Restore */}

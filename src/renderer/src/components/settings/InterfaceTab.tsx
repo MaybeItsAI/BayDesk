@@ -1,25 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import type { AppSettings } from "../../../../shared/types";
 import type {
   DefaultNavPreference,
   DensityPreference,
   UiPreferences,
 } from "../../lib/preferences";
-import { formatShortcutLabel, type ToastFn } from "./shared";
+import type { ToastFn } from "./shared";
 
 interface InterfaceTabProps {
   settings: AppSettings;
   prefs: UiPreferences;
-  isMac: boolean;
   onChangePrefs: (patch: Partial<UiPreferences>) => void;
   onToast: ToastFn;
 }
-
-const SHORTCUT_PRESETS = [
-  "CommandOrControl+Shift+B",
-  "Alt+Shift+Space",
-  "CommandOrControl+Alt+B",
-];
 
 const DEFAULT_NAV_OPTIONS: Array<{ value: DefaultNavPreference; label: string }> = [
   { value: "overview", label: "个人看板" },
@@ -42,26 +35,12 @@ const REMIND_PRESETS = [
 export const InterfaceTab: React.FC<InterfaceTabProps> = ({
   settings,
   prefs,
-  isMac,
   onChangePrefs,
   onToast,
 }) => {
-  const [shortcutInput, setShortcutInput] = useState(settings.shortcut);
-
-  useEffect(() => {
-    setShortcutInput(settings.shortcut);
-  }, [settings.shortcut]);
-
   const remindersEnabled = settings.remindersEnabled !== false;
   const defaultRemindMinutes = settings.defaultRemindMinutes ?? [1440, 120, 30];
   const openAtLogin = Boolean(settings.openAtLogin);
-
-  async function saveShortcut(acc: string) {
-    setShortcutInput(acc);
-    const res = await window.baydesk.updateShortcut(acc);
-    if (res.ok) onToast("快捷键已更新", "success");
-    else onToast("快捷键注册失败", "warn");
-  }
 
   async function toggleReminders() {
     await window.baydesk.updateReminders({ enabled: !remindersEnabled });
@@ -132,34 +111,6 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
         </div>
       </div>
 
-      {/* Sidebar Courses Toggle */}
-      <div className="flex items-center justify-between gap-4 py-4">
-        <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
-          侧栏显示课程
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={prefs.showCoursesInSidebar}
-          onClick={() =>
-            onChangePrefs({
-              showCoursesInSidebar: !prefs.showCoursesInSidebar,
-            })
-          }
-          className={`relative inline-flex h-[26px] w-[44px] shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-            prefs.showCoursesInSidebar
-              ? "bg-[var(--accent)]"
-              : "bg-[var(--border-strong)]"
-          }`}
-        >
-          <span
-            className={`inline-block h-[18px] w-[18px] rounded-full bg-white shadow-xs transition-transform ${
-              prefs.showCoursesInSidebar ? "translate-x-[22px]" : "translate-x-[4px]"
-            }`}
-          />
-        </button>
-      </div>
-
       {/* Native DDL Reminders */}
       <div className="space-y-2.5 py-4">
         <div className="flex items-center justify-between gap-4">
@@ -207,7 +158,7 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
       </div>
 
       {/* Open At Login */}
-      <div className="flex items-center justify-between gap-4 py-4">
+      <div className="flex items-center justify-between gap-4 pt-4">
         <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           开机自动启动
         </div>
@@ -226,44 +177,6 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
             }`}
           />
         </button>
-      </div>
-
-      {/* Global Quick Launcher Shortcut */}
-      <div className="space-y-2.5 pt-4">
-        <div className="flex items-center justify-between">
-          <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
-            快捷悬浮框
-          </div>
-          <span
-            className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
-              settings.shortcutRegistered
-                ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
-                : "bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
-            }`}
-          >
-            {settings.shortcutRegistered ? "已启用" : "未注册"}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap gap-2 pt-0.5">
-          {SHORTCUT_PRESETS.map((preset) => {
-            const selected = shortcutInput === preset;
-            return (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => saveShortcut(preset)}
-                className={`m3-press h-8.5 rounded-full px-3.5 font-mono text-[12px] transition-colors cursor-pointer ${
-                  selected
-                    ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
-                    : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                {formatShortcutLabel(preset, isMac)}
-              </button>
-            );
-          })}
-        </div>
       </div>
     </div>
   );

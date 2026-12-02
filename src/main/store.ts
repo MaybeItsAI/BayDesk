@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import type {
   AppStateSnapshot,
   ArchiveRecord,
+  CourseMeta,
   CourseScheduleItem,
   EventTag,
   InboxCandidate,
@@ -47,6 +48,7 @@ interface PersistedData {
   timetable?: CourseScheduleItem[];
   notes?: ScratchpadNote[];
   courses: string[];
+  courseMetas?: Record<string, CourseMeta>;
   eventTags: EventTag[];
   archiveRoot: string;
   shortcut: string;
@@ -108,6 +110,7 @@ export class BayDeskStore {
       timetable: [],
       notes: [],
       courses: [],
+      courseMetas: {},
       eventTags: cloneDefaultEventTags(),
       archiveRoot: join(homedir(), "Documents", "BayDesk_Archive"),
       shortcut: "CommandOrControl+Shift+B",
@@ -149,6 +152,18 @@ export class BayDeskStore {
         ? raw.templates
         : defaults.templates;
       const courses: string[] = Array.isArray(raw.courses) ? raw.courses : defaults.courses;
+      const courseMetas: Record<string, CourseMeta> = {};
+      if (raw.courseMetas && typeof raw.courseMetas === "object") {
+        for (const [k, v] of Object.entries(raw.courseMetas)) {
+          if (!k.trim() || !v || typeof v !== "object") continue;
+          const icon = typeof v.icon === "string" && v.icon.trim() ? v.icon.trim() : undefined;
+          const semester =
+            typeof v.semester === "string" && v.semester.trim() ? v.semester.trim() : undefined;
+          if (icon || semester) {
+            courseMetas[k] = { ...(icon ? { icon } : {}), ...(semester ? { semester } : {}) };
+          }
+        }
+      }
       const eventTags: EventTag[] = Array.isArray(raw.eventTags)
         ? raw.eventTags
         : defaults.eventTags;
@@ -183,6 +198,7 @@ export class BayDeskStore {
         timetable,
         notes,
         courses,
+        courseMetas,
         eventTags,
         remindersEnabled:
           typeof raw.remindersEnabled === "boolean" ? raw.remindersEnabled : true,
@@ -458,6 +474,7 @@ export class BayDeskStore {
           storageEncrypted: this.cipher.isAvailable(),
         },
         courses: [...this.data.courses],
+        courseMetas: { ...(this.data.courseMetas ?? {}) },
         eventTags: this.getEventTags(),
         archiveRoot: this.data.archiveRoot,
         shortcut: this.data.shortcut,
@@ -621,6 +638,22 @@ export class BayDeskStore {
     this.save();
   }
 
+  updateCourseMetas(metas: Record<string, CourseMeta>): void {
+    const cleaned: Record<string, CourseMeta> = {};
+    for (const [key, val] of Object.entries(metas ?? {})) {
+      const name = key.trim();
+      if (!name || !val || typeof val !== "object") continue;
+      const icon = typeof val.icon === "string" && val.icon.trim() ? val.icon.trim() : undefined;
+      const semester =
+        typeof val.semester === "string" && val.semester.trim() ? val.semester.trim() : undefined;
+      if (icon || semester) {
+        cleaned[name] = { ...(icon ? { icon } : {}), ...(semester ? { semester } : {}) };
+      }
+    }
+    this.data.courseMetas = cleaned;
+    this.save();
+  }
+
   updateEventTags(tags: EventTag[]): void {
     const seen = new Set<string>();
     const cleaned: EventTag[] = [];
@@ -653,6 +686,7 @@ export class BayDeskStore {
     this.data.tasks = [];
     this.data.archives = [];
     this.data.courses = [];
+    this.data.courseMetas = {};
     this.data.timetable = [];
     this.data.notes = [];
     this.data.profileFields = cloneDefaultProfileFields();
@@ -665,6 +699,7 @@ export class BayDeskStore {
     tasks: TaskItem[];
     archives: ArchiveRecord[];
     courses: string[];
+    courseMetas?: Record<string, CourseMeta>;
     eventTags: EventTag[];
     templates: LocalTemplate[];
     timetable: CourseScheduleItem[];
@@ -674,6 +709,7 @@ export class BayDeskStore {
     this.data.tasks = payload.tasks;
     this.data.archives = payload.archives;
     this.data.courses = payload.courses;
+    this.data.courseMetas = payload.courseMetas ? { ...payload.courseMetas } : {};
     this.data.eventTags = payload.eventTags;
     this.data.templates = payload.templates;
     this.data.timetable = payload.timetable;

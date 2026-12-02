@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -15,22 +15,24 @@ import {
   X,
 } from "lucide-react";
 import type { AppStateSnapshot, TaskItem } from "../../shared/types";
-import { isCourseTask } from "../../shared/courseFilter";
 import { CreateModal, type CreateModalTab } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
 import { ShortcutHelpDialog } from "./components/ShortcutHelpDialog";
 import { Sidebar, type NavKey } from "./components/Sidebar";
 import { TaskInspector } from "./components/TaskInspector";
-import { APP_SHORTCUT_DEFS, bindAppShortcuts } from "./lib/appShortcuts";
-import { getTonalSurface } from "./lib/palette";
+import {
+  APP_SHORTCUT_SPECS,
+  bindAppShortcuts,
+  resolveAppShortcutDefs,
+} from "./lib/appShortcuts";
 import {
   applyUiPreferencesToDocument,
   loadUiPreferences,
   saveUiPreferences,
   type UiPreferences,
 } from "./lib/preferences";
-import { resolveSearchEscapeAction } from "./lib/shortcut";
+import { formatShortcut, resolveSearchEscapeAction } from "./lib/shortcut";
 import {
   applyThemeToDocument,
   loadThemePreference,
@@ -50,6 +52,8 @@ interface ToastState {
   tone: "success" | "warn" | "error";
   action?: { label: string; onClick: () => void };
 }
+
+const NAV_ORDER: readonly NavKey[] = ["overview", "courses", "schedule", "files"];
 
 function RestoreWindowIcon() {
   return (
@@ -93,7 +97,7 @@ export default function App() {
   const [uiPrefs, setUiPrefs] = useState<UiPreferences>(() => loadUiPreferences());
   const [state, setState] = useState<AppStateSnapshot | null>(null);
   const [nav, setNav] = useState<NavKey>(() => loadUiPreferences().defaultNav);
-  const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
+  const [pendingCourseOpen, setPendingCourseOpen] = useState<string | null>(null);
   const [scheduleFocusDay, setScheduleFocusDay] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -155,11 +159,11 @@ export default function App() {
     document.documentElement.dataset.launcher = isLauncher ? "true" : "false";
   }, [platform, isLauncher]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyUiPreferencesToDocument(uiPrefs);
   }, [uiPrefs]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyThemeToDocument(theme);
     if (!isLauncher) {
       window.baydesk.syncTheme(theme);
@@ -175,7 +179,9 @@ export default function App() {
     const onStorage = (e: StorageEvent) => {
       if (e.storageArea && e.storageArea !== window.localStorage) return;
       if (e.key === null || e.key === "baydesk-theme") {
-        setTheme(loadThemePreference());
+        const nextTheme = loadThemePreference();
+        applyThemeToDocument(nextTheme);
+        setTheme(nextTheme);
       }
       if (e.key === null || e.key === "baydesk-ui-preferences") {
         setUiPrefs(loadUiPreferences());
@@ -193,7 +199,6 @@ export default function App() {
     const unsubMax = window.baydesk.onWindowMaximizedChanged(setIsMaximized);
     const unsubFocusTask = window.baydesk.onFocusTask((taskId) => {
       setNav((cur) => (cur === "schedule" || cur === "courses" ? cur : "overview"));
-      setSelectedCourse(null);
       setSelectedTaskId(taskId);
     });
     const unsubFocusNav = window.baydesk.onFocusNav((nextNav) => {
@@ -224,25 +229,41 @@ export default function App() {
     setCreateModalOpen(true);
   }
 
-  const shortcuts = bindAppShortcuts({
-    createNew: () => openCreateModal("notice", null),
-    openSettings: () => {
-      if (createModalOpen || shortcutsHelpOpen || selectedTaskId !== null) return;
-      if (settingsOpen) {
-        setSettingsOpen(false);
-      } else {
-        openSettings("appearance");
-      }
+  function cycleNav(delta: 1 | -1) {
+    setNav((cur) => {
+      const idx = NAV_ORDER.indexOf(cur);
+      const nextIdx = (idx + delta + NAV_ORDER.length) % NAV_ORDER.length;
+      return NAV_ORDER[nextIdx];
+    });
+  }
+
+  const resolvedShortcutDefs = useMemo(
+    () => resolveAppShortcutDefs(uiPrefs.customShortcuts),
+    [uiPrefs.customShortcuts]
+  );
+
+  const shortcuts = bindAppShortcuts(
+    {
+      createNew: () => openCreateModal("notice", null),
+      openSettings: () => {
+        if (createModalOpen || shortcutsHelpOpen || selectedTaskId !== null) return;
+        if (settingsOpen) {
+          setSettingsOpen(false);
+        } else {
+          openSettings("appearance");
+        }
+      },
+      focusSearch: () => openAndFocusSearch(false),
+      focusSearchSlash: () => openAndFocusSearch(true),
+      prevCategory: () => cycleNav(-1),
+      nextCategory: () => cycleNav(1),
+      showShortcuts: () => {
+        if (createModalOpen || settingsOpen || selectedTaskId !== null) return;
+        setShortcutsHelpOpen((prev) => !prev);
+      },
     },
-    focusSearch: () => openAndFocusSearch(false),
-    focusSearchSlash: () => openAndFocusSearch(true),
-    prevCategory: () => cycleCategory(-1),
-    nextCategory: () => cycleCategory(1),
-    showShortcuts: () => {
-      if (createModalOpen || settingsOpen || selectedTaskId !== null) return;
-      setShortcutsHelpOpen((prev) => !prev);
-    },
-  });
+    uiPrefs.customShortcuts
+  );
 
   useShortcuts(shortcuts, { overlayOpen }, !isLauncher);
 
@@ -250,16 +271,6 @@ export default function App() {
     if (!state || !selectedTaskId) return null;
     return state.tasks.find((t) => t.id === selectedTaskId) ?? null;
   }, [state, selectedTaskId]);
-
-  const courseTaskCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    if (!state) return counts;
-    for (const task of state.tasks) {
-      if (task.status === "completed" || !isCourseTask(task) || !task.courseOrOrg) continue;
-      counts.set(task.courseOrOrg, (counts.get(task.courseOrOrg) ?? 0) + 1);
-    }
-    return counts;
-  }, [state]);
 
   const userDisplayName = useMemo(() => {
     if (!state) return undefined;
@@ -283,8 +294,10 @@ export default function App() {
   }
 
   function handleChangeTheme(next: ThemePreference) {
-    setTheme(next);
+    // Flip document dark class atomically before React commits to prevent 1-frame stagger flicker
+    applyThemeToDocument(next);
     saveThemePreference(next);
+    setTheme(next);
   }
 
   function handleChangePrefs(patch: Partial<UiPreferences>) {
@@ -293,9 +306,6 @@ export default function App() {
       saveUiPreferences(next);
       return next;
     });
-    if (patch.showCoursesInSidebar === false) {
-      setSelectedCourse(null);
-    }
   }
 
   function toggleTheme() {
@@ -339,32 +349,11 @@ export default function App() {
     }
   }
 
-  function cycleCategory(delta: 1 | -1) {
-    if (!uiPrefs.showCoursesInSidebar) return;
-    const categories: Array<string | null> = [
-      null,
-      ...(state?.settings.courses ?? []),
-    ];
-    if (categories.length <= 1) return;
-    const current = categories.indexOf(selectedCourse);
-    const next =
-      categories[(current + delta + categories.length) % categories.length];
-    setSelectedCourse(next);
-  }
-
   function handleSelectNav(nextNav: NavKey) {
-    if (nextNav === "courses" && nav === "courses" && selectedCourse) {
-      setSelectedCourse(null);
-    }
     if (nextNav !== "schedule") {
       setScheduleFocusDay(null);
     }
     setNav(nextNav);
-  }
-
-  function handleToggleCourse(course: string) {
-    const next = selectedCourse === course ? null : course;
-    setSelectedCourse(next);
   }
 
   if (!state) {
@@ -383,9 +372,8 @@ export default function App() {
     state.archives.filter((a) => a.status === "needs_review").length +
     (state.inboxItems?.length ?? 0);
 
-  const selectedCourseTonal = selectedCourse
-    ? getTonalSurface(selectedCourse, state.settings.courses)
-    : null;
+  const createShortcutSpec =
+    uiPrefs.customShortcuts?.createNew ?? APP_SHORTCUT_SPECS.createNew;
 
   const navTitleMap: Record<NavKey, string> = {
     overview: "看板",
@@ -474,27 +462,15 @@ export default function App() {
   );
 
   return (
-    <div className="flex h-full overflow-hidden bg-[var(--surface-app)] text-[var(--ink-primary)] transition-colors duration-250">
+    <div className="flex h-full overflow-hidden bg-[var(--surface-app)] text-[var(--ink-primary)]">
       <Sidebar
         nav={nav}
         isMac={isMac}
-        courses={state.settings.courses}
-        courseTaskCounts={courseTaskCounts}
-        selectedCourse={selectedCourse}
-        showCourses={uiPrefs.showCoursesInSidebar}
         pendingReviewTasksCount={pendingReviewTasksCount}
         pendingReviewFilesCount={pendingReviewFilesCount}
-        hasApiKey={state.settings.ai.hasApiKey}
-        settingsOpen={settingsOpen}
-        launcherShortcut={state.settings.shortcut}
-        userDisplayName={userDisplayName}
+        createShortcutLabel={formatShortcut(createShortcutSpec, isMac)}
         onSelectNav={handleSelectNav}
-        onToggleCourse={handleToggleCourse}
-        onClearCourse={() => setSelectedCourse(null)}
         onOpenCreate={() => openCreateModal("notice", null)}
-        onOpenSettings={() => openSettings("appearance")}
-        onOpenShortcutsHelp={() => setShortcutsHelpOpen(true)}
-        onToggleLauncher={() => window.baydesk.toggleLauncher()}
         onToggleMaximize={() => window.baydesk.toggleMaximizeWindow()}
       />
 
@@ -512,20 +488,6 @@ export default function App() {
             <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[var(--ink-primary)]">
               {navTitleMap[nav]}
             </h1>
-            {selectedCourse && selectedCourseTonal && (
-              <button
-                type="button"
-                onClick={() => setSelectedCourse(null)}
-                style={{
-                  backgroundColor: selectedCourseTonal.bg,
-                  color: selectedCourseTonal.ink,
-                }}
-                className="m3-press inline-flex h-[28px] items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-opacity hover:opacity-85 cursor-pointer"
-              >
-                <span className="max-w-[160px] truncate">{selectedCourse}</span>
-                <X className="h-3.5 w-3.5" strokeWidth={2.3} />
-              </button>
-            )}
           </div>
 
           {/* Right Clean M3 Top App Bar Actions */}
@@ -666,19 +628,26 @@ export default function App() {
                 timetable={state.timetable ?? []}
                 notes={state.notes ?? []}
                 courses={state.settings.courses}
+                courseMetas={state.settings.courseMetas}
                 eventTags={state.settings.eventTags}
                 hasApiKey={state.settings.ai.hasApiKey}
                 userName={userDisplayName}
-                selectedCourse={selectedCourse}
                 searchQuery={searchQuery}
                 selectedTaskId={selectedTaskId}
                 gridLayout={uiPrefs.gridLayout}
+                enabledWorkspaceModules={uiPrefs.enabledWorkspaceModules}
                 editMode={dashboardEditMode}
                 drawerOpen={widgetDrawerOpen}
                 onSetEditMode={setDashboardEditMode}
                 onSetDrawerOpen={setWidgetDrawerOpen}
                 onChangeGridLayout={(next) => handleChangePrefs({ gridLayout: next })}
-                onSelectCourse={handleToggleCourse}
+                onChangeEnabledWorkspaceModules={(next) =>
+                  handleChangePrefs({ enabledWorkspaceModules: next })
+                }
+                onOpenCourse={(courseName) => {
+                  setPendingCourseOpen(courseName);
+                  setNav("courses");
+                }}
                 onSelectTask={(id) => setSelectedTaskId(id)}
                 onDeleteTask={handleDeleteTaskWithUndo}
                 onOpenApiSettings={() => openSettings("api")}
@@ -697,18 +666,18 @@ export default function App() {
             {nav === "courses" && (
               <CourseHubView
                 courses={state.settings.courses}
+                courseMetas={state.settings.courseMetas}
                 tasks={state.tasks}
                 archives={state.archives}
                 timetable={state.timetable ?? []}
                 notes={state.notes ?? []}
                 eventTags={state.settings.eventTags}
-                selectedCourse={selectedCourse}
+                initialCourse={pendingCourseOpen}
                 searchQuery={searchQuery}
                 selectedTaskId={selectedTaskId}
-                onSelectCourse={setSelectedCourse}
+                onClearInitialCourse={() => setPendingCourseOpen(null)}
                 onSelectTask={(id) => setSelectedTaskId(id)}
                 onQuickCreateManual={() => openCreateModal("notice", null)}
-                onOpenSettingsCourses={() => openSettings("tags")}
                 onToast={showToast}
               />
             )}
@@ -719,13 +688,11 @@ export default function App() {
                 timetable={state.timetable ?? []}
                 courses={state.settings.courses}
                 eventTags={state.settings.eventTags}
-                selectedCourse={selectedCourse}
                 searchQuery={searchQuery}
                 selectedTaskId={selectedTaskId}
                 initialDayKey={scheduleFocusDay}
                 onSelectTask={(id) => setSelectedTaskId(id)}
                 onQuickCreateForDate={(dateKey) => openCreateModal("notice", dateKey)}
-                onClearCourseFilter={() => setSelectedCourse(null)}
                 onToast={showToast}
               />
             )}
@@ -735,9 +702,7 @@ export default function App() {
                 archives={state.archives}
                 inboxItems={state.inboxItems ?? []}
                 courses={state.settings.courses}
-                selectedCourse={selectedCourse}
                 searchQuery={searchQuery}
-                onSelectCourse={setSelectedCourse}
                 onToast={showToast}
               />
             )}
@@ -775,7 +740,6 @@ export default function App() {
         theme={theme}
         prefs={uiPrefs}
         isMac={isMac}
-        platform={platform}
         onClose={() => setSettingsOpen(false)}
         onChangeTheme={handleChangeTheme}
         onChangePrefs={handleChangePrefs}
@@ -784,9 +748,10 @@ export default function App() {
 
       <ShortcutHelpDialog
         open={shortcutsHelpOpen}
-        shortcuts={APP_SHORTCUT_DEFS}
+        shortcuts={resolvedShortcutDefs}
         isMac={isMac}
         onClose={() => setShortcutsHelpOpen(false)}
+        onOpenCustomize={() => openSettings("shortcuts")}
       />
 
       {toastPresence.mounted && renderedToast && (
@@ -799,14 +764,13 @@ export default function App() {
               className="h-4 w-4 shrink-0 text-[#6be0a6] dark:text-[#15693d]"
               strokeWidth={2.2}
             />
-          ) : renderedToast.tone === "warn" ? (
-            <AlertCircle
-              className="h-4 w-4 shrink-0 text-[#ffc870] dark:text-[#8a5108]"
-              strokeWidth={2.2}
-            />
           ) : (
             <AlertCircle
-              className="h-4 w-4 shrink-0 text-[#ff94a8] dark:text-[#a8223d]"
+              className={`h-4 w-4 shrink-0 ${
+                renderedToast.tone === "error"
+                  ? "text-[#f29aa8] dark:text-[#9c283d]"
+                  : "text-[#f3c57a] dark:text-[#8f5412]"
+              }`}
               strokeWidth={2.2}
             />
           )}
@@ -815,11 +779,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                const fn = renderedToast.action?.onClick;
+                renderedToast.action?.onClick();
                 setToast(null);
-                fn?.();
               }}
-              className="m3-press shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold text-[#9ec2ff] hover:bg-white/10 dark:text-[#1a56db] dark:hover:bg-black/8 cursor-pointer"
+              className="ml-1 shrink-0 rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] font-semibold hover:bg-white/25 dark:bg-black/10 dark:hover:bg-black/20 cursor-pointer"
             >
               {renderedToast.action.label}
             </button>

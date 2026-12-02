@@ -1,6 +1,7 @@
 import type {
   AppStateSnapshot,
   ArchiveRecord,
+  CourseMeta,
   CourseScheduleItem,
   EventTag,
   LocalTemplate,
@@ -18,6 +19,7 @@ export interface BayDeskBackupPayload {
     tasks: TaskItem[];
     archives: ArchiveRecord[];
     courses: string[];
+    courseMetas?: Record<string, CourseMeta>;
     eventTags: EventTag[];
     templates: LocalTemplate[];
     timetable: CourseScheduleItem[];
@@ -47,6 +49,7 @@ export function createBackupPayload(
       tasks: snapshot.tasks,
       archives: snapshot.archives,
       courses: snapshot.settings.courses,
+      courseMetas: snapshot.settings.courseMetas ?? {},
       eventTags: snapshot.settings.eventTags,
       templates: snapshot.templates,
       timetable: snapshot.timetable ?? [],
@@ -80,6 +83,10 @@ export function parseBackupPayload(rawJson: string): BayDeskBackupPayload["data"
     courses: Array.isArray(d.courses)
       ? d.courses.filter((c): c is string => typeof c === "string" && c.trim().length > 0)
       : [],
+    courseMetas:
+      d.courseMetas && typeof d.courseMetas === "object" && !Array.isArray(d.courseMetas)
+        ? (d.courseMetas as Record<string, CourseMeta>)
+        : {},
     eventTags: Array.isArray(d.eventTags) ? d.eventTags : [],
     templates: Array.isArray(d.templates) ? d.templates : [],
     timetable: Array.isArray(d.timetable) ? d.timetable : [],

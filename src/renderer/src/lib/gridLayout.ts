@@ -69,9 +69,9 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     minW: 4,
     minH: 3,
     maxW: 12,
-    maxH: 6,
-    defaultW: 7,
-    defaultH: 3,
+    maxH: 8,
+    defaultW: 5,
+    defaultH: 4,
   },
   {
     type: "workspace",
@@ -79,21 +79,21 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     multiInstance: false,
     minW: 4,
     minH: 4,
-    maxW: 7,
-    maxH: 7,
-    defaultW: 5,
-    defaultH: 5,
+    maxW: 12,
+    maxH: 14,
+    defaultW: 7,
+    defaultH: 12,
   },
   {
     type: "schedule",
     label: "日程",
     multiInstance: false,
-    minW: 5,
+    minW: 4,
     minH: 4,
     maxW: 12,
-    maxH: 9,
-    defaultW: 7,
-    defaultH: 5,
+    maxH: 10,
+    defaultW: 5,
+    defaultH: 6,
   },
   {
     type: "intake",
@@ -165,11 +165,11 @@ export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
     type: "hero",
     label: "今日概览",
     multiInstance: false,
-    minW: 5,
+    minW: 4,
     minH: 2,
     maxW: 12,
     maxH: 3,
-    defaultW: 7,
+    defaultW: 5,
     defaultH: 2,
   },
   {
@@ -204,20 +204,17 @@ export function getFreeWidgetSpec(type: FreeWidgetType): FreeWidgetSpec {
   return SPEC_BY_TYPE.get(type) ?? FREE_WIDGET_SPECS[0];
 }
 
-// v6: Material You Expressive 7:5 asymmetric Bento collage —
-// Left 7 cols: Primary Container Hero AI capture + 3-column Board + Golden-Hours Schedule;
-// Right 5 cols: Workspace panel + Tertiary Container Workload Pulse + 2 pastel Course Tiles.
-export const GRID_LAYOUT_VERSION = 6;
+// v7: Atomic 5:7 modular dashboard layout —
+// Left 5 cols (vertical breathing room): Hero (2) + Today Board (4) + Golden-Hours Schedule (6) = 12 rows;
+// Right 7 cols (full-height flush aligned): Extensible Modular Workspace Hub (12 rows).
+export const GRID_LAYOUT_VERSION = 7;
 
 export function createDefaultGridLayout(): GridWidgetItem[] {
   return [
-    { instanceId: "hero-main", type: "hero", x: 0, y: 0, w: 7, h: 2 },
-    { instanceId: "board-main", type: "board", x: 0, y: 2, w: 7, h: 3 },
-    { instanceId: "schedule-main", type: "schedule", x: 0, y: 5, w: 7, h: 5 },
-    { instanceId: "workspace-main", type: "workspace", x: 7, y: 0, w: 5, h: 5 },
-    { instanceId: "workload-main", type: "workload", x: 7, y: 5, w: 5, h: 2 },
-    { instanceId: "course-0", type: "course", x: 7, y: 7, w: 3, h: 3, config: { courseIndex: 0 } },
-    { instanceId: "course-1", type: "course", x: 10, y: 7, w: 2, h: 3, config: { courseIndex: 1 } },
+    { instanceId: "hero-main", type: "hero", x: 0, y: 0, w: 5, h: 2 },
+    { instanceId: "board-main", type: "board", x: 0, y: 2, w: 5, h: 4 },
+    { instanceId: "schedule-main", type: "schedule", x: 0, y: 6, w: 5, h: 6 },
+    { instanceId: "workspace-main", type: "workspace", x: 5, y: 0, w: 7, h: 12 },
   ];
 }
 

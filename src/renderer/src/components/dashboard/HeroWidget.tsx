@@ -259,6 +259,7 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
   }
 
   const isTall = (item?.h ?? 2) >= 3;
+  const isCompactWidth = (item?.w ?? 7) <= 5;
   const attachmentName = attachedDoc?.name ?? composer.attachedImage?.name ?? "截图";
   const liveClock = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
 
@@ -282,7 +283,11 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
       <div className="relative min-w-0">
         <div className="flex items-baseline justify-between gap-3">
           <div className="flex min-w-0 items-baseline gap-2.5">
-            <h2 className="truncate text-[21px] leading-tight font-bold tracking-[-0.03em] text-[var(--surface-primary-on-container)]">
+            <h2
+              className={`truncate leading-tight font-bold tracking-[-0.03em] text-[var(--surface-primary-on-container)] ${
+                isCompactWidth ? "text-[19px]" : "text-[21px]"
+              }`}
+            >
               {greetingFor(now.getHours())}
               {userName ? `，${userName}` : ""}
             </h2>
@@ -385,7 +390,13 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
                 handleSubmit();
               }
             }}
-            placeholder={dragOver ? "松开立即 AI 解析…" : "粘贴通知、截图或拖入文档，AI 自动录入日程…"}
+            placeholder={
+              dragOver
+                ? "松开立即 AI 解析…"
+                : isCompactWidth
+                  ? "粘贴通知、截图或拖入文档…"
+                  : "粘贴通知、截图或拖入文档，AI 自动录入日程…"
+            }
             className="h-6 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-0.5 text-[13.5px] leading-5 text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none"
           />
 

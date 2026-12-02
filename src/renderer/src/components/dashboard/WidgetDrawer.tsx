@@ -46,13 +46,23 @@ function WidgetMiniThumb({ type }: { type: FreeWidgetType }) {
       );
     case "workspace":
       return (
-        <div className="flex h-[68px] w-full flex-col gap-1.5 rounded-[14px] bg-[var(--surface-card)] p-2 shadow-[var(--shadow-xs)]">
-          <div className="grid grid-cols-3 gap-1">
-            <span className="h-3.5 rounded-full bg-[var(--accent-soft)]" />
-            <span className="h-3.5 rounded-full bg-[var(--surface-tonal)]" />
-            <span className="h-3.5 rounded-full bg-[var(--surface-tonal)]" />
-          </div>
-          <div className="flex-1 rounded-[8px] bg-[var(--surface-subtle)]" />
+        <div className="grid h-[68px] w-full grid-cols-2 gap-1.5 rounded-[14px] bg-[var(--surface-card)] p-2 shadow-[var(--shadow-xs)]">
+          <span
+            className="rounded-[8px]"
+            style={{ backgroundColor: "var(--tonal-mist-bg)" }}
+          />
+          <span
+            className="rounded-[8px]"
+            style={{ backgroundColor: "var(--tonal-sand-bg)" }}
+          />
+          <span
+            className="rounded-[8px]"
+            style={{ backgroundColor: "var(--tonal-sage-bg)" }}
+          />
+          <span
+            className="rounded-[8px]"
+            style={{ backgroundColor: "var(--tonal-mauve-bg)" }}
+          />
         </div>
       );
     case "hero":

@@ -131,9 +131,15 @@ export interface AiSettings {
   storageEncrypted: boolean;
 }
 
+export interface CourseMeta {
+  icon?: string;
+  semester?: string;
+}
+
 export interface AppSettings {
   ai: AiSettings;
   courses: string[];
+  courseMetas?: Record<string, CourseMeta>;
   eventTags: EventTag[];
   archiveRoot: string;
   shortcut: string;

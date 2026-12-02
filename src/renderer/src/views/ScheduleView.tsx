@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Calendar as CalendarIcon, GitCommitHorizontal, Plus, X } from "lucide-react";
+import { Calendar as CalendarIcon, GitCommitHorizontal, Plus } from "lucide-react";
 import type {
   CourseScheduleItem,
   EventTag,
   TaskItem,
 } from "../../../shared/types";
 import { ScheduleMatrixWidget } from "../components/dashboard/ScheduleMatrixWidget";
-import { getTonalSurface } from "../lib/palette";
 import { TimelineView } from "./TimelineView";
 
 export type ScheduleViewMode = "calendar" | "timeline";
@@ -16,14 +15,12 @@ interface ScheduleViewProps {
   timetable: CourseScheduleItem[];
   courses: string[];
   eventTags: EventTag[];
-  selectedCourse: string | null;
   searchQuery: string;
   selectedTaskId: string | null;
   initialMode?: ScheduleViewMode;
   initialDayKey?: string | null;
   onSelectTask: (taskId: string) => void;
   onQuickCreateForDate: (dateYmd: string) => void;
-  onClearCourseFilter: () => void;
   onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
 }
 
@@ -32,14 +29,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   timetable,
   courses,
   eventTags,
-  selectedCourse,
   searchQuery,
   selectedTaskId,
   initialMode = "calendar",
   initialDayKey = null,
   onSelectTask,
   onQuickCreateForDate,
-  onClearCourseFilter,
   onToast,
 }) => {
   const [mode, setMode] = useState<ScheduleViewMode>(initialMode);
@@ -59,7 +54,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const filteredTasks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tasks.filter((t) => {
-      if (selectedCourse && t.courseOrOrg !== selectedCourse) return false;
       if (!q) return true;
       return (
         t.title.toLowerCase().includes(q) ||
@@ -67,14 +61,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         (t.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
       );
     });
-  }, [tasks, selectedCourse, searchQuery]);
+  }, [tasks, searchQuery]);
 
-  const filteredTimetable = useMemo(() => {
-    if (!selectedCourse) return timetable;
-    return timetable.filter((c) => c.course === selectedCourse);
-  }, [timetable, selectedCourse]);
-
-  const courseTonal = selectedCourse ? getTonalSurface(selectedCourse, courses) : null;
   const todayYmd = useMemo(() => {
     const d = new Date(nowMs);
     const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -128,27 +116,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               <span>时间线</span>
             </button>
           </div>
-
-          {selectedCourse && courseTonal && (
-            <button
-              type="button"
-              onClick={onClearCourseFilter}
-              style={{
-                backgroundColor: courseTonal.bg,
-                color: courseTonal.ink,
-              }}
-              className="apple-press inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer"
-            >
-              <span className="max-w-[140px] truncate">{selectedCourse}</span>
-              <X className="h-3 w-3" strokeWidth={2.4} />
-            </button>
-          )}
         </div>
 
         <button
           type="button"
           onClick={() => onQuickCreateForDate(todayYmd)}
-          className="btn-secondary btn-sm apple-press"
+          className="btn-secondary btn-sm m3-press"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2.1} />
           <span>新建事项</span>
@@ -162,7 +135,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             standalone
             initialMode="week"
             tasks={filteredTasks}
-            timetable={filteredTimetable}
+            timetable={timetable}
             courses={courses}
             eventTags={eventTags}
             nowMs={nowMs}
@@ -177,12 +150,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             tasks={tasks}
             courses={courses}
             eventTags={eventTags}
-            selectedCourse={selectedCourse}
             searchQuery={searchQuery}
             selectedTaskId={selectedTaskId}
             initialDayKey={initialDayKey}
             onSelectTask={onSelectTask}
-            onClearCourseFilter={onClearCourseFilter}
           />
         )}
       </div>

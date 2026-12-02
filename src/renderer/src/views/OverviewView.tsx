@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ArchiveRecord,
+  CourseMeta,
   CourseScheduleItem,
   EventTag,
   InboxCandidate,
   ScratchpadNote,
   TaskItem,
 } from "../../../shared/types";
-import { isCourseTask } from "../../../shared/courseFilter";
 import { resolveEventKind } from "../../../shared/eventModel";
 import { CourseSetupBanner } from "../components/dashboard/CourseSetupBanner";
 import {
@@ -48,19 +48,21 @@ interface OverviewViewProps {
   timetable: CourseScheduleItem[];
   notes: ScratchpadNote[];
   courses: string[];
+  courseMetas?: Record<string, CourseMeta>;
   eventTags: EventTag[];
   hasApiKey: boolean;
   userName?: string;
-  selectedCourse: string | null;
   searchQuery: string;
   selectedTaskId: string | null;
   gridLayout: GridWidgetItem[];
+  enabledWorkspaceModules?: string[];
   editMode: boolean;
   drawerOpen: boolean;
   onSetEditMode: (editing: boolean) => void;
   onSetDrawerOpen: (open: boolean) => void;
   onChangeGridLayout: (next: GridWidgetItem[]) => void;
-  onSelectCourse: (course: string) => void;
+  onChangeEnabledWorkspaceModules: (next: string[]) => void;
+  onOpenCourse: (course: string) => void;
   onSelectTask: (taskId: string) => void;
   onDeleteTask: (task: TaskItem) => void;
   onOpenApiSettings: () => void;
@@ -83,19 +85,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   timetable,
   notes,
   courses,
+  courseMetas,
   eventTags,
   hasApiKey,
   userName,
-  selectedCourse,
   searchQuery,
   selectedTaskId,
   gridLayout,
+  enabledWorkspaceModules,
   editMode,
   drawerOpen,
   onSetEditMode,
   onSetDrawerOpen,
   onChangeGridLayout,
-  onSelectCourse,
+  onChangeEnabledWorkspaceModules,
+  onOpenCourse,
   onSelectTask,
   onDeleteTask,
   onOpenApiSettings,
@@ -177,7 +181,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const { filteredTasks, activeTasks, completedTasks, reviewTasks } = useMemo(() => {
     const filtered = tasks.filter((t) => {
-      if (selectedCourse && (t.courseOrOrg !== selectedCourse || !isCourseTask(t))) return false;
       if (!q) return true;
       return (
         t.title.toLowerCase().includes(q) ||
@@ -209,25 +212,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       completedTasks: completed,
       reviewTasks: review,
     };
-  }, [tasks, selectedCourse, q, nowMs]);
+  }, [tasks, q, nowMs]);
 
   const reviewFiles = useMemo(
     () =>
       archives.filter((a) => {
         if (a.status !== "needs_review") return false;
-        if (selectedCourse && a.course !== selectedCourse) return false;
         if (!q) return true;
         return (
           a.originalName.toLowerCase().includes(q) ||
           a.suggestedName.toLowerCase().includes(q)
         );
       }),
-    [archives, selectedCourse, q]
-  );
-
-  const scheduleTimetable = useMemo(
-    () => (selectedCourse ? timetable.filter((c) => c.course === selectedCourse) : timetable),
-    [timetable, selectedCourse]
+    [archives, q]
   );
 
   const handleToggleComplete = useCallback(
@@ -329,7 +326,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <ThreeColumnBoard
               item={item}
               tasks={filteredTasks}
-              timetable={scheduleTimetable}
+              timetable={timetable}
               courses={courses}
               nowMs={nowMs}
               selectedTaskId={selectedTaskId}
@@ -347,12 +344,22 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               inboxItems={inboxItems}
               notes={notes}
               courses={courses}
-              selectedCourse={selectedCourse}
+              courseMetas={courseMetas}
+              timetable={timetable}
+              enabledModuleIds={enabledWorkspaceModules}
               nowMs={nowMs}
               hasApiKey={hasApiKey}
+              onChangeEnabledModules={onChangeEnabledWorkspaceModules}
               onOpenApiSettings={onOpenApiSettings}
               onSelectTask={onSelectTask}
+              onToggleComplete={handleToggleComplete}
               onToggleInProgress={handleToggleInProgress}
+              onApproveTask={handleApproveTask}
+              onQuickCreate={(ymd) => onQuickCreateManual(ymd ?? null)}
+              onOpenCourse={onOpenCourse}
+              onNavigateToCourses={onNavigateToCourses}
+              onNavigateToSchedule={onNavigateToSchedule}
+              onNavigateToScheduleDay={onNavigateToScheduleDay}
               onOpenFilesView={onNavigateToFiles}
               onToast={(msg, tone) => onToast(msg, tone)}
             />
@@ -361,12 +368,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           return (
             <ScheduleMatrixWidget
               tasks={filteredTasks}
-              timetable={scheduleTimetable}
+              timetable={timetable}
               courses={courses}
               eventTags={eventTags}
               nowMs={nowMs}
               selectedTaskId={selectedTaskId}
               initialMode="3day"
+              compact={item.w <= 5}
               onSelectTask={onSelectTask}
               onQuickCreateForDate={(ymd) => onQuickCreateManual(ymd)}
               onNavigateToSchedule={onNavigateToSchedule}
@@ -395,7 +403,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <NoteWidget
               item={item}
               notes={notes}
-              selectedCourse={selectedCourse}
+              selectedCourse={null}
               hasApiKey={hasApiKey}
               onOpenApiSettings={onOpenApiSettings}
               onToast={(msg, tone) => onToast(msg, tone)}
@@ -409,9 +417,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               tasks={tasks}
               archives={archives}
               timetable={timetable}
-              selectedCourse={selectedCourse}
+              selectedCourse={null}
               nowMs={nowMs}
-              onSelectCourse={onSelectCourse}
+              onSelectCourse={onOpenCourse}
               onNavigateToCourses={onNavigateToCourses}
               onNavigateToFiles={onNavigateToFiles}
               onNavigateToSchedule={onNavigateToSchedule}
@@ -424,7 +432,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               item={item}
               archives={archives}
               inboxItems={inboxItems}
-              selectedCourse={selectedCourse}
+              selectedCourse={null}
               onOpenFilesView={onNavigateToFiles}
               onToast={(msg, tone) => onToast(msg, tone)}
             />
@@ -446,7 +454,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               userName={userName}
               activeTasks={activeTasks}
               scheduleTasks={filteredTasks}
-              timetable={scheduleTimetable}
+              timetable={timetable}
               reviewTasks={reviewTasks}
               reviewFiles={reviewFiles}
               nowMs={nowMs}
@@ -480,7 +488,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <TodayWidget
               item={item}
               tasks={filteredTasks}
-              timetable={scheduleTimetable}
+              timetable={timetable}
               courses={courses}
               nowMs={nowMs}
               onSelectTask={onSelectTask}
@@ -494,7 +502,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       activeTasks,
       archives,
       completedTasks,
+      courseMetas,
       courses,
+      enabledWorkspaceModules,
       eventTags,
       filteredTasks,
       handleApproveTask,
@@ -506,20 +516,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       inboxItems,
       notes,
       nowMs,
+      onChangeEnabledWorkspaceModules,
       onDeleteTask,
       onNavigateToCourses,
       onNavigateToFiles,
       onNavigateToSchedule,
       onNavigateToScheduleDay,
       onOpenApiSettings,
+      onOpenCourse,
       onQuickCreateManual,
-      onSelectCourse,
       onSelectTask,
       onToast,
       reviewFiles,
       reviewTasks,
-      scheduleTimetable,
-      selectedCourse,
       selectedTaskId,
       tasks,
       timetable,

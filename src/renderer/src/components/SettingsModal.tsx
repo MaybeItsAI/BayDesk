@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Folder,
-  Info,
+  Keyboard,
   KeyRound,
   Palette,
   SlidersHorizontal,
@@ -12,11 +12,11 @@ import type { AppSettings } from "../../../shared/types";
 import type { UiPreferences } from "../lib/preferences";
 import type { ThemePreference } from "../lib/theme";
 import { usePresence } from "../lib/usePresence";
-import { AboutTab } from "./settings/AboutTab";
 import { ApiTab } from "./settings/ApiTab";
 import { AppearanceTab } from "./settings/AppearanceTab";
 import { FilesTab } from "./settings/FilesTab";
 import { InterfaceTab } from "./settings/InterfaceTab";
+import { ShortcutsTab } from "./settings/ShortcutsTab";
 import { TAB_TITLES, type SettingsTab, type ToastFn } from "./settings/shared";
 import { TagsTab } from "./settings/TagsTab";
 
@@ -29,7 +29,6 @@ interface SettingsModalProps {
   theme: ThemePreference;
   prefs: UiPreferences;
   isMac: boolean;
-  platform: string;
   onClose: () => void;
   onChangeTheme: (next: ThemePreference) => void;
   onChangePrefs: (patch: Partial<UiPreferences>) => void;
@@ -43,13 +42,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   theme,
   prefs,
   isMac,
-  platform,
   onClose,
   onChangeTheme,
   onChangePrefs,
   onToast,
 }) => {
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+  const [capturingShortcut, setCapturingShortcut] = useState(false);
   const prevOpenRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -60,18 +59,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     prevOpenRef.current = open;
     if (justOpened) {
       setActiveTab(initialTab);
+      setCapturingShortcut(false);
     }
   }, [open, initialTab]);
 
-  // Escape key closes modal without resetting active tab on parent re-renders
+  // Escape key closes modal unless currently recording a custom shortcut
   useEffect(() => {
-    if (!open) return;
+    if (!open || capturingShortcut) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  }, [open, capturingShortcut]);
 
   const presence = usePresence(open, 250);
 
@@ -110,9 +110,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       dot: !settings.ai.hasApiKey,
     },
     {
-      key: "about",
-      label: "关于",
-      icon: <Info className="h-[16px] w-[16px]" strokeWidth={1.85} />,
+      key: "shortcuts",
+      label: "快捷键",
+      icon: <Keyboard className="h-[16px] w-[16px]" strokeWidth={1.85} />,
     },
   ];
 
@@ -200,45 +200,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Scrollable Body with Tab Cross-Fade */}
           <div className="flex-1 overflow-y-auto px-6 py-5">
             <div key={activeTab} className="ui-tab-enter">
-            {activeTab === "appearance" && (
-              <AppearanceTab
-                theme={theme}
-                prefs={prefs}
-                onChangeTheme={onChangeTheme}
-                onChangePrefs={onChangePrefs}
-              />
-            )}
+              {activeTab === "appearance" && (
+                <AppearanceTab
+                  theme={theme}
+                  prefs={prefs}
+                  onChangeTheme={onChangeTheme}
+                  onChangePrefs={onChangePrefs}
+                />
+              )}
 
-            {activeTab === "interface" && (
-              <InterfaceTab
-                settings={settings}
-                prefs={prefs}
-                isMac={isMac}
-                onChangePrefs={onChangePrefs}
-                onToast={onToast}
-              />
-            )}
+              {activeTab === "interface" && (
+                <InterfaceTab
+                  settings={settings}
+                  prefs={prefs}
+                  onChangePrefs={onChangePrefs}
+                  onToast={onToast}
+                />
+              )}
 
-            {activeTab === "files" && (
-              <FilesTab settings={settings} onToast={onToast} />
-            )}
+              {activeTab === "files" && (
+                <FilesTab settings={settings} onToast={onToast} />
+              )}
 
-            {activeTab === "tags" && (
-              <TagsTab eventTags={settings.eventTags} onToast={onToast} />
-            )}
+              {activeTab === "tags" && (
+                <TagsTab eventTags={settings.eventTags} onToast={onToast} />
+              )}
 
-            {activeTab === "api" && (
-              <ApiTab ai={settings.ai} onToast={onToast} />
-            )}
+              {activeTab === "api" && (
+                <ApiTab ai={settings.ai} onToast={onToast} />
+              )}
 
-            {activeTab === "about" && (
-              <AboutTab
-                appVersion={settings.appVersion}
-                shortcut={settings.shortcut}
-                isMac={isMac}
-                platform={platform}
-              />
-            )}
+              {activeTab === "shortcuts" && (
+                <ShortcutsTab
+                  settings={settings}
+                  prefs={prefs}
+                  isMac={isMac}
+                  onChangePrefs={onChangePrefs}
+                  onCapturingChange={setCapturingShortcut}
+                  onToast={onToast}
+                />
+              )}
             </div>
           </div>
         </div>

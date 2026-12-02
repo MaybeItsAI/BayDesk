@@ -1,5 +1,10 @@
 import { app, dialog, ipcMain, type OpenDialogOptions } from "electron";
-import type { EventTag, InboxWatchSettings, ThemeMode } from "../../shared/types";
+import type {
+  CourseMeta,
+  EventTag,
+  InboxWatchSettings,
+  ThemeMode,
+} from "../../shared/types";
 import { testAiConnection } from "../aiEngine";
 import type { IpcContext } from "./context";
 
@@ -29,6 +34,15 @@ export function registerSettingsIpcHandlers(ctx: IpcContext): void {
     ctx.windows.broadcastState();
     return ctx.store.getSnapshot().settings;
   });
+
+  ipcMain.handle(
+    "settings:updateCourseMetas",
+    (_e, metas: Record<string, CourseMeta>) => {
+      ctx.store.updateCourseMetas(metas);
+      ctx.windows.broadcastState();
+      return ctx.store.getSnapshot().settings;
+    }
+  );
 
   ipcMain.handle("settings:updateEventTags", (_e, tags: EventTag[]) => {
     ctx.store.updateEventTags(tags);

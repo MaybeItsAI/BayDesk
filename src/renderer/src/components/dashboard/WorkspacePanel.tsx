@@ -1,36 +1,55 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Activity,
+  ArrowLeft,
   ArrowUpRight,
   BookOpen,
+  Check,
+  CheckCircle2,
+  Clock,
   FileText,
   FolderUp,
+  GraduationCap,
+  Inbox,
   Loader2,
   Pause,
+  PenLine,
   Play,
   Plus,
+  Puzzle,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { isHomeworkTask } from "../../../../shared/courseFilter";
+import { isCourseTask, isHomeworkTask } from "../../../../shared/courseFilter";
 import { getEventLifecycle, isTaskMarkedInProgress } from "../../../../shared/eventModel";
 import type {
   ArchiveRecord,
   CommitNoticeDecision,
+  CourseMeta,
+  CourseScheduleItem,
   InboxCandidate,
   NoticeCandidate,
   ScratchpadNote,
   TaskItem,
 } from "../../../../shared/types";
+import { CourseIconGlyph, resolveCourseIconKey } from "../../lib/courseMeta";
+import { getCountdownSummary, splitDueDatetime } from "../../lib/datetime";
 import {
   classifyNoticeIngestResult,
   summarizeFileIngestResults,
 } from "../../lib/noticeComposer";
 import { getTonalSurface } from "../../lib/palette";
+import { buildDailyWorkload } from "../../lib/timeline";
+import {
+  getRegisteredWorkspaceModules,
+  resolveEnabledWorkspaceModuleIds,
+  WORKSPACE_TONAL_TOKENS,
+  type WorkspaceModuleContext,
+} from "../../lib/workspaceModules";
 import { NoticeCandidatesPanel } from "../NoticeCandidatesPanel";
 import { CandidatesDialog } from "./HeroWidget";
-import { WidgetHeader, WidgetIconButton } from "./WidgetChrome";
-
-type WorkspaceMode = "homework" | "plan" | "files";
+import { WidgetIconButton } from "./WidgetChrome";
 
 interface WorkspacePanelProps {
   tasks: TaskItem[];
@@ -38,21 +57,46 @@ interface WorkspacePanelProps {
   inboxItems: InboxCandidate[];
   notes: ScratchpadNote[];
   courses: string[];
-  selectedCourse: string | null;
+  courseMetas?: Record<string, CourseMeta>;
+  timetable: CourseScheduleItem[];
+  enabledModuleIds?: string[];
   nowMs: number;
   hasApiKey: boolean;
+  onChangeEnabledModules?: (nextIds: string[]) => void;
   onOpenApiSettings: () => void;
   onSelectTask: (taskId: string) => void;
+  onToggleComplete: (task: TaskItem) => void;
   onToggleInProgress: (task: TaskItem, nextInProgress: boolean) => void;
+  onApproveTask: (task: TaskItem) => void;
+  onQuickCreate: (dateYmd?: string | null) => void;
+  onOpenCourse: (courseName: string) => void;
+  onNavigateToCourses: () => void;
+  onNavigateToSchedule: () => void;
+  onNavigateToScheduleDay: (dateKey: string) => void;
   onOpenFilesView: () => void;
   onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
 }
 
-const TABS: ReadonlyArray<{ key: WorkspaceMode; label: string }> = [
-  { key: "homework", label: "做作业" },
-  { key: "plan", label: "写计划" },
-  { key: "files", label: "文件" },
-];
+const WEEKDAY_NAMES = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+
+function renderModuleIcon(moduleId: string, className = "h-5 w-5") {
+  switch (moduleId) {
+    case "homework":
+      return <BookOpen className={className} strokeWidth={2} />;
+    case "plan":
+      return <PenLine className={className} strokeWidth={2} />;
+    case "files":
+      return <FolderUp className={className} strokeWidth={2} />;
+    case "workload":
+      return <Activity className={className} strokeWidth={2} />;
+    case "review":
+      return <Sparkles className={className} strokeWidth={2} />;
+    case "courses":
+      return <GraduationCap className={className} strokeWidth={2} />;
+    default:
+      return <Puzzle className={className} strokeWidth={2} />;
+  }
+}
 
 export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
   tasks,
@@ -60,24 +104,109 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
   inboxItems,
   notes,
   courses,
-  selectedCourse,
+  courseMetas,
+  timetable,
+  enabledModuleIds,
   nowMs,
   hasApiKey,
+  onChangeEnabledModules,
   onOpenApiSettings,
   onSelectTask,
+  onToggleComplete,
   onToggleInProgress,
+  onApproveTask,
+  onQuickCreate,
+  onOpenCourse,
+  onNavigateToCourses,
+  onNavigateToSchedule,
+  onNavigateToScheduleDay,
   onOpenFilesView,
   onToast,
 }) => {
-  const [mode, setMode] = useState<WorkspaceMode>("homework");
+  const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
+  const [configuringModules, setConfiguringModules] = useState(false);
 
-  /* -------------------- Mode 1: 做作业 -------------------- */
+  const allModules = useMemo(() => getRegisteredWorkspaceModules(), []);
+  const resolvedEnabledIds = useMemo(
+    () => resolveEnabledWorkspaceModuleIds(enabledModuleIds),
+    [enabledModuleIds]
+  );
+  const visibleModules = useMemo(
+    () => allModules.filter((m) => resolvedEnabledIds.includes(m.id)),
+    [allModules, resolvedEnabledIds]
+  );
+
+  // If the active module gets disabled, return to launcher gracefully
+  useEffect(() => {
+    if (activeModuleId && !resolvedEnabledIds.includes(activeModuleId)) {
+      setActiveModuleId(null);
+    }
+  }, [activeModuleId, resolvedEnabledIds]);
+
+  const moduleCtx: WorkspaceModuleContext = useMemo(
+    () => ({
+      tasks,
+      archives,
+      inboxItems,
+      notes,
+      courses,
+      courseMetas,
+      timetable,
+      nowMs,
+      hasApiKey,
+      onOpenApiSettings,
+      onSelectTask,
+      onToggleComplete,
+      onToggleInProgress,
+      onApproveTask,
+      onQuickCreate,
+      onOpenCourse,
+      onNavigateToCourses,
+      onNavigateToSchedule,
+      onNavigateToScheduleDay,
+      onNavigateToFiles: onOpenFilesView,
+      onOpenModule: setActiveModuleId,
+      onToast,
+    }),
+    [
+      tasks,
+      archives,
+      inboxItems,
+      notes,
+      courses,
+      courseMetas,
+      timetable,
+      nowMs,
+      hasApiKey,
+      onOpenApiSettings,
+      onSelectTask,
+      onToggleComplete,
+      onToggleInProgress,
+      onApproveTask,
+      onQuickCreate,
+      onOpenCourse,
+      onNavigateToCourses,
+      onNavigateToSchedule,
+      onNavigateToScheduleDay,
+      onOpenFilesView,
+      onToast,
+    ]
+  );
+
+  /* -------------------- Module 1: 作业聚焦 -------------------- */
   const homeworkTasks = useMemo(
     () =>
-      tasks.filter(
-        (t) => t.status !== "completed" && t.status !== "needs_review" && isHomeworkTask(t)
-      ),
-    [tasks]
+      tasks
+        .filter(
+          (t) =>
+            t.status !== "completed" && t.status !== "needs_review" && isHomeworkTask(t)
+        )
+        .sort(
+          (a, b) =>
+            getCountdownSummary(a.dueDatetime, nowMs).sortKey -
+            getCountdownSummary(b.dueDatetime, nowMs).sortKey
+        ),
+    [tasks, nowMs]
   );
   const [pickedHwId, setPickedHwId] = useState<string | null>(null);
   const activeHomework = useMemo(
@@ -85,7 +214,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     [homeworkTasks, pickedHwId]
   );
 
-  /* -------------------- Mode 2: 写计划 -------------------- */
+  /* -------------------- Module 2: 灵感与计划 -------------------- */
   const [activeNoteId, setActiveNoteId] = useState<string | null>(
     () => notes[0]?.id ?? null
   );
@@ -128,7 +257,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     const saved = await window.baydesk.upsertNote({
       id: noteId && noteId !== "__new__" ? noteId : undefined,
       content: nextText,
-      course: activeNote?.course ?? selectedCourse ?? null,
+      course: activeNote?.course ?? null,
       pinned: activeNote?.pinned ?? false,
     });
     setActiveNoteId(saved.id);
@@ -181,20 +310,13 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     }
   }
 
-  /* -------------------- Mode 3: 文件 -------------------- */
+  /* -------------------- Module 3: 文件快归 -------------------- */
   const [draggingFile, setDraggingFile] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
 
   const recentArchives = useMemo(
-    () =>
-      archives
-        .filter((a) => {
-          if (a.status !== "archived") return false;
-          if (selectedCourse && a.course !== selectedCourse) return false;
-          return true;
-        })
-        .slice(0, 10),
-    [archives, selectedCourse]
+    () => archives.filter((a) => a.status === "archived").slice(0, 14),
+    [archives]
   );
 
   async function ingestPaths(paths: string[]) {
@@ -235,14 +357,70 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     setDraggingFile(false);
     const files = Array.from(e.dataTransfer.files);
     if (files.length === 0) return;
+    setActiveModuleId("files");
     const paths = files.map((f) => window.baydesk.getPathForFile(f)).filter(Boolean);
     await ingestPaths(paths);
   }
 
-  const activeIdx = Math.max(
-    0,
-    TABS.findIndex((t) => t.key === mode)
+  /* -------------------- Module 4: 时间负载 -------------------- */
+  const [workloadSpan, setWorkloadSpan] = useState<7 | 14>(7);
+  const [pickedDayKey, setPickedDayKey] = useState<string | null>(null);
+  const workloadDays = useMemo(
+    () => buildDailyWorkload(tasks, nowMs, workloadSpan),
+    [tasks, nowMs, workloadSpan]
   );
+  const workloadTotal = useMemo(
+    () => workloadDays.reduce((s, d) => s + d.count, 0),
+    [workloadDays]
+  );
+  const pickedDayTasks = useMemo(() => {
+    const targetKey = pickedDayKey ?? workloadDays[0]?.dateKey;
+    if (!targetKey) return [];
+    return tasks.filter((t) => {
+      if (t.status === "completed") return false;
+      const { date } = splitDueDatetime(t.dueDatetime);
+      return date === targetKey;
+    });
+  }, [tasks, pickedDayKey, workloadDays]);
+
+  /* -------------------- Module 5: AI 待确认 -------------------- */
+  const reviewTasks = useMemo(
+    () => tasks.filter((t) => t.status === "needs_review"),
+    [tasks]
+  );
+  const reviewFiles = useMemo(
+    () => archives.filter((a) => a.status === "needs_review"),
+    [archives]
+  );
+
+  /* -------------------- Cross-module Live Context Pulse -------------------- */
+  const liveFocusedTask = useMemo(
+    () =>
+      tasks.find(
+        (t) =>
+          t.status !== "completed" &&
+          t.status !== "needs_review" &&
+          isTaskMarkedInProgress(t)
+      ) ?? null,
+    [tasks]
+  );
+
+  const activeModuleDef = activeModuleId
+    ? allModules.find((m) => m.id === activeModuleId) ?? null
+    : null;
+
+  function toggleModuleEnabled(id: string) {
+    if (!onChangeEnabledModules) return;
+    const isEnabled = resolvedEnabledIds.includes(id);
+    if (isEnabled && resolvedEnabledIds.length <= 1) {
+      onToast("至少保留一个工作区模块", "warn");
+      return;
+    }
+    const next = isEnabled
+      ? resolvedEnabledIds.filter((x) => x !== id)
+      : [...resolvedEnabledIds, id];
+    onChangeEnabledModules(next);
+  }
 
   const activeHomeworkTonal = activeHomework?.courseOrOrg
     ? getTonalSurface(activeHomework.courseOrOrg, courses)
@@ -259,7 +437,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes("Files")) {
           e.preventDefault();
-          setMode("files");
           setDraggingFile(true);
         }
       }}
@@ -273,49 +450,255 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
         draggingFile ? "ring-2 ring-[var(--accent)]" : ""
       }`}
     >
-      <WidgetHeader
-        title="工作区"
-        className="mb-3.5"
-        actions={
-          <div data-widget-control="true" className="ui-segmented relative grid grid-cols-3">
-            <span
-              aria-hidden="true"
-              style={{
-                transform: `translate3d(${activeIdx * 100}%, 0, 0)`,
-                transition: "transform 300ms var(--motion-spatial)",
-              }}
-              className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] will-change-transform"
-            />
-            {TABS.map((t) => (
+      {/* Dynamic Header: Launcher Mode vs Active Module Mode */}
+      {activeModuleDef ? (
+        <div className="mb-4 flex shrink-0 items-center justify-between gap-2 select-none">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              data-widget-control="true"
+              onClick={() => setActiveModuleId(null)}
+              className="m3-press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-tonal)] pr-3 pl-2.5 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.2} />
+              <span>工作区</span>
+            </button>
+            <h3 className="truncate text-[15.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
+              {activeModuleDef.title}
+            </h3>
+          </div>
+
+          {/* Quick-hop icon pills to jump directly between modules */}
+          <div
+            data-widget-control="true"
+            className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface-subtle)] p-1"
+          >
+            {visibleModules.map((mod) => {
+              const isCurrent = mod.id === activeModuleDef.id;
+              return (
+                <button
+                  key={mod.id}
+                  type="button"
+                  title={mod.title}
+                  aria-label={mod.title}
+                  onClick={() => setActiveModuleId(mod.id)}
+                  className={`m3-press flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                    isCurrent
+                      ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
+                      : "text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {renderModuleIcon(mod.id, "h-3.5 w-3.5")}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="mb-4 flex shrink-0 items-center justify-between gap-2 select-none">
+          <div className="flex min-w-0 items-center gap-2">
+            <h3 className="text-[16px] font-semibold tracking-[-0.018em] text-[var(--ink-primary)]">
+              工作区
+            </h3>
+            <span className="tabular-nums rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--ink-secondary)]">
+              {visibleModules.length} 模块
+            </span>
+          </div>
+
+          <div data-widget-control="true" className="flex items-center gap-1.5">
+            {onChangeEnabledModules && (
               <button
-                key={t.key}
                 type="button"
-                onClick={() => setMode(t.key)}
-                className={`relative z-10 h-[28px] min-w-[58px] rounded-full px-3 text-[12px] font-semibold transition-colors cursor-pointer ${
-                  mode === t.key
-                    ? "text-[var(--ink-primary)]"
-                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                onClick={() => setConfiguringModules((v) => !v)}
+                className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold cursor-pointer ${
+                  configuringModules
+                    ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                    : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >
-                {t.label}
+                {configuringModules ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+                    <span>完成</span>
+                  </>
+                ) : (
+                  <>
+                    <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
+                    <span>定制模块</span>
+                  </>
+                )}
               </button>
-            ))}
+            )}
           </div>
-        }
-      />
+        </div>
+      )}
 
+      {/* Main Content Area */}
       <div data-no-drag="true" className="flex min-h-0 flex-1 flex-col">
-        {mode === "homework" && (
+        {/* ======================== LAUNCHER HUB VIEW ======================== */}
+        {!activeModuleDef && (
+          <div key="launcher" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3.5">
+            {/* Inline Module Customization Bar */}
+            {configuringModules && onChangeEnabledModules && (
+              <div className="shrink-0 rounded-[20px] bg-[var(--surface-subtle)] p-3.5">
+                <div className="mb-2 text-[12px] font-semibold text-[var(--ink-secondary)]">
+                  自由勾选工作区显示的功能模块（后续插件将自动注册到此列表）
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {allModules.map((mod) => {
+                    const enabled = resolvedEnabledIds.includes(mod.id);
+                    return (
+                      <button
+                        key={mod.id}
+                        type="button"
+                        onClick={() => toggleModuleEnabled(mod.id)}
+                        className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold cursor-pointer ${
+                          enabled
+                            ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
+                            : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                        }`}
+                      >
+                        {renderModuleIcon(mod.id, "h-3.5 w-3.5")}
+                        <span>{mod.title}</span>
+                        {enabled && <Check className="h-3 w-3" strokeWidth={2.5} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Cross-Module Live Status Banner */}
+            {(liveFocusedTask || reviewTasks.length + reviewFiles.length > 0) && (
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {liveFocusedTask && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveModuleId("homework")}
+                    className="m3-press inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--surface-primary-container)] py-1.5 pr-3.5 pl-2.5 text-[12px] font-semibold text-[var(--surface-primary-on-container)] cursor-pointer"
+                  >
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" />
+                    <span className="truncate">正在专注：{liveFocusedTask.title}</span>
+                  </button>
+                )}
+                {reviewTasks.length + reviewFiles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveModuleId("review")}
+                    className="m3-press inline-flex items-center gap-1.5 rounded-full bg-[var(--tone-amber-bg)] px-3 py-1.5 text-[12px] font-semibold text-[var(--tone-amber-ink)] cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" strokeWidth={2.1} />
+                    <span className="tabular-nums">
+                      {reviewTasks.length + reviewFiles.length} 条 AI 草稿待核对
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Modular Material You Tile Buttons Grid */}
+            <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                {visibleModules.map((mod) => {
+                  const tonal = WORKSPACE_TONAL_TOKENS[mod.tonal];
+                  const metric = mod.getMetric(moduleCtx);
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => setActiveModuleId(mod.id)}
+                      style={{ backgroundColor: tonal.bg, color: tonal.ink }}
+                      className="m3-press group relative flex min-h-[138px] flex-col justify-between rounded-[24px] p-5 text-left transition-shadow hover:shadow-[var(--shadow-card-hover)] cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-white/70 text-current shadow-[var(--shadow-xs)] dark:bg-black/25">
+                          {renderModuleIcon(mod.id, "h-5 w-5")}
+                        </span>
+
+                        <div className="flex items-center gap-1.5">
+                          {metric && (
+                            <span
+                              className={`tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                metric.tone === "urgent"
+                                  ? "bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
+                                  : metric.tone === "accent"
+                                    ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                                    : "bg-white/65 text-current dark:bg-black/25"
+                              }`}
+                            >
+                              {metric.badge}
+                            </span>
+                          )}
+                          <ArrowUpRight
+                            className="h-4 w-4 opacity-45 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-90"
+                            strokeWidth={2.2}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-4 min-w-0">
+                        <div className="truncate text-[16px] font-bold tracking-[-0.02em]">
+                          {mod.title}
+                        </div>
+                        <div
+                          style={{ color: tonal.muted }}
+                          className="mt-1 line-clamp-2 text-[12px] leading-snug font-medium"
+                        >
+                          {mod.subtitle}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+
+                {/* Extensible Plugin Architecture Slot */}
+                <button
+                  type="button"
+                  onClick={() => setConfiguringModules(true)}
+                  className="m3-press flex min-h-[138px] flex-col justify-between rounded-[24px] border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)] p-5 text-left text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+                >
+                  <div className="flex items-start justify-between">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-[var(--surface-card)] text-[var(--accent)] shadow-[var(--shadow-xs)]">
+                      <Puzzle className="h-5 w-5" strokeWidth={2} />
+                    </span>
+                    <span className="rounded-full bg-[var(--surface-tonal)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
+                      模块化扩展
+                    </span>
+                  </div>
+                  <div className="mt-4">
+                    <div className="text-[15px] font-bold tracking-[-0.015em] text-[var(--ink-primary)]">
+                      扩展与插件位
+                    </div>
+                    <div className="mt-1 text-[12px] leading-snug text-[var(--ink-muted)]">
+                      按需开关模块，后续支持自由接入自定义插件并与看板实时联动
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ======================== MODULE 1: 作业聚焦 ======================== */}
+        {activeModuleId === "homework" && (
           <div key="homework" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3">
-            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
               {homeworkTasks.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2 rounded-[20px] bg-[var(--surface-subtle)] px-4 text-center">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)]">
-                    <BookOpen className="h-4.5 w-4.5" strokeWidth={1.9} />
+                <div className="flex h-full flex-col items-center justify-center gap-2.5 rounded-[22px] bg-[var(--surface-subtle)] px-4 text-center">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)]">
+                    <BookOpen className="h-5 w-5" strokeWidth={1.9} />
                   </span>
-                  <span className="text-[13px] font-medium text-[var(--ink-muted)]">
+                  <div className="text-[14px] font-semibold text-[var(--ink-primary)]">
                     当前没有待做作业
-                  </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onQuickCreate(null)}
+                    className="btn-secondary btn-sm mt-1"
+                  >
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    <span>新建待办</span>
+                  </button>
                 </div>
               ) : (
                 homeworkTasks.map((hw) => {
@@ -330,26 +713,37 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     <div
                       key={hw.id}
                       onClick={() => setPickedHwId(hw.id)}
-                      className={`group flex items-center justify-between gap-2.5 rounded-[16px] px-3.5 py-2.5 transition-colors cursor-pointer ${
+                      className={`group flex items-center justify-between gap-2.5 rounded-[18px] px-4 py-3 transition-colors cursor-pointer ${
                         picked
                           ? "bg-[var(--surface-secondary-container)] text-[var(--surface-secondary-on-container)]"
                           : "bg-[var(--surface-subtle)] hover:bg-[var(--surface-tonal)]"
                       }`}
                     >
-                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                        <span
-                          style={{
-                            backgroundColor: tonal ? tonal.bar : "var(--ink-faint)",
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleComplete(hw);
                           }}
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        />
+                          aria-label={`完成 ${hw.title}`}
+                          className="m3-press flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full border-[1.75px] border-[var(--border-strong)] bg-[var(--surface-card)] text-transparent hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] cursor-pointer"
+                        >
+                          <Check className="h-3 w-3" strokeWidth={2.8} />
+                        </button>
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-[13px] font-semibold text-[var(--ink-primary)]">
+                          <div className="truncate text-[13.5px] font-semibold text-[var(--ink-primary)]">
                             {hw.title}
                           </div>
                           {hw.courseOrOrg && (
-                            <div className="truncate text-[11.5px] text-[var(--ink-muted)]">
-                              {hw.courseOrOrg}
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-[var(--ink-muted)]">
+                              <span
+                                style={{
+                                  backgroundColor: tonal ? tonal.bar : "var(--ink-faint)",
+                                }}
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              />
+                              <span className="truncate">{hw.courseOrOrg}</span>
                             </div>
                           )}
                         </div>
@@ -357,7 +751,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
 
                       <div className="flex shrink-0 items-center gap-2">
                         <span
-                          className={`tabular-nums rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          className={`tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                             lc.stage === "overdue"
                               ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
                               : "text-[var(--ink-muted)]"
@@ -373,7 +767,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                           }}
                           aria-label={inProg ? "暂停" : "开始专注"}
                           title={inProg ? "暂停" : "开始专注"}
-                          className={`m3-press h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                          className={`m3-press h-7.5 w-7.5 items-center justify-center rounded-full cursor-pointer ${
                             inProg
                               ? "flex bg-[var(--accent)] text-white dark:text-[#0b1830]"
                               : "hidden bg-[var(--surface-card)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white group-hover:flex"
@@ -392,9 +786,8 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               )}
             </div>
 
-            {/* Active Homework Focus Action Bar (replaces wireframe placeholder) */}
             {activeHomework && activeHomeworkLc && (
-              <div className="flex shrink-0 items-center justify-between gap-3 rounded-[18px] bg-[var(--surface-primary-container)] px-4 py-3 text-[var(--surface-primary-on-container)]">
+              <div className="flex shrink-0 items-center justify-between gap-3 rounded-[20px] bg-[var(--surface-primary-container)] px-4.5 py-3.5 text-[var(--surface-primary-on-container)]">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-[11.5px] font-semibold opacity-75">
                     {activeHomeworkTonal && (
@@ -407,7 +800,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                       {activeHomework.courseOrOrg ?? "作业聚焦"} · {activeHomeworkLc.timeLabel}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-[13.5px] font-semibold">
+                  <div className="mt-0.5 truncate text-[14px] font-semibold">
                     {activeHomework.title}
                   </div>
                 </div>
@@ -417,7 +810,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     onClick={() =>
                       onToggleInProgress(activeHomework, !activeHomeworkInProgress)
                     }
-                    className="btn-primary m3-press !h-8 !px-3.5 !text-[12px]"
+                    className="btn-primary m3-press !h-8.5 !px-4 !text-[12px]"
                   >
                     {activeHomeworkInProgress ? (
                       <>
@@ -436,7 +829,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     onClick={() => onSelectTask(activeHomework.id)}
                     aria-label="查看作业详情"
                     title="查看作业详情"
-                    className="m3-press flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-card)]/75 text-[var(--surface-primary-on-container)] hover:bg-[var(--surface-card)] cursor-pointer"
+                    className="m3-press flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--surface-card)]/75 text-[var(--surface-primary-on-container)] hover:bg-[var(--surface-card)] cursor-pointer"
                   >
                     <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
                   </button>
@@ -446,18 +839,19 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           </div>
         )}
 
-        {mode === "plan" && (
+        {/* ======================== MODULE 2: 灵感与计划 ======================== */}
+        {activeModuleId === "plan" && (
           <div
             key="plan"
             style={{
               backgroundColor: "var(--surface-note-bg)",
               color: "var(--surface-note-ink)",
             }}
-            className="ui-tab-enter flex min-h-0 flex-1 flex-col rounded-[20px] p-4"
+            className="ui-tab-enter flex min-h-0 flex-1 flex-col rounded-[22px] p-4.5"
           >
-            <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+            <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
-                {notes.slice(0, 4).map((n) => (
+                {notes.slice(0, 6).map((n) => (
                   <button
                     key={n.id}
                     type="button"
@@ -472,7 +866,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                           ? "var(--surface-note-tonal)"
                           : "transparent",
                     }}
-                    className={`max-w-[96px] shrink-0 truncate rounded-full px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                    className={`max-w-[110px] shrink-0 truncate rounded-full px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
                       n.id === activeNoteId ? "opacity-100" : "opacity-60 hover:opacity-90"
                     }`}
                   >
@@ -487,7 +881,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     disabled={extracting}
                     onClick={() => void handleExtractPlan()}
                     title="AI 提取日程"
-                    className="m3-press inline-flex h-7 items-center gap-1 rounded-full bg-[var(--surface-primary-container)] px-2.5 text-[11.5px] font-semibold text-[var(--surface-primary-on-container)] cursor-pointer"
+                    className="m3-press inline-flex h-7.5 items-center gap-1 rounded-full bg-[var(--surface-primary-container)] px-3 text-[11.5px] font-semibold text-[var(--surface-primary-on-container)] cursor-pointer"
                   >
                     {extracting ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -505,7 +899,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     setNoteDirty(false);
                   }}
                   aria-label="新建计划"
-                  className="flex h-7 w-7 items-center justify-center rounded-full opacity-75 hover:bg-black/6 hover:opacity-100 cursor-pointer"
+                  className="flex h-7.5 w-7.5 items-center justify-center rounded-full opacity-75 hover:bg-black/6 hover:opacity-100 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" strokeWidth={2.2} />
                 </button>
@@ -518,7 +912,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                       setNoteContent("");
                     }}
                     aria-label="删除计划"
-                    className="flex h-7 w-7 items-center justify-center rounded-full opacity-60 hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] hover:opacity-100 cursor-pointer"
+                    className="flex h-7.5 w-7.5 items-center justify-center rounded-full opacity-60 hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] hover:opacity-100 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
                   </button>
@@ -532,17 +926,18 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               onBlur={() => {
                 if (noteDirty) void saveNoteNow(noteContent, activeNoteId);
               }}
-              placeholder="写下今日安排或阶段计划，随时用 AI 一键拆解为日程…"
+              placeholder="写下今日安排、灵感或阶段计划，随时用 AI 一键拆解为日程同步到左侧看板…"
               style={{ color: "var(--surface-note-ink)" }}
-              className="min-h-0 flex-1 resize-none bg-transparent text-[13.5px] leading-relaxed placeholder:opacity-45 focus:outline-none"
+              className="min-h-0 flex-1 resize-none bg-transparent text-[14px] leading-relaxed placeholder:opacity-45 focus:outline-none"
             />
           </div>
         )}
 
-        {mode === "files" && (
-          <div key="files" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-2.5">
-            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
-              {inboxItems.slice(0, 2).map((cand) => (
+        {/* ======================== MODULE 3: 文件快归 ======================== */}
+        {activeModuleId === "files" && (
+          <div key="files" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+              {inboxItems.slice(0, 3).map((cand) => (
                 <div
                   key={cand.id}
                   className="flex items-center justify-between gap-2.5 rounded-[16px] bg-[var(--surface-primary-container)]/75 px-3.5 py-2.5 text-[var(--surface-primary-on-container)]"
@@ -554,7 +949,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     type="button"
                     disabled={fileBusy}
                     onClick={() => void ingestPaths([cand.filePath])}
-                    className="btn-primary m3-press !h-7 !px-3 !text-[11.5px] shrink-0"
+                    className="btn-primary m3-press !h-7.5 !px-3 !text-[11.5px] shrink-0"
                   >
                     归档
                   </button>
@@ -565,13 +960,13 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 <button
                   type="button"
                   onClick={() => void handlePickFiles()}
-                  className="tonal-tile flex h-full min-h-[140px] w-full flex-col items-center justify-center gap-2 text-[var(--ink-muted)] cursor-pointer"
+                  className="tonal-tile flex h-full min-h-[200px] w-full flex-col items-center justify-center gap-2.5 text-[var(--ink-muted)] cursor-pointer"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--accent)]">
-                    <FolderUp className="h-5 w-5" strokeWidth={1.9} />
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--accent)]">
+                    <FolderUp className="h-5.5 w-5.5" strokeWidth={1.9} />
                   </span>
-                  <span className="text-[13px] font-semibold text-[var(--ink-secondary)]">
-                    {fileBusy ? "正在智能归档…" : "拖入或点击导入课程文件"}
+                  <span className="text-[13.5px] font-semibold text-[var(--ink-secondary)]">
+                    {fileBusy ? "正在智能归档…" : "拖入或点击导入文件"}
                   </span>
                 </button>
               ) : (
@@ -589,16 +984,16 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                       <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <span
                           style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px]"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px]"
                         >
-                          <FileText className="h-3.5 w-3.5" strokeWidth={2} />
+                          <FileText className="h-4 w-4" strokeWidth={2} />
                         </span>
                         <span className="truncate text-[13px] font-medium text-[var(--ink-primary)]">
                           {rec.suggestedName}
                         </span>
                       </div>
                       {rec.course && (
-                        <span className="shrink-0 rounded-full bg-[var(--surface-card)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+                        <span className="shrink-0 rounded-full bg-[var(--surface-card)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
                           {rec.course}
                         </span>
                       )}
@@ -608,7 +1003,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               )}
             </div>
 
-            {/* Clean Bottom Actions for Files Tab */}
             <div className="flex shrink-0 items-center justify-between gap-2 pt-0.5">
               <button
                 type="button"
@@ -619,10 +1013,303 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
                 <span>{fileBusy ? "归档中…" : "导入文件"}</span>
               </button>
-              <WidgetIconButton label="打开文件中心" onClick={onOpenFilesView} className="bg-[var(--surface-tonal)]">
+              <WidgetIconButton
+                label="打开文件中心"
+                onClick={onOpenFilesView}
+                className="bg-[var(--surface-tonal)]"
+              >
                 <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
               </WidgetIconButton>
             </div>
+          </div>
+        )}
+
+        {/* ======================== MODULE 4: 时间负载 ======================== */}
+        {activeModuleId === "workload" && (
+          <div key="workload" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-4">
+            <div className="m3-card-tertiary shrink-0 rounded-[22px] p-4.5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-baseline gap-2">
+                  <span className="tabular-nums text-[28px] leading-none font-bold tracking-[-0.04em]">
+                    {workloadTotal}
+                  </span>
+                  <span className="text-[12.5px] font-semibold opacity-75">
+                    未来 {workloadSpan} 天待办
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 rounded-full bg-white/45 p-0.5 dark:bg-black/25">
+                  {([7, 14] as const).map((span) => (
+                    <button
+                      key={span}
+                      type="button"
+                      onClick={() => setWorkloadSpan(span)}
+                      className={`h-6.5 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer ${
+                        workloadSpan === span
+                          ? "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)]"
+                          : "opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      {span}天
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                className={`grid gap-1.5 ${
+                  workloadSpan === 7 ? "grid-cols-7" : "grid-cols-7 sm:grid-cols-14"
+                }`}
+              >
+                {workloadDays.map((day) => {
+                  const selected = (pickedDayKey ?? workloadDays[0]?.dateKey) === day.dateKey;
+                  const barH =
+                    day.intensity === 0
+                      ? "h-2"
+                      : day.intensity === 1
+                        ? "h-6"
+                        : day.intensity === 2
+                          ? "h-10"
+                          : "h-14";
+                  return (
+                    <button
+                      key={day.dateKey}
+                      type="button"
+                      onClick={() => setPickedDayKey(day.dateKey)}
+                      onDoubleClick={() => onNavigateToScheduleDay(day.dateKey)}
+                      title={`${day.dateKey}（周${day.weekdayLabel}）：${day.count} 项`}
+                      className={`m3-press flex flex-col items-center justify-end gap-1.5 rounded-[14px] px-1 py-2 cursor-pointer ${
+                        selected
+                          ? "bg-white/65 ring-1.5 ring-[var(--surface-tertiary-accent)] dark:bg-black/30"
+                          : "hover:bg-white/35 dark:hover:bg-black/20"
+                      }`}
+                    >
+                      <div className="flex h-14 items-end">
+                        <span
+                          style={{
+                            backgroundColor:
+                              day.intensity === 0
+                                ? "color-mix(in srgb, var(--surface-tertiary-on-container) 18%, transparent)"
+                                : day.intensity >= 3
+                                  ? "var(--tone-danger-bar)"
+                                  : "var(--surface-tertiary-accent)",
+                          }}
+                          className={`w-3 rounded-full transition-all ${barH}`}
+                        />
+                      </div>
+                      <span className="tabular-nums text-[11px] font-semibold">
+                        {day.isToday ? "今" : day.weekdayLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex min-h-0 flex-1 flex-col rounded-[20px] bg-[var(--surface-subtle)] p-4">
+              <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                <span className="tabular-nums text-[13px] font-semibold text-[var(--ink-primary)]">
+                  {pickedDayKey ?? workloadDays[0]?.dateKey} 截止事项（{pickedDayTasks.length}）
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigateToScheduleDay(pickedDayKey ?? workloadDays[0]?.dateKey ?? "")
+                  }
+                  className="m3-press inline-flex items-center gap-1 rounded-full bg-[var(--surface-card)] px-3 py-1 text-[11.5px] font-semibold text-[var(--accent-ink)] shadow-[var(--shadow-xs)] cursor-pointer"
+                >
+                  <span>在日程查看</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.1} />
+                </button>
+              </div>
+
+              <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
+                {pickedDayTasks.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-[12.5px] text-[var(--ink-faint)]">
+                    这一天没有截止事项
+                  </div>
+                ) : (
+                  pickedDayTasks.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => onSelectTask(t.id)}
+                      className="flex w-full items-center justify-between gap-2 rounded-[14px] bg-[var(--surface-card)] px-3.5 py-2.5 text-left shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)] cursor-pointer"
+                    >
+                      <span className="truncate text-[13px] font-medium text-[var(--ink-primary)]">
+                        {t.title}
+                      </span>
+                      <span className="tabular-nums shrink-0 text-[11.5px] text-[var(--ink-muted)]">
+                        {splitDueDatetime(t.dueDatetime).time || "全天"}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ======================== MODULE 5: AI 待确认 ======================== */}
+        {activeModuleId === "review" && (
+          <div key="review" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3">
+            {reviewTasks.length === 0 && reviewFiles.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 rounded-[22px] bg-[var(--surface-subtle)] text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]">
+                  <CheckCircle2 className="h-5.5 w-5.5" strokeWidth={2} />
+                </span>
+                <div className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                  所有 AI 草稿均已核对完毕
+                </div>
+              </div>
+            ) : (
+              <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-0.5">
+                {reviewTasks.map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex items-center justify-between gap-3 rounded-[18px] bg-[var(--surface-subtle)] px-4 py-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectTask(t.id)}
+                      className="min-w-0 flex-1 text-left cursor-pointer"
+                    >
+                      <div className="truncate text-[13.5px] font-semibold text-[var(--ink-primary)] hover:text-[var(--accent)]">
+                        {t.title}
+                      </div>
+                      <div className="mt-0.5 truncate text-[11.5px] text-[var(--ink-muted)]">
+                        {t.dueDatetime || "时间待补充"}
+                        {t.courseOrOrg ? ` · ${t.courseOrOrg}` : ""}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onApproveTask(t)}
+                      className="btn-primary !h-8 !px-3.5 !text-[12px] shrink-0"
+                    >
+                      采纳入看板
+                    </button>
+                  </div>
+                ))}
+
+                {reviewFiles.map((f) => (
+                  <div
+                    key={f.id}
+                    className="flex items-center justify-between gap-3 rounded-[18px] bg-[var(--tone-amber-bg)]/55 px-4 py-3"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <Inbox className="h-4 w-4 shrink-0 text-[var(--tone-amber-ink)]" />
+                      <div className="min-w-0">
+                        <div className="truncate text-[13px] font-semibold text-[var(--ink-primary)]">
+                          {f.suggestedName}
+                        </div>
+                        <div className="text-[11.5px] text-[var(--ink-muted)]">
+                          待确认归档文件
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onOpenFilesView}
+                      className="btn-secondary !h-8 !px-3 !text-[12px] shrink-0"
+                    >
+                      去确认
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ======================== MODULE 6: 课程速览 ======================== */}
+        {activeModuleId === "courses" && (
+          <div key="courses" className="ui-tab-enter flex min-h-0 flex-1 flex-col gap-3">
+            {courses.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2.5 rounded-[22px] bg-[var(--surface-subtle)] text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
+                  <GraduationCap className="h-5.5 w-5.5" strokeWidth={2} />
+                </span>
+                <div className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                  尚未添加课程
+                </div>
+                <button
+                  type="button"
+                  onClick={onNavigateToCourses}
+                  className="btn-primary btn-sm mt-1"
+                >
+                  前往课程空间
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {courses.map((course, idx) => {
+                      const tonal = getTonalSurface(course, courses, idx);
+                      const iconKey = resolveCourseIconKey(course, courseMetas);
+                      const semester = courseMetas?.[course]?.semester;
+                      const courseTodos = tasks.filter(
+                        (t) =>
+                          t.courseOrOrg === course &&
+                          t.status !== "completed" &&
+                          isCourseTask(t)
+                      );
+                      const nextClass = timetable.find((s) => s.course === course);
+
+                      return (
+                        <button
+                          key={course}
+                          type="button"
+                          onClick={() => onOpenCourse(course)}
+                          style={{ backgroundColor: tonal.bg, color: tonal.ink }}
+                          className="m3-press flex flex-col justify-between rounded-[22px] p-4 text-left cursor-pointer"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-white/70 text-current dark:bg-black/25">
+                              <CourseIconGlyph
+                                iconKey={iconKey}
+                                className="h-5 w-5"
+                                strokeWidth={2}
+                              />
+                            </span>
+                            <span className="tabular-nums text-[22px] leading-none font-bold">
+                              {courseTodos.length}
+                            </span>
+                          </div>
+                          <div className="mt-3 min-w-0">
+                            <div className="truncate text-[15px] font-bold">{course}</div>
+                            <div
+                              style={{ color: tonal.muted }}
+                              className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] font-medium"
+                            >
+                              {semester && <span>{semester}</span>}
+                              {nextClass && (
+                                <span className="inline-flex items-center gap-0.5 tabular-nums">
+                                  <Clock className="h-3 w-3" />
+                                  {WEEKDAY_NAMES[nextClass.weekday]} {nextClass.startTime}
+                                </span>
+                              )}
+                              {!semester && !nextClass && <span>点击进入课程空间</span>}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 justify-end">
+                  <button
+                    type="button"
+                    onClick={onNavigateToCourses}
+                    className="btn-secondary btn-sm"
+                  >
+                    <span>管理全部课程</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>

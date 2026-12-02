@@ -13,28 +13,24 @@ interface TimelineViewProps {
   tasks: TaskItem[];
   courses: string[];
   eventTags: EventTag[];
-  selectedCourse: string | null;
   searchQuery: string;
   selectedTaskId: string | null;
   initialDayKey?: string | null;
   headerSwitcher?: React.ReactNode;
   embedded?: boolean;
   onSelectTask: (taskId: string) => void;
-  onClearCourseFilter: () => void;
 }
 
 export const TimelineView: React.FC<TimelineViewProps> = ({
   tasks,
   courses,
   eventTags,
-  selectedCourse,
   searchQuery,
   selectedTaskId,
   initialDayKey = null,
   headerSwitcher,
   embedded = false,
   onSelectTask,
-  onClearCourseFilter,
 }) => {
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(initialDayKey);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -60,7 +56,6 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((t) => {
-      if (selectedCourse && t.courseOrOrg !== selectedCourse) return false;
       if (selectedDayKey) {
         const { date } = splitDueDatetime(t.dueDatetime);
         if (date !== selectedDayKey) return false;
@@ -72,15 +67,11 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         (t.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
       );
     });
-  }, [tasks, selectedCourse, selectedDayKey, q]);
-
-  const workloadSource = useMemo(() => {
-    return tasks.filter((t) => !selectedCourse || t.courseOrOrg === selectedCourse);
-  }, [tasks, selectedCourse]);
+  }, [tasks, selectedDayKey, q]);
 
   const dailyWorkload = useMemo(
-    () => buildDailyWorkload(workloadSource, nowMs, 14),
-    [workloadSource, nowMs]
+    () => buildDailyWorkload(tasks, nowMs, 14),
+    [tasks, nowMs]
   );
 
   const buckets = useMemo(
@@ -120,29 +111,15 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
           : "mx-auto flex min-h-full max-w-[1440px] flex-col gap-4 px-6 pt-1 pb-10"
       }
     >
-      {/* Compact Filter Chips (only when not embedded or when a day filter is active) */}
-      {((!embedded && (selectedCourse || headerSwitcher)) || selectedDayKey) && (
+      {/* Compact Filter Chips (only when a day filter or standalone switcher is active) */}
+      {((!embedded && headerSwitcher) || selectedDayKey) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {!embedded && selectedCourse && (
-              <button
-                type="button"
-                onClick={onClearCourseFilter}
-                className="apple-press inline-flex h-7.5 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-opacity hover:opacity-85 cursor-pointer"
-                style={{
-                  backgroundColor: getTonalSurface(selectedCourse, courses).bg,
-                  color: getTonalSurface(selectedCourse, courses).ink,
-                }}
-              >
-                <span>{selectedCourse}</span>
-                <X className="h-3.5 w-3.5" strokeWidth={2.2} />
-              </button>
-            )}
             {selectedDayKey && (
               <button
                 type="button"
                 onClick={() => setSelectedDayKey(null)}
-                className="apple-press inline-flex h-7.5 items-center gap-1 rounded-full bg-[var(--surface-primary-container)] px-3 text-[12px] font-semibold text-[var(--surface-primary-on-container)] cursor-pointer"
+                className="m3-press inline-flex h-7.5 items-center gap-1 rounded-full bg-[var(--surface-primary-container)] px-3 text-[12px] font-semibold text-[var(--surface-primary-on-container)] cursor-pointer"
               >
                 <span className="tabular-nums">筛选日期：{selectedDayKey}</span>
                 <X className="h-3.5 w-3.5" strokeWidth={2.2} />
