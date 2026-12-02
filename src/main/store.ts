@@ -16,6 +16,8 @@ import type {
   InboxCandidate,
   InboxWatchSettings,
   LocalTemplate,
+  PersistedNoticeCandidate,
+  PluginSummary,
   ProfileField,
   ScratchpadNote,
   TaskItem,
@@ -27,6 +29,7 @@ import {
   DEFAULT_PROFILE_FIELDS,
   DEFAULT_REMIND_BEFORE_MINUTES,
 } from "./defaults.ts";
+import { matchExistingTask } from "./taskMatcher.ts";
 import type { WindowBounds } from "./windowBounds.ts";
 
 export interface SecretCipher {
@@ -57,6 +60,8 @@ interface PersistedData {
   remindersEnabled?: boolean;
   defaultRemindMinutes?: number[];
   inboxWatch?: InboxWatchSettings;
+  pendingNoticeCandidates?: PersistedNoticeCandidate[];
+  processedNoticeSources?: Record<string, string>;
   ai: {
     baseUrl: string;
     model: string;
@@ -91,6 +96,7 @@ export class BayDeskStore {
   private appVersion = "0.1.0";
   private openAtLogin = false;
   private inboxItems: InboxCandidate[] = [];
+  private pluginsProvider: (() => PluginSummary[]) | null = null;
 
   constructor(userDataDir: string, cipher: SecretCipher, appVersion?: string) {
     mkdirSync(userDataDir, { recursive: true });
@@ -117,6 +123,8 @@ export class BayDeskStore {
       remindersEnabled: true,
       defaultRemindMinutes: [...DEFAULT_REMIND_BEFORE_MINUTES],
       inboxWatch: { enabled: false, directories: [] },
+      pendingNoticeCandidates: [],
+      processedNoticeSources: {},
       ai: {
         baseUrl: "https://api.deepseek.com/v1",
         model: "deepseek-chat",
@@ -182,6 +190,33 @@ export class BayDeskStore {
           ? raw.inboxWatch.directories.filter((d): d is string => typeof d === "string" && d.trim().length > 0)
           : [],
       };
+      const pendingNoticeCandidates: PersistedNoticeCandidate[] = Array.isArray(
+        raw.pendingNoticeCandidates
+      )
+        ? raw.pendingNoticeCandidates.filter(
+            (c): c is PersistedNoticeCandidate =>
+              Boolean(
+                c &&
+                  typeof c === "object" &&
+                  typeof c.id === "string" &&
+                  typeof c.sourceKey === "string" &&
+                  c.draft &&
+                  typeof c.draft === "object"
+              )
+          )
+        : [];
+      const processedNoticeSources: Record<string, string> = {};
+      if (
+        raw.processedNoticeSources &&
+        typeof raw.processedNoticeSources === "object" &&
+        !Array.isArray(raw.processedNoticeSources)
+      ) {
+        for (const [k, v] of Object.entries(raw.processedNoticeSources)) {
+          if (typeof k === "string" && k && typeof v === "string") {
+            processedNoticeSources[k] = v;
+          }
+        }
+      }
 
       return {
         ...defaults,
@@ -206,6 +241,8 @@ export class BayDeskStore {
           ? raw.defaultRemindMinutes.filter((n): n is number => typeof n === "number" && n > 0)
           : [...DEFAULT_REMIND_BEFORE_MINUTES],
         inboxWatch,
+        pendingNoticeCandidates,
+        processedNoticeSources,
       };
     } catch {
       const fresh = this.defaultData();
@@ -450,6 +487,129 @@ export class BayDeskStore {
     };
   }
 
+  setPluginsProvider(provider: (() => PluginSummary[]) | null): void {
+    this.pluginsProvider = provider;
+  }
+
+  getPendingNoticeCandidates(): PersistedNoticeCandidate[] {
+    const existingTasks = this.data.tasks;
+    return (this.data.pendingNoticeCandidates ?? []).map((c) => ({
+      ...c,
+      matchedExisting: matchExistingTask(c.draft, existingTasks),
+    }));
+  }
+
+  upsertPendingNoticeCandidates(
+    incoming: readonly PersistedNoticeCandidate[]
+  ): { accepted: PersistedNoticeCandidate[]; deduplicatedCount: number } {
+    const list = this.data.pendingNoticeCandidates ?? [];
+    const processed = this.data.processedNoticeSources ?? {};
+    const existingKeys = new Set<string>(list.map((c) => c.sourceKey));
+    const existingFingerprints = new Set<string>(
+      list
+        .map((c) => c.contentFingerprint)
+        .filter((fp): fp is string => typeof fp === "string" && fp.length > 0)
+    );
+
+    const accepted: PersistedNoticeCandidate[] = [];
+    let deduplicatedCount = 0;
+
+    for (const item of incoming) {
+      const seenByKey =
+        existingKeys.has(item.sourceKey) || Boolean(processed[item.sourceKey]);
+      const seenByFp =
+        Boolean(item.contentFingerprint) &&
+        (existingFingerprints.has(item.contentFingerprint!) ||
+          Boolean(processed[item.contentFingerprint!]));
+
+      if (seenByKey || seenByFp) {
+        deduplicatedCount += 1;
+        continue;
+      }
+      existingKeys.add(item.sourceKey);
+      if (item.contentFingerprint) {
+        existingFingerprints.add(item.contentFingerprint);
+      }
+      list.unshift(item);
+      accepted.push(item);
+    }
+
+    if (accepted.length > 0) {
+      this.data.pendingNoticeCandidates = list;
+      this.save();
+    }
+
+    return { accepted, deduplicatedCount };
+  }
+
+  removePendingNoticeCandidates(ids: readonly string[], markProcessed: boolean): number {
+    const idSet = new Set(ids);
+    const list = this.data.pendingNoticeCandidates ?? [];
+    const processed = this.data.processedNoticeSources ?? {};
+    const nowIso = new Date().toISOString();
+    const kept: PersistedNoticeCandidate[] = [];
+    let removed = 0;
+
+    for (const item of list) {
+      if (idSet.has(item.id)) {
+        removed += 1;
+        if (markProcessed) {
+          processed[item.sourceKey] = nowIso;
+          if (item.contentFingerprint) {
+            processed[item.contentFingerprint] = nowIso;
+          }
+        }
+      } else {
+        kept.push(item);
+      }
+    }
+
+    if (removed > 0) {
+      // Bound processed source history to 2000 most recent keys
+      const entries = Object.entries(processed);
+      if (entries.length > 2000) {
+        entries.sort((a, b) => b[1].localeCompare(a[1]));
+        const trimmed: Record<string, string> = {};
+        for (const [k, v] of entries.slice(0, 2000)) {
+          trimmed[k] = v;
+        }
+        this.data.processedNoticeSources = trimmed;
+      } else {
+        this.data.processedNoticeSources = processed;
+      }
+      this.data.pendingNoticeCandidates = kept;
+      this.save();
+    }
+    return removed;
+  }
+
+  /**
+   * Removes pending unconfirmed candidates & dedup keys owned by an uninstalled plugin.
+   * Never touches confirmed tasks in `this.data.tasks`.
+   */
+  clearPluginPendingNoticeData(pluginId: string): void {
+    const prefix = `${pluginId}::`;
+    const list = this.data.pendingNoticeCandidates ?? [];
+    const nextList = list.filter((c) => c.pluginId !== pluginId);
+    const processed = this.data.processedNoticeSources ?? {};
+    let changed = nextList.length !== list.length;
+
+    const nextProcessed: Record<string, string> = {};
+    for (const [k, v] of Object.entries(processed)) {
+      if (k.startsWith(prefix)) {
+        changed = true;
+      } else {
+        nextProcessed[k] = v;
+      }
+    }
+
+    if (changed) {
+      this.data.pendingNoticeCandidates = nextList;
+      this.data.processedNoticeSources = nextProcessed;
+      this.save();
+    }
+  }
+
   getSnapshot(): AppStateSnapshot {
     const runtime = this.getAiRuntimeConfig();
     const latestUndoableArchive =
@@ -463,6 +623,8 @@ export class BayDeskStore {
       timetable: this.getTimetable(),
       notes: this.getNotes(),
       inboxItems: this.getInboxItems(),
+      pendingNoticeCandidates: this.getPendingNoticeCandidates(),
+      plugins: this.pluginsProvider ? this.pluginsProvider() : [],
       canUndoArchive: Boolean(latestUndoableArchive),
       latestUndoableArchive,
       settings: {
@@ -689,6 +851,8 @@ export class BayDeskStore {
     this.data.courseMetas = {};
     this.data.timetable = [];
     this.data.notes = [];
+    this.data.pendingNoticeCandidates = [];
+    this.data.processedNoticeSources = {};
     this.data.profileFields = cloneDefaultProfileFields();
     this.data.templates = [];
     this.data.eventTags = cloneDefaultEventTags();

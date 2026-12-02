@@ -1,6 +1,7 @@
 import { app, globalShortcut, safeStorage, type Tray } from "electron";
 import { createInboxWatcher, type InboxWatcher } from "./inboxWatcher";
 import { registerAllIpcHandlers } from "./ipc";
+import { PluginManager } from "./plugins/pluginManager";
 import { createReminderService, type ReminderService } from "./reminder";
 import { registerAppShortcut } from "./shortcuts";
 import { BayDeskStore, type SecretCipher } from "./store";
@@ -16,6 +17,7 @@ let tray: Tray | null = null;
 let windows: WindowManager | null = null;
 let reminders: ReminderService | null = null;
 let inboxWatcher: InboxWatcher | null = null;
+let pluginManager: PluginManager | null = null;
 
 function createSafeStorageCipher(): SecretCipher {
   return {
@@ -53,9 +55,10 @@ if (!gotSingleInstanceLock) {
       }
     }
 
+    const cipher = createSafeStorageCipher();
     const store = new BayDeskStore(
       app.getPath("userData"),
-      createSafeStorageCipher(),
+      cipher,
       app.getVersion()
     );
     try {
@@ -85,6 +88,14 @@ if (!gotSingleInstanceLock) {
     });
     inboxWatcher = watcher;
 
+    const plugins = new PluginManager({
+      userDataDir: app.getPath("userData"),
+      cipher,
+      store,
+      onChanged: () => winManager.broadcastState(),
+    });
+    pluginManager = plugins;
+
     const registerShortcut = (accelerator: string) =>
       registerAppShortcut(store, accelerator, () => winManager.toggleLauncherWindow());
 
@@ -93,6 +104,7 @@ if (!gotSingleInstanceLock) {
       windows: winManager,
       reminders: reminderSvc,
       inboxWatcher: watcher,
+      plugins,
       registerShortcut,
     });
     winManager.initWindows();
@@ -110,14 +122,32 @@ if (!gotSingleInstanceLock) {
     registerShortcut(store.getShortcut());
     reminderSvc.refresh();
     watcher.syncWatchers();
+    void plugins.startEnabledPlugins();
 
     app.on("activate", () => {
       winManager.showMainWindow();
     });
   });
 
-  app.on("before-quit", () => {
+  let pluginsShutdownCompleted = false;
+  let pluginsShutdownInProgress = false;
+
+  app.on("before-quit", (event) => {
     windows?.markQuitting();
+    if (!pluginManager || pluginsShutdownCompleted) return;
+    event.preventDefault();
+    if (pluginsShutdownInProgress) return;
+    pluginsShutdownInProgress = true;
+    const pm = pluginManager;
+    void Promise.race([
+      pm.stopAllPlugins().catch(() => {
+        // 退出阶段忽略单个插件关闭异常，避免阻塞主程序退出
+      }),
+      new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+    ]).finally(() => {
+      pluginsShutdownCompleted = true;
+      app.quit();
+    });
   });
 
   app.on("will-quit", () => {

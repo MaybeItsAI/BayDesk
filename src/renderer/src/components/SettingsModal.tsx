@@ -4,11 +4,12 @@ import {
   Keyboard,
   KeyRound,
   Palette,
+  Puzzle,
   SlidersHorizontal,
   Tag,
   X,
 } from "lucide-react";
-import type { AppSettings } from "../../../shared/types";
+import type { AppSettings, PluginSummary } from "../../../shared/types";
 import type { UiPreferences } from "../lib/preferences";
 import type { ThemePreference, ThemeTransitionOrigin } from "../lib/theme";
 import { usePresence } from "../lib/usePresence";
@@ -16,6 +17,7 @@ import { ApiTab } from "./settings/ApiTab";
 import { AppearanceTab } from "./settings/AppearanceTab";
 import { FilesTab } from "./settings/FilesTab";
 import { InterfaceTab } from "./settings/InterfaceTab";
+import { PluginsTab } from "./settings/PluginsTab";
 import { ShortcutsTab } from "./settings/ShortcutsTab";
 import { TAB_TITLES, type SettingsTab, type ToastFn } from "./settings/shared";
 import { TagsTab } from "./settings/TagsTab";
@@ -25,7 +27,9 @@ export type { SettingsTab } from "./settings/shared";
 interface SettingsModalProps {
   open: boolean;
   initialTab?: SettingsTab;
+  initialPluginId?: string | null;
   settings: AppSettings;
+  plugins: PluginSummary[];
   theme: ThemePreference;
   prefs: UiPreferences;
   isMac: boolean;
@@ -41,7 +45,9 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   initialTab = "appearance",
+  initialPluginId = null,
   settings,
+  plugins,
   theme,
   prefs,
   isMac,
@@ -113,6 +119,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       label: "接口",
       icon: <KeyRound className="h-[16px] w-[16px]" strokeWidth={1.85} />,
       dot: !settings.ai.hasApiKey,
+    },
+    {
+      key: "plugins",
+      label: "插件",
+      icon: <Puzzle className="h-[16px] w-[16px]" strokeWidth={1.85} />,
+      dot: plugins.some((p) => p.status === "error"),
     },
     {
       key: "shortcuts",
@@ -251,6 +263,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {activeTab === "api" && (
                 <ApiTab ai={settings.ai} onToast={onToast} />
+              )}
+
+              {activeTab === "plugins" && (
+                <PluginsTab
+                  plugins={plugins}
+                  initialConfigurePluginId={initialPluginId}
+                  onToast={onToast}
+                />
               )}
 
               {activeTab === "shortcuts" && (

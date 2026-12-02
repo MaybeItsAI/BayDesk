@@ -1,6 +1,6 @@
 # BayDesk
 
-面向 GBUer 的 Agentic 校园看板：提取日程、自动归档文件、本地一键填充常用信息。
+面向 GBUer 的 Agentic 校园看板：提取日程、自动归档文件、本地一键填充常用信息，并支持热插拔插件扩展。
 
 ---
 
@@ -9,6 +9,7 @@
 - **日程与日历**：`Ctrl/Cmd + Shift + B` 唤出悬浮框粘贴群通知，自动提取 DDL、归入课程。
 - **文件归档**：拖入 PDF / Office / ZIP 等文件，按课程自动命名整理。
 - **常用资料卡片**：可保存学号、邮箱、宿舍号，复制后快速使用。
+- **插件系统（「设置 → 插件」）**：支持系统内置插件（如「时间负载」）与本地 `.bdpkg` 独立插件（如「校园邮箱」只读 IMAP 同步）在运行中热安装、停用、更新（含失败自动回滚）与卸载。详见 [插件开发指南](docs/plugin-developer-guide.md)。
 
 ---
 
@@ -42,12 +43,15 @@ npm run dev
 ```
 
 <details>
-<summary>打包与测试命令</summary>
+<summary>打包、插件与测试命令</summary>
 
 ```bash
-npm run dist:win     # Windows (.exe)
-npm run dist:mac     # macOS (.dmg)
-npm run dist:linux   # Linux (AppImage / .deb)
+npm run dist:win         # Windows (.exe)
+npm run dist:mac         # macOS (.dmg)
+npm run dist:linux       # Linux (AppImage / .deb)
+
+npm run plugin:pack      # 打包「校园邮箱」独立插件包至 dist/plugins/
+npm run plugin:pack:demo # 额外产出 v2 热升级、失败回滚演示包与「学院官网讲座源」示例包
 
 npm run typecheck
 npm test

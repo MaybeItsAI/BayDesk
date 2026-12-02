@@ -13,6 +13,7 @@ import { resolveEventKind } from "../../shared/eventModel";
 import type {
   CommitBatchResult,
   CommitNoticeDecision,
+  CommitPendingCandidateDecision,
   CreateTaskPayload,
   NoticeAttachmentPickResult,
   NoticeCandidate,
@@ -25,10 +26,14 @@ import {
   analyzeNoticeText,
   analyzeNoticeWithVision,
   isLikelyVisionModel,
-  type ValidatedNoticeItem,
 } from "../aiEngine";
 import { extractLocalFileContext } from "../fileParser";
 import { generateIcsContent } from "../icsExporter";
+import {
+  buildCandidateDraft,
+  commitNoticeDecisionsToStore,
+  commitPendingNoticeDecisions,
+} from "../noticeProcessor";
 import { extractTextFromImageDataUrl } from "../ocrEngine";
 import { matchExistingTask } from "../taskMatcher";
 import type { IpcContext } from "./context";
@@ -42,47 +47,6 @@ function detectImageMime(filePath: string): string {
   if (lower.endsWith(".webp")) return "image/webp";
   if (lower.endsWith(".bmp")) return "image/bmp";
   return "image/png";
-}
-
-function buildCandidateDraft(
-  item: ValidatedNoticeItem,
-  rawSourceText: string,
-  configuredCourses: readonly string[],
-  fallbackName?: string,
-  sourceLabel?: string
-): Omit<TaskItem, "id" | "createdAt" | "updatedAt"> {
-  const p = item.parsed;
-  const cleanSource = sourceLabel?.trim() || fallbackName?.trim() || undefined;
-  const tags = Array.isArray(p.tags) ? p.tags : [];
-  const title = p.title || "未命名校园事项";
-  const kind = resolveEventKind({
-    kind: p.kind,
-    intent: p.intent,
-    tags,
-    title,
-    startDatetime: p.start_datetime ?? null,
-    endDatetime: p.end_datetime ?? null,
-  });
-  const baseDraft: Omit<TaskItem, "id" | "createdAt" | "updatedAt"> = {
-    intent: p.intent,
-    kind,
-    tags,
-    title,
-    courseOrOrg: p.course_or_org,
-    suggestedCourse: null,
-    dueDatetime: p.due_datetime,
-    startDatetime: p.start_datetime ?? null,
-    endDatetime: p.end_datetime ?? null,
-    locationOrLink: p.location_or_link,
-    confidence: p.confidence,
-    status: p.needs_review ? "needs_review" : "active",
-    missingFields: p.missing_fields,
-    validationWarnings: item.validationWarnings,
-    reason: p.reason,
-    rawSourceText: rawSourceText || fallbackName || "图片通知",
-    ...(cleanSource ? { sourceLabel: cleanSource } : {}),
-  };
-  return applyCourseBindingPolicy(baseDraft, configuredCourses);
 }
 
 async function handleNoticeIngest(
@@ -322,65 +286,37 @@ export function registerTaskIpcHandlers(ctx: IpcContext): void {
   ipcMain.handle(
     "task:commitBatch",
     (_e, decisions: CommitNoticeDecision[]): CommitBatchResult => {
-      const nowIso = new Date().toISOString();
-      const affected: TaskItem[] = [];
-      let createdCount = 0;
-      let updatedCount = 0;
-
-      const configuredCourses = ctx.store.getCourses();
-      for (const decision of decisions) {
-        if (decision.action === "skip") continue;
-        const normalizedDraft = applyCourseBindingPolicy(
-          {
-            ...decision.draft,
-            kind: resolveEventKind(decision.draft),
-          },
-          configuredCourses
-        );
-        if (decision.action === "update" && decision.targetTaskId) {
-          const updated = ctx.store.updateTask(decision.targetTaskId, {
-            title: normalizedDraft.title,
-            kind: normalizedDraft.kind,
-            tags: normalizedDraft.tags,
-            courseOrOrg: normalizedDraft.courseOrOrg,
-            suggestedCourse: normalizedDraft.suggestedCourse ?? null,
-            dueDatetime: normalizedDraft.dueDatetime,
-            startDatetime: normalizedDraft.startDatetime ?? null,
-            endDatetime: normalizedDraft.endDatetime ?? null,
-            locationOrLink: normalizedDraft.locationOrLink,
-            status: normalizedDraft.status,
-            missingFields: normalizedDraft.missingFields,
-            validationWarnings: normalizedDraft.validationWarnings,
-            reason: normalizedDraft.reason,
-            rawSourceText: normalizedDraft.rawSourceText,
-            ...(normalizedDraft.sourceLabel
-              ? { sourceLabel: normalizedDraft.sourceLabel }
-              : {}),
-          });
-          if (updated) {
-            updatedCount += 1;
-            affected.push(updated);
-          }
-          continue;
-        }
-        const task: TaskItem = {
-          id: randomUUID(),
-          ...normalizedDraft,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        };
-        ctx.store.addTask(task);
-        createdCount += 1;
-        affected.push(task);
-      }
-
-      if (createdCount > 0 || updatedCount > 0) {
+      const res = commitNoticeDecisionsToStore(ctx.store, decisions);
+      if (res.createdCount > 0 || res.updatedCount > 0) {
         ctx.reminders.refresh();
         ctx.windows.broadcastState();
       }
-      return { ok: true, createdCount, updatedCount, tasks: affected };
+      return { ok: true, ...res };
     }
   );
+
+  ipcMain.handle(
+    "notice:commitPending",
+    (_e, decisions: CommitPendingCandidateDecision[]): CommitBatchResult => {
+      const res = commitPendingNoticeDecisions(ctx.store, decisions);
+      if (res.createdCount > 0 || res.updatedCount > 0) {
+        ctx.reminders.refresh();
+      }
+      ctx.windows.broadcastState();
+      return { ok: true, ...res };
+    }
+  );
+
+  ipcMain.handle("notice:dismissPending", (_e, candidateIds: string[]) => {
+    const ids = Array.isArray(candidateIds)
+      ? candidateIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
+      : [];
+    const removed = ctx.store.removePendingNoticeCandidates(ids, true);
+    if (removed > 0) {
+      ctx.windows.broadcastState();
+    }
+    return { ok: true, removed };
+  });
 
   ipcMain.handle("task:create", (_e, payload: CreateTaskPayload): TaskItem => {
     const nowIso = new Date().toISOString();

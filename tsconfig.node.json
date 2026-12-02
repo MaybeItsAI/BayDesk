@@ -17,6 +17,7 @@
     "electron.vite.config.*",
     "src/main/**/*",
     "src/preload/**/*",
-    "src/shared/**/*"
+    "src/shared/**/*",
+    "plugins/campus-mail/src/**/*"
   ]
 }

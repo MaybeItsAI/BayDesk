@@ -4,6 +4,7 @@ export type SettingsTab =
   | "files"
   | "tags"
   | "api"
+  | "plugins"
   | "shortcuts";
 
 export type ToastFn = (msg: string, tone?: "success" | "warn" | "error") => void;
@@ -14,6 +15,7 @@ export const TAB_TITLES: Record<SettingsTab, string> = {
   files: "文件",
   tags: "标签",
   api: "接口",
+  plugins: "插件",
   shortcuts: "快捷键",
 };
 

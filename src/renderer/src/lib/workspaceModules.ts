@@ -3,26 +3,29 @@ import type {
   CourseMeta,
   CourseScheduleItem,
   InboxCandidate,
+  PersistedNoticeCandidate,
+  PluginTonalKey,
   ScratchpadNote,
   TaskItem,
 } from "../../../shared/types";
-import { isHomeworkTask } from "../../../shared/courseFilter";
-import { isTaskMarkedInProgress } from "../../../shared/eventModel";
-import { buildDailyWorkload } from "./timeline";
+import {
+  dashboardRegistry,
+  getDashboardRegistrySnapshot,
+  registerCustomDashboardCard,
+  subscribeDashboardRegistry,
+  type RegisteredDashboardCard,
+  type WorkspaceModuleCategory,
+  type WorkspaceModuleMetric,
+} from "./dashboardRegistry.ts";
 
-export type WorkspaceModuleCategory = "focus" | "capture" | "insight" | "hub" | "plugin";
-
-export type WorkspaceTonalKey = "mist" | "sage" | "sand" | "mauve" | "clay" | "primary";
-
-export interface WorkspaceModuleMetric {
-  badge: string;
-  tone?: "default" | "accent" | "urgent" | "danger";
-}
+export type { WorkspaceModuleCategory, WorkspaceModuleMetric };
+export type WorkspaceTonalKey = PluginTonalKey;
 
 export interface WorkspaceModuleContext {
   tasks: TaskItem[];
   archives: ArchiveRecord[];
   inboxItems: InboxCandidate[];
+  pendingNoticeCandidates?: PersistedNoticeCandidate[];
   notes: ScratchpadNote[];
   courses: string[];
   courseMetas?: Record<string, CourseMeta>;
@@ -46,10 +49,13 @@ export interface WorkspaceModuleContext {
 
 export interface WorkspaceModuleManifest {
   id: string;
+  pluginId?: string;
+  source: "core" | "builtin" | "local";
   title: string;
   category: WorkspaceModuleCategory;
   tonal: WorkspaceTonalKey;
   defaultEnabled: boolean;
+  card: RegisteredDashboardCard;
   getMetric: (ctx: WorkspaceModuleContext) => WorkspaceModuleMetric | null;
 }
 
@@ -95,109 +101,73 @@ export const WORKSPACE_TONAL_TOKENS: Record<
   },
 };
 
-export const BUILTIN_WORKSPACE_MODULES: readonly WorkspaceModuleManifest[] = [
-  {
-    id: "homework",
-    title: "作业聚焦",
-    category: "focus",
-    tonal: "mist",
-    defaultEnabled: true,
-    getMetric: (ctx) => {
-      const pending = ctx.tasks.filter(
-        (t) => t.status !== "completed" && t.status !== "needs_review" && isHomeworkTask(t)
-      );
-      const running = pending.filter((t) => isTaskMarkedInProgress(t)).length;
-      if (running > 0) return { badge: `专注中 ${running}`, tone: "accent" };
-      if (pending.length > 0) return { badge: `${pending.length} 项` };
-      return null;
-    },
-  },
-  {
-    id: "plan",
-    title: "灵感与计划",
-    category: "capture",
-    tonal: "sand",
-    defaultEnabled: true,
-    getMetric: (ctx) =>
-      ctx.notes.length > 0 ? { badge: `${ctx.notes.length} 篇` } : null,
-  },
-  {
-    id: "files",
-    title: "文件快归",
-    category: "capture",
-    tonal: "sage",
-    defaultEnabled: true,
-    getMetric: (ctx) => {
-      const reviewFiles = ctx.archives.filter((a) => a.status === "needs_review").length;
-      const inboxCount = ctx.inboxItems.length;
-      if (reviewFiles + inboxCount > 0) {
-        return { badge: `${reviewFiles + inboxCount} 待处理`, tone: "urgent" };
-      }
-      const archived = ctx.archives.filter((a) => a.status === "archived").length;
-      return archived > 0 ? { badge: `${archived} 文件` } : null;
-    },
-  },
-  {
-    id: "workload",
-    title: "时间负载",
-    category: "insight",
-    tonal: "primary",
-    defaultEnabled: true,
-    getMetric: (ctx) => {
-      const days = buildDailyWorkload(ctx.tasks, ctx.nowMs, 7);
-      const total = days.reduce((sum, d) => sum + d.count, 0);
-      if (total === 0) return null;
-      const peak = days.some((d) => d.intensity >= 3);
-      return {
-        badge: `${total} 项`,
-        tone: peak ? "urgent" : "default",
-      };
-    },
-  },
-  {
-    id: "review",
-    title: "AI 待确认",
-    category: "insight",
-    tonal: "clay",
-    defaultEnabled: true,
-    getMetric: (ctx) => {
-      const count =
-        ctx.tasks.filter((t) => t.status === "needs_review").length +
-        ctx.archives.filter((a) => a.status === "needs_review").length;
-      return count > 0 ? { badge: `${count} 待核对`, tone: "urgent" } : null;
-    },
-  },
-  {
-    id: "courses",
-    title: "课程速览",
-    category: "hub",
-    tonal: "mauve",
-    defaultEnabled: true,
-    getMetric: (ctx) =>
-      ctx.courses.length > 0 ? { badge: `${ctx.courses.length} 门` } : null,
-  },
-];
-
-// Extensible plugin registry hook for future dynamic modules
-const dynamicPluginModules: WorkspaceModuleManifest[] = [];
-
-export function registerWorkspacePlugin(manifest: WorkspaceModuleManifest): () => void {
-  const idx = dynamicPluginModules.findIndex((m) => m.id === manifest.id);
-  if (idx >= 0) {
-    dynamicPluginModules[idx] = manifest;
-  } else {
-    dynamicPluginModules.push(manifest);
-  }
-  return () => {
-    const removeIdx = dynamicPluginModules.findIndex((m) => m.id === manifest.id);
-    if (removeIdx >= 0) dynamicPluginModules.splice(removeIdx, 1);
+function toWorkspaceManifest(card: RegisteredDashboardCard): WorkspaceModuleManifest {
+  return {
+    id: card.id,
+    pluginId: card.pluginId,
+    source: card.source,
+    title: card.title,
+    category: card.workspaceCategory ?? "plugin",
+    tonal: card.tonal,
+    defaultEnabled: card.defaultWorkspaceEnabled,
+    card,
+    getMetric: (ctx) => (card.getWorkspaceMetric ? card.getWorkspaceMetric(ctx) : null),
   };
 }
 
-export function getRegisteredWorkspaceModules(): WorkspaceModuleManifest[] {
-  return [...BUILTIN_WORKSPACE_MODULES, ...dynamicPluginModules];
+/**
+ * Registers a dynamic workspace module directly into the single unified dashboard registry.
+ */
+export function registerWorkspacePlugin(
+  manifest: Pick<
+    WorkspaceModuleManifest,
+    "id" | "title" | "category" | "tonal" | "defaultEnabled" | "getMetric"
+  >
+): () => void {
+  return registerCustomDashboardCard({
+    id: manifest.id,
+    pluginId: `dynamic.${manifest.id}`,
+    source: "local",
+    title: manifest.title,
+    shortLabel: manifest.title,
+    description: manifest.title,
+    category: "plugin",
+    workspaceCategory: manifest.category,
+    tonal: manifest.tonal,
+    accentSwatch: "#3b7bf8",
+    defaultSize: "md",
+    allowedSizes: ["sm", "md"],
+    grid: {
+      minW: 3,
+      minH: 2,
+      maxW: 6,
+      maxH: 5,
+      defaultW: 4,
+      defaultH: 3,
+      multiInstance: false,
+    },
+    surfaces: ["workspace"],
+    defaultEnabled: false,
+    defaultWorkspaceEnabled: manifest.defaultEnabled,
+    requiredData: [],
+    actions: [],
+    getWorkspaceMetric: (ctx) =>
+      manifest.getMetric(ctx as unknown as WorkspaceModuleContext),
+  });
 }
 
+export function getRegisteredWorkspaceModules(): WorkspaceModuleManifest[] {
+  return getDashboardRegistrySnapshot().workspaceCards.map(toWorkspaceManifest);
+}
+
+export { subscribeDashboardRegistry, getDashboardRegistrySnapshot };
+
+/**
+ * Resolves currently visible workspace module IDs from persisted user preferences.
+ * Newly installed plugins with defaultEnabled=true appear automatically unless explicitly
+ * hidden, while inactive/disabled plugin IDs are preserved in storage by
+ * `togglePersistedWorkspaceModule`.
+ */
 export function resolveEnabledWorkspaceModuleIds(
   savedIds?: readonly string[]
 ): string[] {
@@ -206,9 +176,43 @@ export function resolveEnabledWorkspaceModuleIds(
   if (!Array.isArray(savedIds)) {
     return all.filter((m) => m.defaultEnabled).map((m) => m.id);
   }
-  const filtered = savedIds.filter((id) => validSet.has(id));
-  if (filtered.length === 0) {
+  const visible = savedIds.filter((id) => validSet.has(id));
+  // Auto-surface newly enabled local plugin workspace cards if they weren't in an older saved list
+  for (const mod of all) {
+    if (mod.source === "local" && mod.defaultEnabled && !savedIds.includes(mod.id)) {
+      visible.push(mod.id);
+    }
+  }
+  if (visible.length === 0) {
     return all.filter((m) => m.defaultEnabled).map((m) => m.id);
   }
-  return filtered;
+  return Array.from(new Set(visible));
+}
+
+/**
+ * Toggles a workspace module while preserving any saved IDs belonging to temporarily
+ * disabled/unloaded plugins so re-enabling restores user preferences.
+ */
+export function togglePersistedWorkspaceModule(
+  savedIds: readonly string[] | undefined,
+  targetId: string
+): string[] | null {
+  const all = getRegisteredWorkspaceModules();
+  const activeSet = new Set(all.map((m) => m.id));
+  const preservedInactive = Array.isArray(savedIds)
+    ? savedIds.filter((id) => !activeSet.has(id))
+    : [];
+  const currentVisible = resolveEnabledWorkspaceModuleIds(savedIds);
+  const isEnabled = currentVisible.includes(targetId);
+  if (isEnabled && currentVisible.length <= 1) {
+    return null;
+  }
+  const nextVisible = isEnabled
+    ? currentVisible.filter((id) => id !== targetId)
+    : [...currentVisible, targetId];
+  return Array.from(new Set([...nextVisible, ...preservedInactive]));
+}
+
+export function isWorkspaceModuleRegistered(id: string): boolean {
+  return Boolean(dashboardRegistry.getCard(id)?.surfaces.includes("workspace"));
 }

@@ -1,10 +1,18 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type {
   ArchiveRecord,
   CourseMeta,
   CourseScheduleItem,
   EventTag,
   InboxCandidate,
+  PersistedNoticeCandidate,
   ScratchpadNote,
   TaskItem,
 } from "../../../shared/types";
@@ -24,27 +32,39 @@ import {
   ReviewWidget,
   TodayWidget,
   TodoWidget,
-  WorkloadWidget,
 } from "../components/dashboard/MinimalWidgets";
+import { PendingNoticeBanner } from "../components/dashboard/PendingNoticeBanner";
 import { ScheduleMatrixWidget } from "../components/dashboard/ScheduleMatrixWidget";
 import { ThreeColumnBoard } from "../components/dashboard/ThreeColumnBoard";
 import { WidgetDrawer } from "../components/dashboard/WidgetDrawer";
 import { WorkspacePanel } from "../components/dashboard/WorkspacePanel";
+import {
+  BUILTIN_WORKLOAD_PLUGIN_ID,
+  dashboardRegistry,
+  getDashboardRegistrySnapshot,
+  projectWorkloadTasks,
+  subscribeDashboardRegistry,
+} from "../lib/dashboardRegistry";
 import { getCountdownSummary } from "../lib/datetime";
 import {
   createDefaultGridLayout,
   createGridWidgetInstance,
   getFreeWidgetSpec,
+  mergeVisibleGridLayoutUpdate,
+  partitionGridLayout,
   type FreeWidgetType,
   type GridWidgetConfig,
   type GridWidgetItem,
 } from "../lib/gridLayout";
 import { postponeTaskDatetime, type PostponePreset } from "../lib/overview";
+import { PluginDeclarativeCard } from "../plugins/PluginDeclarativeCard";
+import { WorkloadPluginGridCard } from "../plugins/workloadPlugin";
 
 interface OverviewViewProps {
   tasks: TaskItem[];
   archives: ArchiveRecord[];
   inboxItems: InboxCandidate[];
+  pendingNoticeCandidates: PersistedNoticeCandidate[];
   timetable: CourseScheduleItem[];
   notes: ScratchpadNote[];
   courses: string[];
@@ -66,6 +86,7 @@ interface OverviewViewProps {
   onSelectTask: (taskId: string) => void;
   onDeleteTask: (task: TaskItem) => void;
   onOpenApiSettings: () => void;
+  onOpenPluginSettings: (pluginId?: string) => void;
   onQuickCreateManual: (dateYmd: string | null) => void;
   onNavigateToCourses: () => void;
   onNavigateToFiles: () => void;
@@ -82,6 +103,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   tasks,
   archives,
   inboxItems,
+  pendingNoticeCandidates,
   timetable,
   notes,
   courses,
@@ -103,6 +125,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onSelectTask,
   onDeleteTask,
   onOpenApiSettings,
+  onOpenPluginSettings,
   onQuickCreateManual,
   onNavigateToCourses,
   onNavigateToFiles,
@@ -114,6 +137,25 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [externalDrag, setExternalDrag] = useState<ExternalDragPayload | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // Reactively re-render whenever plugins install, enable, disable, update, or push card state
+  const registrySnapshot = useSyncExternalStore(
+    subscribeDashboardRegistry,
+    getDashboardRegistrySnapshot
+  );
+
+  // Separate active registered cards from temporarily-disabled plugin cards preserved in layout
+  const visibleGridLayout = useMemo(() => {
+    void registrySnapshot.version;
+    return partitionGridLayout(gridLayout).visible;
+  }, [gridLayout, registrySnapshot.version]);
+
+  const handleVisibleLayoutChange = useCallback(
+    (nextVisible: GridWidgetItem[]) => {
+      onChangeGridLayout(mergeVisibleGridLayoutUpdate(gridLayout, nextVisible));
+    },
+    [gridLayout, onChangeGridLayout]
+  );
 
   useEffect(() => {
     const syncNow = () => setNowMs(Date.now());
@@ -281,22 +323,40 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const handleAddWidget = useCallback(
     (type: FreeWidgetType, config?: GridWidgetConfig) => {
       const spec = getFreeWidgetSpec(type);
-      if (!spec.multiInstance && gridLayout.some((i) => i.type === type)) {
+      if (!spec.multiInstance && visibleGridLayout.some((i) => i.type === type)) {
         return;
       }
-      const nextItem = createGridWidgetInstance(type, gridLayout, undefined, config);
-      onChangeGridLayout([...gridLayout, nextItem]);
+      const nextItem = createGridWidgetInstance(type, visibleGridLayout, undefined, config);
+      handleVisibleLayoutChange([...visibleGridLayout, nextItem]);
       setSelectedWidgetId(nextItem.instanceId);
     },
-    [gridLayout, onChangeGridLayout]
+    [visibleGridLayout, handleVisibleLayoutChange]
   );
 
   const handleRemoveWidget = useCallback(
     (instanceId: string) => {
-      onChangeGridLayout(gridLayout.filter((i) => i.instanceId !== instanceId));
+      handleVisibleLayoutChange(
+        visibleGridLayout.filter((i) => i.instanceId !== instanceId)
+      );
       setSelectedWidgetId((cur) => (cur === instanceId ? null : cur));
     },
-    [gridLayout, onChangeGridLayout]
+    [visibleGridLayout, handleVisibleLayoutChange]
+  );
+
+  const workloadPluginData = useMemo(
+    () => ({
+      tasks: projectWorkloadTasks(filteredTasks),
+      nowMs,
+    }),
+    [filteredTasks, nowMs]
+  );
+
+  const workloadPluginActions = useMemo(
+    () => ({
+      openScheduleDay: onNavigateToScheduleDay,
+      openTask: onSelectTask,
+    }),
+    [onNavigateToScheduleDay, onSelectTask]
   );
 
   const handleStartExternalDrag = useCallback(
@@ -320,6 +380,32 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const renderWidget = useCallback(
     (item: GridWidgetItem) => {
+      void registrySnapshot.version;
+      const registeredCard = dashboardRegistry.getCard(item.type);
+
+      // Plugin-contributed dashboard cards (both builtin Workload and external plugins)
+      if (registeredCard && registeredCard.source !== "core") {
+        if (
+          registeredCard.pluginId === BUILTIN_WORKLOAD_PLUGIN_ID &&
+          registeredCard.id === "workload"
+        ) {
+          return (
+            <WorkloadPluginGridCard
+              widthCols={item.w}
+              data={workloadPluginData}
+              actions={workloadPluginActions}
+            />
+          );
+        }
+        return (
+          <PluginDeclarativeCard
+            card={registeredCard}
+            onOpenPluginConfig={(pid) => onOpenPluginSettings(pid)}
+            onToast={(msg, tone) => onToast(msg, tone)}
+          />
+        );
+      }
+
       switch (item.type) {
         case "board":
           return (
@@ -342,6 +428,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               tasks={filteredTasks}
               archives={archives}
               inboxItems={inboxItems}
+              pendingNoticeCandidates={pendingNoticeCandidates}
               notes={notes}
               courses={courses}
               courseMetas={courseMetas}
@@ -351,6 +438,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               hasApiKey={hasApiKey}
               onChangeEnabledModules={onChangeEnabledWorkspaceModules}
               onOpenApiSettings={onOpenApiSettings}
+              onOpenPluginSettings={onOpenPluginSettings}
               onSelectTask={onSelectTask}
               onToggleComplete={handleToggleComplete}
               onToggleInProgress={handleToggleInProgress}
@@ -387,15 +475,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               hasApiKey={hasApiKey}
               onOpenApiSettings={onOpenApiSettings}
               onToast={(msg, tone) => onToast(msg, tone)}
-            />
-          );
-        case "workload":
-          return (
-            <WorkloadWidget
-              item={item}
-              tasks={filteredTasks}
-              nowMs={nowMs}
-              onSelectDay={onNavigateToScheduleDay}
             />
           );
         case "note":
@@ -496,6 +575,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               onNavigateToSchedule={onNavigateToSchedule}
             />
           );
+        default:
+          return null;
       }
     },
     [
@@ -524,15 +605,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       onNavigateToScheduleDay,
       onOpenApiSettings,
       onOpenCourse,
+      onOpenPluginSettings,
       onQuickCreateManual,
       onSelectTask,
       onToast,
+      pendingNoticeCandidates,
+      registrySnapshot.version,
       reviewFiles,
       reviewTasks,
       selectedTaskId,
       tasks,
       timetable,
       userName,
+      workloadPluginActions,
+      workloadPluginData,
     ]
   );
 
@@ -545,22 +631,28 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         className="mb-4"
       />
 
+      <PendingNoticeBanner
+        candidates={pendingNoticeCandidates}
+        onToast={(msg, tone) => onToast(msg, tone)}
+        className="mb-4"
+      />
+
       <FreeformGrid
         ref={gridRef}
-        items={gridLayout}
+        items={visibleGridLayout}
         editMode={editMode}
         selectedId={selectedWidgetId}
         externalDrag={externalDrag}
         onSelectId={setSelectedWidgetId}
         onEnterEditMode={() => onSetEditMode(true)}
-        onChangeLayout={onChangeGridLayout}
+        onChangeLayout={handleVisibleLayoutChange}
         onRemoveItem={handleRemoveWidget}
         renderItem={(item) => renderWidget(item)}
       />
 
       <WidgetDrawer
         open={drawerOpen}
-        items={gridLayout}
+        items={visibleGridLayout}
         courses={courses}
         onClose={() => onSetDrawerOpen(false)}
         onAddWidget={handleAddWidget}

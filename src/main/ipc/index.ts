@@ -2,6 +2,7 @@ import type { IpcContext } from "./context";
 import { registerDataTransferIpcHandlers } from "./dataTransfer";
 import { registerFileIpcHandlers } from "./files";
 import { registerNotesIpcHandlers } from "./notes";
+import { registerPluginIpcHandlers } from "./plugins";
 import { registerProfileIpcHandlers } from "./profile";
 import { registerScheduleIpcHandlers } from "./schedule";
 import { registerSettingsIpcHandlers } from "./settings";
@@ -17,4 +18,5 @@ export function registerAllIpcHandlers(ctx: IpcContext): void {
   registerScheduleIpcHandlers(ctx);
   registerDataTransferIpcHandlers(ctx);
   registerSettingsIpcHandlers(ctx);
+  registerPluginIpcHandlers(ctx);
 }

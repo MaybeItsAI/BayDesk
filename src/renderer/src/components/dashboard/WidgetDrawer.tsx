@@ -1,7 +1,11 @@
-import React, { useEffect, useRef } from "react";
-import { Check, RotateCcw, X } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { Check, Puzzle, RotateCcw, X } from "lucide-react";
 import {
-  FREE_WIDGET_SPECS,
+  getDashboardRegistrySnapshot,
+  subscribeDashboardRegistry,
+} from "../../lib/dashboardRegistry";
+import {
+  getFreeWidgetSpecs,
   type FreeWidgetType,
   type GridWidgetConfig,
   type GridWidgetItem,
@@ -247,6 +251,19 @@ function WidgetMiniThumb({ type }: { type: FreeWidgetType }) {
           </div>
         </div>
       );
+    default:
+      return (
+        <div className="flex h-[68px] w-full flex-col justify-between rounded-[14px] bg-[var(--surface-primary-container)]/75 p-2.5 text-[var(--surface-primary-on-container)]">
+          <div className="flex items-center justify-between">
+            <Puzzle className="h-4 w-4" strokeWidth={2} />
+            <span className="h-2 w-8 rounded-full bg-current opacity-35" />
+          </div>
+          <div className="space-y-1">
+            <span className="block h-1.5 w-4/5 rounded-full bg-current opacity-40" />
+            <span className="block h-1.5 w-1/2 rounded-full bg-current opacity-25" />
+          </div>
+        </div>
+      );
   }
 }
 
@@ -302,6 +319,15 @@ export const WidgetDrawer: React.FC<WidgetDrawerProps> = ({
       window.removeEventListener("pointerup", onUp);
     };
   }, [onAddWidget, onStartExternalDrag]);
+
+  const registrySnapshot = useSyncExternalStore(
+    subscribeDashboardRegistry,
+    getDashboardRegistrySnapshot
+  );
+  const widgetSpecs = useMemo(() => {
+    void registrySnapshot.version;
+    return getFreeWidgetSpecs();
+  }, [registrySnapshot.version]);
 
   const presence = usePresence(open, 300);
 
@@ -404,7 +430,7 @@ export const WidgetDrawer: React.FC<WidgetDrawerProps> = ({
             组件
           </div>
           <div className="grid grid-cols-2 gap-2.5">
-            {FREE_WIDGET_SPECS.map((spec) => {
+            {widgetSpecs.map((spec) => {
               const added = !spec.multiInstance && existingSingletons.has(spec.type);
               return (
                 <div

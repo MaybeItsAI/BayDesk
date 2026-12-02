@@ -1,3 +1,8 @@
+import {
+  dashboardRegistry,
+  getDashboardRegistrySnapshot,
+} from "./dashboardRegistry.ts";
+
 export type DefaultNavPreference = "overview" | "courses" | "schedule" | "files";
 
 const VALID_DEFAULT_NAVS: readonly DefaultNavPreference[] = [
@@ -20,9 +25,9 @@ export function normalizeDefaultNav(raw: unknown): DefaultNavPreference {
 
 export type WidgetSize = "sm" | "md" | "lg" | "xl";
 
-export type DashboardWidgetCategory = "focus" | "kanban" | "schedule" | "tools";
+export type DashboardWidgetCategory = "focus" | "kanban" | "schedule" | "tools" | "plugin";
 
-export type DashboardWidgetId =
+export type LegacyDashboardWidgetId =
   | "course_spotlight"
   | "review_inbox"
   | "tasks"
@@ -36,8 +41,11 @@ export type DashboardWidgetId =
   | "ai_intake"
   | "today_schedule";
 
+export type DashboardWidgetId = LegacyDashboardWidgetId | (string & {});
+
 export interface DashboardWidgetMeta {
   id: DashboardWidgetId;
+  pluginId?: string;
   label: string;
   shortLabel: string;
   description: string;
@@ -87,7 +95,12 @@ export const WIDGET_SIZE_COL_CLASS: Record<WidgetSize, string> = {
   xl: "col-span-12",
 };
 
-export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetMeta[] = [
+/**
+ * Legacy Bento card descriptors (kept strictly for backwards-compatible user preferences).
+ * Note: "workload" is NOT duplicated here — it is resolved live from the unified
+ * dashboardRegistry (contributed by the builtin `baydesk.workload` plugin).
+ */
+const LEGACY_CORE_BENTO_WIDGETS: readonly DashboardWidgetMeta[] = [
   {
     id: "course_spotlight",
     label: "课程渐变聚焦条",
@@ -177,17 +190,6 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetMeta[] = [
     accentSwatch: "#ec4899",
   },
   {
-    id: "workload",
-    label: "14 天学业负载脉搏",
-    shortLabel: "负载脉搏",
-    description: "未来两周 DDL 密度热力柱与个人资产计数速览",
-    category: "focus",
-    defaultSize: "md",
-    allowedSizes: ["md", "lg", "xl"],
-    defaultEnabled: true,
-    accentSwatch: "#f59e0b",
-  },
-  {
     id: "quick_vault",
     label: "个人速取卡",
     shortLabel: "速取卡",
@@ -220,7 +222,57 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetMeta[] = [
     defaultEnabled: false,
     accentSwatch: "#3b7bf8",
   },
-] as const;
+];
+
+/**
+ * Dynamically builds the complete dashboard widget catalog by merging legacy core widgets
+ * with plugin-contributed cards (including builtin `baydesk.workload`) from the unified registry.
+ */
+export function getDashboardWidgetRegistry(): DashboardWidgetMeta[] {
+  const result: DashboardWidgetMeta[] = [];
+  const workloadCard = dashboardRegistry.getCard("workload");
+
+  for (const legacy of LEGACY_CORE_BENTO_WIDGETS) {
+    result.push(legacy);
+    if (legacy.id === "scratchpad" && workloadCard) {
+      result.push({
+        id: workloadCard.id,
+        pluginId: workloadCard.pluginId,
+        label: workloadCard.title,
+        shortLabel: workloadCard.shortLabel,
+        description: workloadCard.description,
+        category: workloadCard.category,
+        defaultSize: workloadCard.defaultSize,
+        allowedSizes: workloadCard.allowedSizes,
+        defaultEnabled: workloadCard.defaultEnabled,
+        accentSwatch: workloadCard.accentSwatch,
+      });
+    }
+  }
+
+  // Append active external plugin dashboard cards from the unified registry
+  for (const card of getDashboardRegistrySnapshot().gridCards) {
+    if (card.source !== "local") continue;
+    if (result.some((r) => r.id === card.id)) continue;
+    result.push({
+      id: card.id,
+      pluginId: card.pluginId,
+      label: card.title,
+      shortLabel: card.shortLabel,
+      description: card.description,
+      category: card.category,
+      defaultSize: card.defaultSize,
+      allowedSizes: card.allowedSizes,
+      defaultEnabled: card.defaultEnabled,
+      accentSwatch: card.accentSwatch,
+    });
+  }
+
+  return result;
+}
+
+export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetMeta[] =
+  getDashboardWidgetRegistry();
 
 export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] =
   DASHBOARD_WIDGET_REGISTRY.map((meta) => ({
@@ -275,14 +327,9 @@ export const DASHBOARD_PRESETS: readonly DashboardPreset[] = [
   },
 ];
 
-const VALID_WIDGET_IDS = new Set<DashboardWidgetId>(
-  DASHBOARD_WIDGET_REGISTRY.map((m) => m.id)
-);
-
 export function getDashboardWidgetMeta(id: DashboardWidgetId): DashboardWidgetMeta {
-  return (
-    DASHBOARD_WIDGET_REGISTRY.find((m) => m.id === id) ?? DASHBOARD_WIDGET_REGISTRY[0]
-  );
+  const registry = getDashboardWidgetRegistry();
+  return registry.find((m) => m.id === id) ?? registry[0];
 }
 
 export function resolveWidgetSize(widget: DashboardWidgetConfig): WidgetSize {
@@ -293,17 +340,21 @@ export function resolveWidgetSize(widget: DashboardWidgetConfig): WidgetSize {
   return meta.defaultSize;
 }
 
-/**
- * Normalizes a persisted widget list: strips unknown/duplicate IDs, preserves
- * custom size/pinned overrides, and appends any newly introduced widgets so
- * upgrades seamlessly surface new widgets without breaking existing layouts.
- */
 export function normalizeDashboardWidgets(raw: unknown): DashboardWidgetConfig[] {
+  const registry = getDashboardWidgetRegistry();
+  const validById = new Map<string, DashboardWidgetMeta>(
+    registry.map((m) => [m.id, m])
+  );
+  const defaults = registry.map((meta) => ({
+    id: meta.id,
+    enabled: meta.defaultEnabled,
+  }));
+
   if (!Array.isArray(raw)) {
-    return DEFAULT_DASHBOARD_WIDGETS.map((w) => ({ ...w }));
+    return defaults;
   }
 
-  const seen = new Set<DashboardWidgetId>();
+  const seen = new Set<string>();
   const normalized: DashboardWidgetConfig[] = [];
 
   for (const entry of raw) {
@@ -311,11 +362,11 @@ export function normalizeDashboardWidgets(raw: unknown): DashboardWidgetConfig[]
     const candidate = entry as Partial<DashboardWidgetConfig>;
     if (
       typeof candidate.id === "string" &&
-      VALID_WIDGET_IDS.has(candidate.id as DashboardWidgetId) &&
-      !seen.has(candidate.id as DashboardWidgetId)
+      validById.has(candidate.id) &&
+      !seen.has(candidate.id)
     ) {
-      const id = candidate.id as DashboardWidgetId;
-      const meta = getDashboardWidgetMeta(id);
+      const id = candidate.id;
+      const meta = validById.get(id)!;
       seen.add(id);
       const item: DashboardWidgetConfig = {
         id,
@@ -338,8 +389,6 @@ export function normalizeDashboardWidgets(raw: unknown): DashboardWidgetConfig[]
     }
   }
 
-  // Upgrade detection: if the user had a legacy 6-widget config lacking the new
-  // three-tier hero widgets, insert the new hero widgets gracefully at default positions.
   const hasNewTierWidgets =
     seen.has("course_spotlight") ||
     seen.has("schedule_matrix") ||
@@ -347,7 +396,7 @@ export function normalizeDashboardWidgets(raw: unknown): DashboardWidgetConfig[]
 
   if (!hasNewTierWidgets && normalized.length > 0) {
     const legacyById = new Map(normalized.map((w) => [w.id, w]));
-    return DEFAULT_DASHBOARD_WIDGETS.map((fallback) => {
+    return defaults.map((fallback) => {
       const legacy = legacyById.get(fallback.id);
       if (legacy) {
         return {
@@ -359,7 +408,7 @@ export function normalizeDashboardWidgets(raw: unknown): DashboardWidgetConfig[]
     });
   }
 
-  for (const fallback of DEFAULT_DASHBOARD_WIDGETS) {
+  for (const fallback of defaults) {
     if (!seen.has(fallback.id)) {
       normalized.push({ ...fallback });
     }

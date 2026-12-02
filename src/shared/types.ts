@@ -1,3 +1,43 @@
+import type { PersistedNoticeCandidate, PluginSummary } from "./pluginTypes";
+
+export type {
+  CommitPendingCandidateDecision,
+  DashboardCardContribution,
+  NoticeSourceContribution,
+  PersistedNoticeCandidate,
+  PluginActionInvokeResult,
+  PluginCapabilities,
+  PluginCardActionButton,
+  PluginCardGridBounds,
+  PluginCardListItem,
+  PluginCardMetricItem,
+  PluginCardSurface,
+  PluginCardViewModel,
+  PluginContributions,
+  PluginManifest,
+  PluginNoticeItemInput,
+  PluginNoticeSubmission,
+  PluginNoticeSubmitAck,
+  PluginOperationResult,
+  PluginPanelState,
+  PluginPermission,
+  PluginRuntimeKind,
+  PluginSecretFieldStatus,
+  PluginSecretStorageMode,
+  PluginSource,
+  PluginStatus,
+  PluginSummary,
+  PluginTonalKey,
+  PluginUiAction,
+  PluginUiField,
+  PluginUiFieldOption,
+  PluginUiStatusBanner,
+  PluginWidgetSize,
+  WorkloadCardActions,
+  WorkloadCardData,
+  WorkloadTaskSummary,
+} from "./pluginTypes";
+
 export type NoticeIntent = "ddl" | "event" | "admin" | "ignore";
 export type EventKind = "task" | "event";
 export type FileCategory = "Slides" | "Assignment" | "Ref" | "Unknown";
@@ -162,6 +202,8 @@ export interface AppStateSnapshot {
   timetable?: CourseScheduleItem[];
   notes?: ScratchpadNote[];
   inboxItems?: InboxCandidate[];
+  pendingNoticeCandidates?: PersistedNoticeCandidate[];
+  plugins?: PluginSummary[];
   settings: AppSettings;
   canUndoArchive: boolean;
   latestUndoableArchive: ArchiveRecord | null;

@@ -1,0 +1,52 @@
+{
+  "id": "edu.gbu.campus-mail",
+  "name": "校园邮箱",
+  "version": "1.0.0",
+  "description": "只读接入腾讯企业邮（imap.exmail.qq.com:993），本地筛选校园通知并向 BayDesk 提交待确认日程候选。",
+  "author": "BayDesk Team",
+  "hostApiVersion": "^1.0.0",
+  "runtime": "worker",
+  "main": "worker.cjs",
+  "permissions": [
+    "notice:submit",
+    "network:imap",
+    "storage:state",
+    "secrets:credential",
+    "ai:notice-parse"
+  ],
+  "contributions": {
+    "noticeSources": [
+      {
+        "id": "campus-mail-imap",
+        "name": "校园邮箱收件源",
+        "description": "使用 EXAMINE 与 BODY.PEEK 只读同步收件箱及所选垃圾邮件文件夹"
+      }
+    ],
+    "dashboardCards": [
+      {
+        "id": "campus-mail-status",
+        "title": "校园邮箱",
+        "shortLabel": "校园邮箱",
+        "description": "展示邮箱连接状态与上次成功同步时间，支持一键立即同步或打开邮箱配置",
+        "category": "tools",
+        "tonal": "mist",
+        "accentSwatch": "#0ea5e9",
+        "defaultSize": "sm",
+        "allowedSizes": ["sm", "md"],
+        "grid": {
+          "minW": 3,
+          "minH": 2,
+          "maxW": 6,
+          "maxH": 4,
+          "defaultW": 4,
+          "defaultH": 2,
+          "multiInstance": false
+        },
+        "surfaces": ["grid", "workspace"],
+        "defaultEnabled": false,
+        "requiredData": ["plugin.cardState"],
+        "actions": ["plugin.invokeAction", "plugin.openConfig"]
+      }
+    ]
+  }
+}

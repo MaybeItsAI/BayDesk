@@ -1,0 +1,35 @@
+{
+  "id": "edu.gbu.college-lectures",
+  "name": "学院官网讲座源",
+  "version": "1.0.0",
+  "description": "示例通知来源插件：拉取学院官网讲座列表并向 BayDesk 提交待确认候选（无需改动宿主源码）。",
+  "author": "GBU Student Developer",
+  "hostApiVersion": "^1.0.0",
+  "runtime": "worker",
+  "main": "worker.cjs",
+  "permissions": ["notice:submit", "storage:state"],
+  "contributions": {
+    "noticeSources": [
+      {
+        "id": "college-lecture-feed",
+        "name": "学院官网讲座公告"
+      }
+    ],
+    "dashboardCards": [
+      {
+        "id": "college-lectures-card",
+        "title": "学院讲座源",
+        "shortLabel": "讲座源",
+        "description": "一键同步学院官网最新学术讲座公告",
+        "category": "plugin",
+        "tonal": "mauve",
+        "defaultSize": "sm",
+        "allowedSizes": ["sm", "md"],
+        "surfaces": ["grid", "workspace"],
+        "defaultEnabled": false,
+        "requiredData": ["plugin.cardState"],
+        "actions": ["plugin.invokeAction"]
+      }
+    ]
+  }
+}

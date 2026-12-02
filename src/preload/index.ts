@@ -5,6 +5,7 @@ import type {
   BackupResult,
   CommitBatchResult,
   CommitNoticeDecision,
+  CommitPendingCandidateDecision,
   ConnectionTestResult,
   CourseMeta,
   CourseScheduleItem,
@@ -18,6 +19,10 @@ import type {
   NoticeImageInput,
   NoticeIngestResult,
   OcrResult,
+  PluginActionInvokeResult,
+  PluginOperationResult,
+  PluginPanelState,
+  PluginSummary,
   ProfileField,
   ScheduleImportResult,
   ScratchpadNote,
@@ -53,6 +58,12 @@ export interface BayDeskApi {
     extraNote?: string
   ) => Promise<NoticeIngestResult>;
   commitNoticeBatch: (decisions: CommitNoticeDecision[]) => Promise<CommitBatchResult>;
+  commitPendingNoticeCandidates: (
+    decisions: CommitPendingCandidateDecision[]
+  ) => Promise<CommitBatchResult>;
+  dismissPendingNoticeCandidates: (
+    candidateIds: string[]
+  ) => Promise<{ ok: boolean; removed: number }>;
   createTask: (payload: CreateTaskPayload) => Promise<TaskItem>;
   ocrImage: (dataUrl: string) => Promise<OcrResult>;
   pickNoticeImage: () => Promise<NoticeImageInput | null>;
@@ -128,6 +139,31 @@ export interface BayDeskApi {
   clearAllData: () => Promise<AppStateSnapshot>;
   syncTheme: (theme: ThemeMode) => Promise<{ ok: boolean }>;
 
+  // Plugin Manager & Scoped Plugin Panel
+  listPlugins: () => Promise<PluginSummary[]>;
+  installPluginFromPath: (sourcePath: string) => Promise<PluginOperationResult>;
+  pickAndInstallPlugin: () => Promise<PluginOperationResult>;
+  enablePlugin: (pluginId: string) => Promise<PluginOperationResult>;
+  disablePlugin: (pluginId: string) => Promise<PluginOperationResult>;
+  updatePluginFromPath: (
+    pluginId: string,
+    sourcePath: string
+  ) => Promise<PluginOperationResult>;
+  pickAndUpdatePlugin: (pluginId: string) => Promise<PluginOperationResult>;
+  uninstallPlugin: (pluginId: string) => Promise<PluginOperationResult>;
+  getPluginPanelState: (pluginId: string) => Promise<PluginPanelState | null>;
+  savePluginConfig: (
+    pluginId: string,
+    configPatch: Record<string, unknown>,
+    secretPatch?: Record<string, string>
+  ) => Promise<PluginActionInvokeResult>;
+  clearPluginSecret: (pluginId: string, key: string) => Promise<PluginActionInvokeResult>;
+  invokePluginAction: (
+    pluginId: string,
+    action: string,
+    payload?: Record<string, unknown>
+  ) => Promise<PluginActionInvokeResult>;
+
   // Window control
   openMainWindow: (focusTaskId?: string) => Promise<{ ok: boolean }>;
   toggleLauncher: () => Promise<{ ok: boolean }>;
@@ -184,6 +220,10 @@ const api: BayDeskApi = {
   analyzeNoticeFile: (filePath, extraNote) =>
     ipcRenderer.invoke("notice:analyzeFile", filePath, extraNote),
   commitNoticeBatch: (decisions) => ipcRenderer.invoke("task:commitBatch", decisions),
+  commitPendingNoticeCandidates: (decisions) =>
+    ipcRenderer.invoke("notice:commitPending", decisions),
+  dismissPendingNoticeCandidates: (candidateIds) =>
+    ipcRenderer.invoke("notice:dismissPending", candidateIds),
   createTask: (payload) => ipcRenderer.invoke("task:create", payload),
   ocrImage: (dataUrl) => ipcRenderer.invoke("notice:ocrImage", dataUrl),
   pickNoticeImage: () => ipcRenderer.invoke("notice:pickImage"),
@@ -233,6 +273,24 @@ const api: BayDeskApi = {
   pickInboxDirectory: () => ipcRenderer.invoke("settings:pickInboxDirectory"),
   clearAllData: () => ipcRenderer.invoke("settings:clearData"),
   syncTheme: (theme) => ipcRenderer.invoke("settings:updateTheme", theme),
+
+  listPlugins: () => ipcRenderer.invoke("plugins:list"),
+  installPluginFromPath: (sourcePath) =>
+    ipcRenderer.invoke("plugins:installFromPath", sourcePath),
+  pickAndInstallPlugin: () => ipcRenderer.invoke("plugins:pickAndInstall"),
+  enablePlugin: (pluginId) => ipcRenderer.invoke("plugins:enable", pluginId),
+  disablePlugin: (pluginId) => ipcRenderer.invoke("plugins:disable", pluginId),
+  updatePluginFromPath: (pluginId, sourcePath) =>
+    ipcRenderer.invoke("plugins:updateFromPath", pluginId, sourcePath),
+  pickAndUpdatePlugin: (pluginId) => ipcRenderer.invoke("plugins:pickAndUpdate", pluginId),
+  uninstallPlugin: (pluginId) => ipcRenderer.invoke("plugins:uninstall", pluginId),
+  getPluginPanelState: (pluginId) => ipcRenderer.invoke("plugins:getPanelState", pluginId),
+  savePluginConfig: (pluginId, configPatch, secretPatch) =>
+    ipcRenderer.invoke("plugins:saveConfig", pluginId, configPatch, secretPatch),
+  clearPluginSecret: (pluginId, key) =>
+    ipcRenderer.invoke("plugins:clearSecret", pluginId, key),
+  invokePluginAction: (pluginId, action, payload) =>
+    ipcRenderer.invoke("plugins:invokeAction", pluginId, action, payload),
 
   openMainWindow: (focusTaskId) => ipcRenderer.invoke("window:openMain", focusTaskId),
   toggleLauncher: () => ipcRenderer.invoke("window:toggleLauncher"),

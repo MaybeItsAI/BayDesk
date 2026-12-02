@@ -7,6 +7,10 @@ export default defineConfig({
   main: {
     build: {
       rollupOptions: {
+        input: {
+          index: resolve("src/main/index.ts"),
+          pluginWorkerBootstrap: resolve("src/main/plugins/workerBootstrap.ts"),
+        },
         external: ["electron", "unpdf", "mammoth", "adm-zip", "iconv-lite"],
       },
     },

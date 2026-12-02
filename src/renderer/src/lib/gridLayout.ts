@@ -1,7 +1,13 @@
+import {
+  dashboardRegistry,
+  getDashboardRegistrySnapshot,
+  type RegisteredDashboardCard,
+} from "./dashboardRegistry.ts";
+
 export const GRID_COLS = 12;
 export const GRID_GAP_PX = 16;
 
-export type FreeWidgetType =
+export type BuiltinFreeWidgetType =
   | "board"
   | "workspace"
   | "schedule"
@@ -15,10 +21,17 @@ export type FreeWidgetType =
   | "todo"
   | "today";
 
+/**
+ * Open widget type string supporting both built-in host/plugin widgets and
+ * dynamically installed external plugin dashboard cards.
+ */
+export type FreeWidgetType = BuiltinFreeWidgetType | (string & {});
+
 export interface GridWidgetConfig {
   course?: string;
   courseIndex?: number;
   noteId?: string;
+  pluginId?: string;
 }
 
 export interface GridWidgetItem {
@@ -40,6 +53,8 @@ export interface GridRect {
 
 export interface FreeWidgetSpec {
   type: FreeWidgetType;
+  pluginId?: string;
+  source: "core" | "builtin" | "local";
   label: string;
   multiInstance: boolean;
   minW: number;
@@ -61,152 +76,62 @@ export interface GridMetrics {
   stepY: number;
 }
 
-export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = [
-  {
-    type: "board",
-    label: "今日看板",
-    multiInstance: false,
-    minW: 4,
-    minH: 3,
-    maxW: 12,
-    maxH: 8,
-    defaultW: 6,
-    defaultH: 4,
-  },
-  {
-    type: "workspace",
-    label: "工作区",
-    multiInstance: false,
-    minW: 4,
-    minH: 4,
-    maxW: 12,
-    maxH: 14,
-    defaultW: 6,
-    defaultH: 12,
-  },
-  {
-    type: "schedule",
-    label: "日程",
-    multiInstance: false,
-    minW: 4,
-    minH: 4,
-    maxW: 12,
-    maxH: 10,
-    defaultW: 6,
-    defaultH: 6,
-  },
-  {
-    type: "intake",
-    label: "AI 速录",
-    multiInstance: false,
-    minW: 4,
-    minH: 2,
-    maxW: 12,
-    maxH: 3,
-    defaultW: 6,
-    defaultH: 2,
-  },
-  {
-    type: "course",
-    label: "课程",
-    multiInstance: true,
-    minW: 2,
-    minH: 2,
-    maxW: 6,
-    maxH: 3,
-    defaultW: 3,
-    defaultH: 3,
-  },
-  {
-    type: "note",
-    label: "便签",
-    multiInstance: true,
-    minW: 3,
-    minH: 2,
-    maxW: 6,
-    maxH: 5,
-    defaultW: 3,
-    defaultH: 3,
-  },
-  {
-    type: "files",
-    label: "文件",
-    multiInstance: false,
-    minW: 3,
-    minH: 2,
-    maxW: 8,
-    maxH: 5,
-    defaultW: 4,
-    defaultH: 3,
-  },
-  {
-    type: "workload",
-    label: "负载",
-    multiInstance: false,
-    minW: 3,
-    minH: 2,
-    maxW: 12,
-    maxH: 3,
-    defaultW: 5,
-    defaultH: 2,
-  },
-  {
-    type: "review",
-    label: "待确认",
-    multiInstance: false,
-    minW: 3,
-    minH: 2,
-    maxW: 6,
-    maxH: 5,
-    defaultW: 4,
-    defaultH: 3,
-  },
-  {
-    type: "hero",
-    label: "今日概览",
-    multiInstance: false,
-    minW: 4,
-    minH: 2,
-    maxW: 12,
-    maxH: 3,
-    defaultW: 6,
-    defaultH: 2,
-  },
-  {
-    type: "todo",
-    label: "待办",
-    multiInstance: false,
-    minW: 3,
-    minH: 2,
-    maxW: 12,
-    maxH: 7,
-    defaultW: 4,
-    defaultH: 3,
-  },
-  {
-    type: "today",
-    label: "今日",
-    multiInstance: false,
-    minW: 3,
-    minH: 2,
-    maxW: 6,
-    maxH: 6,
-    defaultW: 4,
-    defaultH: 3,
-  },
-] as const;
+const VALID_CARD_TYPE_RE = /^[a-z0-9][a-z0-9._:-]{1,63}$/;
 
-const SPEC_BY_TYPE = new Map<FreeWidgetType, FreeWidgetSpec>(
-  FREE_WIDGET_SPECS.map((s) => [s.type, s])
-);
+const FALLBACK_UNKNOWN_SPEC: FreeWidgetSpec = {
+  type: "unknown",
+  source: "local",
+  label: "插件卡片",
+  multiInstance: false,
+  minW: 2,
+  minH: 2,
+  maxW: 12,
+  maxH: 12,
+  defaultW: 4,
+  defaultH: 2,
+};
+
+function cardToFreeSpec(card: RegisteredDashboardCard): FreeWidgetSpec {
+  return {
+    type: card.id,
+    pluginId: card.pluginId,
+    source: card.source,
+    label: card.shortLabel || card.title,
+    multiInstance: card.grid.multiInstance,
+    minW: card.grid.minW,
+    minH: card.grid.minH,
+    maxW: card.grid.maxW,
+    maxH: card.grid.maxH,
+    defaultW: card.grid.defaultW,
+    defaultH: card.grid.defaultH,
+  };
+}
+
+/**
+ * Returns live grid widget specs from the single unified dashboard registry,
+ * including core cards, builtin Workload plugin, and active external plugin cards.
+ */
+export function getFreeWidgetSpecs(): FreeWidgetSpec[] {
+  return getDashboardRegistrySnapshot().gridCards.map(cardToFreeSpec);
+}
+
+/** Static snapshot view kept for backward compatibility with existing callers. */
+export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = getFreeWidgetSpecs();
+
+export function isRegisteredGridWidget(type: string): boolean {
+  return dashboardRegistry.hasGridCard(type);
+}
 
 export function getFreeWidgetSpec(type: FreeWidgetType): FreeWidgetSpec {
-  return SPEC_BY_TYPE.get(type) ?? FREE_WIDGET_SPECS[0];
+  const card = dashboardRegistry.getCard(type);
+  if (card && card.surfaces.includes("grid")) {
+    return cardToFreeSpec(card);
+  }
+  return { ...FALLBACK_UNKNOWN_SPEC, type };
 }
 
 // v8: Balanced 6:6 equal-width modular dashboard layout —
-// Left 6 cols: Hero (2) + Today Board (4) + Golden-Hours Schedule (6) = 12 rows;
-// Right 6 cols: Full-height Extensible Modular Workspace Hub (12 rows).
+// Preserved at version 8 so existing users keep their custom positions/sizes on upgrade.
 export const GRID_LAYOUT_VERSION = 8;
 
 export function createDefaultGridLayout(): GridWidgetItem[] {
@@ -259,20 +184,13 @@ export function pixelsToGridPos(
 ): { x: number; y: number } {
   const floatX = pxLeft / m.stepX;
   const floatY = pxTop / m.stepY;
-  // Hysteresis dead-zone (±0.62) prevents boundary flickering at cell midpoints
   let rawX: number;
   let rawY: number;
   if (prev) {
     const dx = floatX - prev.x;
     const dy = floatY - prev.y;
-    rawX =
-      Math.abs(dx) < 0.62
-        ? prev.x
-        : Math.round(floatX);
-    rawY =
-      Math.abs(dy) < 0.62
-        ? prev.y
-        : Math.round(floatY);
+    rawX = Math.abs(dx) < 0.62 ? prev.x : Math.round(floatX);
+    rawY = Math.abs(dy) < 0.62 ? prev.y : Math.round(floatY);
   } else {
     rawX = Math.round(floatX);
     rawY = Math.round(floatY);
@@ -304,11 +222,6 @@ export function clampRect(
   return { x, y, w, h };
 }
 
-/**
- * Resolves collisions when `activeId` moves or resizes to `targetRect` (or when
- * a new external item is previewed at `targetRect`), pushing only overlapping
- * neighbors aside along the shortest displacement without auto-compacting whitespace.
- */
 export function resolveCollisions(
   baseItems: readonly GridWidgetItem[],
   activeId: string,
@@ -349,13 +262,11 @@ export function resolveCollisions(
   while (queue.length > 0) {
     const blocker = queue.shift()!;
 
-    // Collect unlocked items overlapping this blocker (sorted by top-left for stability)
     const colliding = Array.from(placed.values())
       .filter((it) => !lockedIds.has(it.instanceId) && rectsOverlap(it, blocker.rect))
       .sort((a, b) => a.y - b.y || a.x - b.x);
 
     for (const neighbor of colliding) {
-      // 1. Direct 1-to-1 swap into active item's original slot when landing directly on a same-sized card
       if (
         blocker.id === activeId &&
         activeOrig &&
@@ -385,10 +296,6 @@ export function resolveCollisions(
         }
       }
 
-      // 2. Calm, predictable displacement:
-      //    - Never jump a neighbor upward behind the cursor
-      //    - Only nudge horizontally if it stays in bounds AND causes 0 secondary collisions
-      //    - Otherwise calmly slide straight down below the blocker
       const downY = blocker.rect.y + blocker.rect.h;
       const horizCandidates: Array<{ x: number; y: number }> = [];
       const rightX = blocker.rect.x + blocker.rect.w;
@@ -415,7 +322,6 @@ export function resolveCollisions(
 
       let chosen: { x: number; y: number } | null = null;
       if (cleanHoriz.length > 0) {
-        // Pick the closest horizontal slot (only when shift is modest, <= neighbor.w)
         cleanHoriz.sort(
           (a, b) => Math.abs(a.x - neighbor.x) - Math.abs(b.x - neighbor.x)
         );
@@ -424,7 +330,6 @@ export function resolveCollisions(
         }
       }
 
-      // Default serene displacement: slide directly down below the blocker
       if (!chosen) {
         let targetY = downY;
         while (
@@ -455,9 +360,6 @@ export function resolveCollisions(
   return baseItems.map((orig) => placed.get(orig.instanceId) ?? orig);
 }
 
-/**
- * Computes clamped new (x, y, w, h) when dragging one of the 8 Android-style resize handles.
- */
 export function computeResizedRect(
   startRect: GridRect,
   edge: ResizeEdge,
@@ -491,9 +393,6 @@ export function computeResizedRect(
   return { x, y, w, h };
 }
 
-/**
- * Scans rows top-to-bottom for the first open slot fitting (w, h).
- */
 export function findOpenSlot(
   items: readonly GridWidgetItem[],
   w: number,
@@ -531,6 +430,10 @@ export function createGridWidgetInstance(
   const instanceId = `${type}-${Date.now().toString(36)}-${Math.random()
     .toString(36)
     .slice(2, 6)}`;
+  const mergedConfig: GridWidgetConfig | undefined =
+    config || spec.pluginId
+      ? { ...(spec.pluginId ? { pluginId: spec.pluginId } : {}), ...(config ?? {}) }
+      : undefined;
   return {
     instanceId,
     type,
@@ -538,35 +441,41 @@ export function createGridWidgetInstance(
     y: slot.y,
     w,
     h,
-    ...(config ? { config } : {}),
+    ...(mergedConfig ? { config: mergedConfig } : {}),
   };
 }
 
+/**
+ * Normalizes persisted grid layouts while PRESERVING valid unknown/unloaded plugin card
+ * IDs so disabling or restarting before plugins hydrate never deletes user card positions.
+ */
 export function normalizeGridLayout(raw: unknown): GridWidgetItem[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     return createDefaultGridLayout();
   }
 
   const seenIds = new Set<string>();
-  const seenSingletons = new Set<FreeWidgetType>();
+  const seenSingletons = new Set<string>();
   const valid: GridWidgetItem[] = [];
 
   for (const entry of raw) {
     if (!entry || typeof entry !== "object") continue;
     const c = entry as Partial<GridWidgetItem>;
-    if (typeof c.type !== "string" || !SPEC_BY_TYPE.has(c.type as FreeWidgetType)) {
+    if (typeof c.type !== "string" || !VALID_CARD_TYPE_RE.test(c.type.trim())) {
       continue;
     }
-    const type = c.type as FreeWidgetType;
+    const type = c.type.trim() as FreeWidgetType;
+    const isRegistered = isRegisteredGridWidget(type);
     const spec = getFreeWidgetSpec(type);
-    if (!spec.multiInstance && seenSingletons.has(type)) continue;
+
+    if (isRegistered && !spec.multiInstance && seenSingletons.has(type)) continue;
 
     const instanceId =
       typeof c.instanceId === "string" && c.instanceId.trim() && !seenIds.has(c.instanceId)
         ? c.instanceId
         : `${type}-${valid.length}`;
     seenIds.add(instanceId);
-    if (!spec.multiInstance) seenSingletons.add(type);
+    if (isRegistered && !spec.multiInstance) seenSingletons.add(type);
 
     const clamped = clampRect(
       {
@@ -592,23 +501,52 @@ export function normalizeGridLayout(raw: unknown): GridWidgetItem[] {
     return createDefaultGridLayout();
   }
 
-  // Ensure zero residual overlaps on loaded layouts
-  let clean: GridWidgetItem[] = [];
+  // Only de-overlap currently registered visible items; keep inactive plugin items intact
+  const visible: GridWidgetItem[] = [];
+  const inactivePreserved: GridWidgetItem[] = [];
   for (const item of valid) {
-    if (clean.some((other) => rectsOverlap(other, item))) {
-      const slot = findOpenSlot(clean, item.w, item.h, GRID_COLS);
-      clean.push({ ...item, x: slot.x, y: slot.y });
+    if (!isRegisteredGridWidget(item.type)) {
+      inactivePreserved.push(item);
+      continue;
+    }
+    if (visible.some((other) => rectsOverlap(other, item))) {
+      const slot = findOpenSlot(visible, item.w, item.h, GRID_COLS);
+      visible.push({ ...item, x: slot.x, y: slot.y });
     } else {
-      clean.push(item);
+      visible.push(item);
     }
   }
-  return clean;
+  return [...visible, ...inactivePreserved];
 }
 
 /**
- * Projects a canonical 12-column layout onto a narrower viewport (e.g. 6 cols)
- * without mutating the persisted 12-column coordinates.
+ * Splits a persisted grid layout into active visible items (registered now) and
+ * preserved items belonging to temporarily disabled/unloaded plugins.
  */
+export function partitionGridLayout(items: readonly GridWidgetItem[]): {
+  visible: GridWidgetItem[];
+  preservedInactive: GridWidgetItem[];
+} {
+  const visible: GridWidgetItem[] = [];
+  const preservedInactive: GridWidgetItem[] = [];
+  for (const item of items) {
+    if (isRegisteredGridWidget(item.type)) {
+      visible.push(item);
+    } else {
+      preservedInactive.push(item);
+    }
+  }
+  return { visible, preservedInactive };
+}
+
+export function mergeVisibleGridLayoutUpdate(
+  fullLayout: readonly GridWidgetItem[],
+  nextVisible: readonly GridWidgetItem[]
+): GridWidgetItem[] {
+  const { preservedInactive } = partitionGridLayout(fullLayout);
+  return [...nextVisible, ...preservedInactive];
+}
+
 export function projectLayoutToCols(
   items: readonly GridWidgetItem[],
   displayCols: number

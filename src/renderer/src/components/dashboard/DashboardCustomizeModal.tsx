@@ -34,6 +34,7 @@ const CATEGORY_LABELS: Record<DashboardWidgetCategory, string> = {
   kanban: "核心看板小卡",
   schedule: "日程与时间轴",
   tools: "效率工具小组件",
+  plugin: "插件扩展卡片",
 };
 
 const CATEGORY_ORDER: DashboardWidgetCategory[] = [
@@ -41,6 +42,7 @@ const CATEGORY_ORDER: DashboardWidgetCategory[] = [
   "kanban",
   "schedule",
   "tools",
+  "plugin",
 ];
 
 export const DashboardCustomizeModal: React.FC<DashboardCustomizeModalProps> = ({

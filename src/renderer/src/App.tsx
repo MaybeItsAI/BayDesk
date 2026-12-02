@@ -27,6 +27,7 @@ import {
   bindAppShortcuts,
   resolveAppShortcutDefs,
 } from "./lib/appShortcuts";
+import { syncPluginsToDashboardRegistry } from "./lib/dashboardRegistry";
 import {
   applyUiPreferencesToDocument,
   loadUiPreferences,
@@ -114,6 +115,9 @@ export default function App() {
   const [widgetDrawerOpen, setWidgetDrawerOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] =
     useState<SettingsTab>("appearance");
+  const [settingsInitialPluginId, setSettingsInitialPluginId] = useState<string | null>(
+    null
+  );
   const [theme, setTheme] = useState<ThemePreference>(() => loadThemePreference());
   const [isMaximized, setIsMaximized] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -166,6 +170,12 @@ export default function App() {
   useLayoutEffect(() => {
     applyUiPreferencesToDocument(uiPrefs);
   }, [uiPrefs]);
+
+  useLayoutEffect(() => {
+    if (state?.plugins) {
+      syncPluginsToDashboardRegistry(state.plugins);
+    }
+  }, [state?.plugins]);
 
   useLayoutEffect(() => {
     applyThemeToDocument(theme);
@@ -292,8 +302,9 @@ export default function App() {
     return <QuickLauncher />;
   }
 
-  function openSettings(tab: SettingsTab = "appearance") {
+  function openSettings(tab: SettingsTab = "appearance", pluginId?: string) {
     setSettingsInitialTab(tab);
+    setSettingsInitialPluginId(pluginId ?? null);
     setSettingsOpen(true);
   }
 
@@ -398,9 +409,9 @@ export default function App() {
   }
 
   const isDark = resolveDarkState(theme);
-  const pendingReviewTasksCount = state.tasks.filter(
-    (t) => t.status === "needs_review"
-  ).length;
+  const pendingReviewTasksCount =
+    state.tasks.filter((t) => t.status === "needs_review").length +
+    (state.pendingNoticeCandidates?.length ?? 0);
   const pendingReviewFilesCount =
     state.archives.filter((a) => a.status === "needs_review").length +
     (state.inboxItems?.length ?? 0);
@@ -669,6 +680,7 @@ export default function App() {
                 tasks={state.tasks}
                 archives={state.archives}
                 inboxItems={state.inboxItems ?? []}
+                pendingNoticeCandidates={state.pendingNoticeCandidates ?? []}
                 timetable={state.timetable ?? []}
                 notes={state.notes ?? []}
                 courses={state.settings.courses}
@@ -695,6 +707,7 @@ export default function App() {
                 onSelectTask={(id) => setSelectedTaskId(id)}
                 onDeleteTask={handleDeleteTaskWithUndo}
                 onOpenApiSettings={() => openSettings("api")}
+                onOpenPluginSettings={(pluginId) => openSettings("plugins", pluginId)}
                 onQuickCreateManual={(dateKey) => openCreateModal("manual", dateKey)}
                 onNavigateToCourses={() => setNav("courses")}
                 onNavigateToFiles={() => setNav("files")}
@@ -779,11 +792,16 @@ export default function App() {
       <SettingsModal
         open={settingsOpen}
         initialTab={settingsInitialTab}
+        initialPluginId={settingsInitialPluginId}
         settings={state.settings}
+        plugins={state.plugins ?? []}
         theme={theme}
         prefs={uiPrefs}
         isMac={isMac}
-        onClose={() => setSettingsOpen(false)}
+        onClose={() => {
+          setSettingsOpen(false);
+          setSettingsInitialPluginId(null);
+        }}
         onChangeTheme={handleChangeTheme}
         onChangePrefs={handleChangePrefs}
         onToast={showToast}
