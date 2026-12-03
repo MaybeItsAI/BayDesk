@@ -1,4 +1,7 @@
+import type { AiProviderId } from "./aiEndpoint";
 import type { PersistedNoticeCandidate, PluginSummary } from "./pluginTypes";
+
+export type { AiProviderId };
 
 export type {
   CommitPendingCandidateDecision,
@@ -163,12 +166,52 @@ export interface InboxWatchSettings {
   directories: string[];
 }
 
+export interface AiProviderProfileSnapshot {
+  baseUrl: string;
+  model: string;
+  hasApiKey: boolean; // renderer never receives plaintext key back
+  apiKeyMasked: string;
+  availableModels?: string[];
+}
+
 export interface AiSettings {
+  activeProvider?: AiProviderId;
   baseUrl: string;
   model: string;
   hasApiKey: boolean; // renderer never receives plaintext key back
   apiKeyMasked: string;
   storageEncrypted: boolean;
+  availableModels?: string[];
+  profiles?: Partial<Record<AiProviderId, AiProviderProfileSnapshot>>;
+}
+
+export interface AiConfigDraft {
+  providerId?: AiProviderId;
+  baseUrl?: string;
+  model?: string;
+  apiKey?: string;
+}
+
+export interface AiSettingsUpdatePatch {
+  providerId?: AiProviderId;
+  baseUrl?: string;
+  model?: string;
+  apiKey?: string;
+  availableModels?: string[];
+  activate?: boolean;
+}
+
+export interface AiModelInfo {
+  id: string;
+  ownedBy?: string;
+}
+
+export interface FetchAiModelsResult {
+  ok: boolean;
+  models: AiModelInfo[];
+  endpoint?: string;
+  latencyMs?: number;
+  message?: string;
 }
 
 export interface CourseMeta {
@@ -302,6 +345,8 @@ export interface UndoArchiveResult {
 export interface ConnectionTestResult {
   ok: boolean;
   latencyMs?: number;
+  endpoint?: string;
+  model?: string;
   message: string;
 }
 

@@ -3,6 +3,13 @@
 
 @theme {
   --font-sans: var(--ui-font-family);
+  --font-mono:
+    "JetBrains Mono Variable",
+    "Noto Sans SC Variable",
+    "PingFang SC",
+    "Microsoft YaHei UI",
+    ui-monospace,
+    monospace;
 }
 
 :root {
