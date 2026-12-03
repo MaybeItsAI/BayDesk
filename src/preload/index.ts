@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type {
+  AiConfigDraft,
+  AiSettingsUpdatePatch,
   AppSettings,
   AppStateSnapshot,
   BackupResult,
@@ -11,6 +13,7 @@ import type {
   CourseScheduleItem,
   CreateTaskPayload,
   EventTag,
+  FetchAiModelsResult,
   FileCategory,
   FileIngestResult,
   InboxWatchSettings,
@@ -116,12 +119,9 @@ export interface BayDeskApi {
   checkUpdate: () => Promise<UpdateCheckResult>;
 
   // Settings
-  updateAiSettings: (patch: {
-    baseUrl?: string;
-    model?: string;
-    apiKey?: string;
-  }) => Promise<AppSettings>;
-  testAiConnection: () => Promise<ConnectionTestResult>;
+  updateAiSettings: (patch: AiSettingsUpdatePatch) => Promise<AppSettings>;
+  testAiConnection: (draft?: AiConfigDraft) => Promise<ConnectionTestResult>;
+  fetchAiModels: (draft?: AiConfigDraft) => Promise<FetchAiModelsResult>;
   updateCourses: (courses: string[]) => Promise<AppSettings>;
   updateCourseMetas: (metas: Record<string, CourseMeta>) => Promise<AppSettings>;
   updateEventTags: (tags: EventTag[]) => Promise<AppSettings>;
@@ -260,7 +260,8 @@ const api: BayDeskApi = {
   checkUpdate: () => ipcRenderer.invoke("app:checkUpdate"),
 
   updateAiSettings: (patch) => ipcRenderer.invoke("settings:updateAi", patch),
-  testAiConnection: () => ipcRenderer.invoke("settings:testAi"),
+  testAiConnection: (draft) => ipcRenderer.invoke("settings:testAi", draft),
+  fetchAiModels: (draft) => ipcRenderer.invoke("settings:fetchAiModels", draft),
   updateCourses: (courses) => ipcRenderer.invoke("settings:updateCourses", courses),
   updateCourseMetas: (metas) =>
     ipcRenderer.invoke("settings:updateCourseMetas", metas),

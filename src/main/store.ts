@@ -8,6 +8,9 @@ import {
 import { join } from "node:path";
 import { homedir } from "node:os";
 import type {
+  AiProviderId,
+  AiProviderProfileSnapshot,
+  AiSettingsUpdatePatch,
   AppStateSnapshot,
   ArchiveRecord,
   CourseMeta,
@@ -23,6 +26,11 @@ import type {
   TaskItem,
   ThemeMode,
 } from "../shared/types";
+import {
+  DEFAULT_PROVIDER_ENDPOINTS,
+  detectAiProviderId,
+  normalizeAiBaseUrl,
+} from "../shared/aiEndpoint.ts";
 import type { AiRuntimeConfig } from "./aiEngine";
 import {
   DEFAULT_EVENT_TAGS,
@@ -40,6 +48,14 @@ export interface SecretCipher {
 
 interface PersistedProfileField extends ProfileField {
   valueEncrypted?: string;
+}
+
+interface PersistedAiProviderProfile {
+  baseUrl: string;
+  model: string;
+  apiKeyEncrypted: string;
+  apiKeyPlainFallback: string;
+  availableModels?: string[];
 }
 
 interface PersistedData {
@@ -63,10 +79,38 @@ interface PersistedData {
   pendingNoticeCandidates?: PersistedNoticeCandidate[];
   processedNoticeSources?: Record<string, string>;
   ai: {
+    activeProvider?: AiProviderId;
     baseUrl: string;
     model: string;
     apiKeyEncrypted: string;
     apiKeyPlainFallback: string;
+    availableModels?: string[];
+    profiles?: Partial<Record<AiProviderId, PersistedAiProviderProfile>>;
+  };
+}
+
+const AI_PROVIDER_IDS: readonly AiProviderId[] = ["openai", "deepseek"];
+
+function sanitizeModelList(models: unknown): string[] {
+  if (!Array.isArray(models)) return [];
+  return Array.from(
+    new Set(
+      models
+        .filter((m): m is string => typeof m === "string")
+        .map((m) => m.trim())
+        .filter(Boolean)
+    )
+  ).slice(0, 500);
+}
+
+function defaultAiProfile(providerId: AiProviderId): PersistedAiProviderProfile {
+  const def = DEFAULT_PROVIDER_ENDPOINTS[providerId];
+  return {
+    baseUrl: def.baseUrl,
+    model: def.model,
+    apiKeyEncrypted: "",
+    apiKeyPlainFallback: "",
+    availableModels: [],
   };
 }
 
@@ -126,10 +170,16 @@ export class BayDeskStore {
       pendingNoticeCandidates: [],
       processedNoticeSources: {},
       ai: {
-        baseUrl: "https://api.deepseek.com/v1",
-        model: "deepseek-chat",
+        activeProvider: "deepseek",
+        baseUrl: DEFAULT_PROVIDER_ENDPOINTS.deepseek.baseUrl,
+        model: DEFAULT_PROVIDER_ENDPOINTS.deepseek.model,
         apiKeyEncrypted: "",
         apiKeyPlainFallback: "",
+        availableModels: [],
+        profiles: {
+          openai: defaultAiProfile("openai"),
+          deepseek: defaultAiProfile("deepseek"),
+        },
       },
     };
   }
@@ -218,13 +268,77 @@ export class BayDeskStore {
         }
       }
 
+      const rawAi = raw.ai;
+      const legacyBaseUrl =
+        typeof rawAi?.baseUrl === "string" && rawAi.baseUrl.trim()
+          ? rawAi.baseUrl.trim()
+          : defaults.ai.baseUrl;
+      const legacyProvider = detectAiProviderId(legacyBaseUrl);
+      const activeProvider: AiProviderId =
+        rawAi?.activeProvider === "openai" || rawAi?.activeProvider === "deepseek"
+          ? rawAi.activeProvider
+          : legacyProvider;
+
+      const profiles: Record<AiProviderId, PersistedAiProviderProfile> = {
+        openai: defaultAiProfile("openai"),
+        deepseek: defaultAiProfile("deepseek"),
+      };
+      for (const pid of AI_PROVIDER_IDS) {
+        const savedProf = rawAi?.profiles?.[pid];
+        if (savedProf && typeof savedProf === "object") {
+          const def = defaultAiProfile(pid);
+          profiles[pid] = {
+            baseUrl:
+              typeof savedProf.baseUrl === "string" && savedProf.baseUrl.trim()
+                ? savedProf.baseUrl.trim()
+                : def.baseUrl,
+            model:
+              typeof savedProf.model === "string" && savedProf.model.trim()
+                ? savedProf.model.trim()
+                : def.model,
+            apiKeyEncrypted:
+              typeof savedProf.apiKeyEncrypted === "string"
+                ? savedProf.apiKeyEncrypted
+                : "",
+            apiKeyPlainFallback:
+              typeof savedProf.apiKeyPlainFallback === "string"
+                ? savedProf.apiKeyPlainFallback
+                : "",
+            availableModels: sanitizeModelList(savedProf.availableModels),
+          };
+        }
+      }
+      // Migrate legacy top-level single-slot AI config into its matching provider profile
+      if (!rawAi?.profiles?.[legacyProvider] && rawAi) {
+        profiles[legacyProvider] = {
+          baseUrl: legacyBaseUrl,
+          model:
+            typeof rawAi.model === "string" && rawAi.model.trim()
+              ? rawAi.model.trim()
+              : profiles[legacyProvider].model,
+          apiKeyEncrypted:
+            typeof rawAi.apiKeyEncrypted === "string" ? rawAi.apiKeyEncrypted : "",
+          apiKeyPlainFallback:
+            typeof rawAi.apiKeyPlainFallback === "string"
+              ? rawAi.apiKeyPlainFallback
+              : "",
+          availableModels: sanitizeModelList(rawAi.availableModels),
+        };
+      }
+      const activeProf = profiles[activeProvider];
+
       return {
         ...defaults,
         ...raw,
         version: CURRENT_DATA_VERSION,
         ai: {
-          ...defaults.ai,
-          ...(raw.ai ?? {}),
+          activeProvider,
+          baseUrl: activeProf.baseUrl,
+          model: activeProf.model,
+          apiKeyEncrypted: activeProf.apiKeyEncrypted,
+          apiKeyPlainFallback: activeProf.apiKeyPlainFallback,
+          availableModels: [...(activeProf.availableModels ?? [])],
+          profiles,
         },
         tasks,
         archives,
@@ -468,22 +582,57 @@ export class BayDeskStore {
     return added;
   }
 
-  getAiRuntimeConfig(): AiRuntimeConfig {
-    let apiKey = "";
-    if (this.data.ai.apiKeyEncrypted && this.cipher.isAvailable()) {
+  private decryptApiKey(profile: {
+    apiKeyEncrypted: string;
+    apiKeyPlainFallback: string;
+  }): string {
+    if (profile.apiKeyEncrypted && this.cipher.isAvailable()) {
       try {
-        apiKey = this.cipher.decrypt(this.data.ai.apiKeyEncrypted);
+        return this.cipher.decrypt(profile.apiKeyEncrypted);
       } catch {
-        apiKey = "";
+        return "";
       }
-    } else if (this.data.ai.apiKeyPlainFallback) {
-      apiKey = this.data.ai.apiKeyPlainFallback;
+    }
+    return profile.apiKeyPlainFallback || "";
+  }
+
+  private getActiveAiProviderId(): AiProviderId {
+    if (
+      this.data.ai.activeProvider === "openai" ||
+      this.data.ai.activeProvider === "deepseek"
+    ) {
+      return this.data.ai.activeProvider;
+    }
+    return detectAiProviderId(this.data.ai.baseUrl);
+  }
+
+  private ensureAiProfile(providerId: AiProviderId): PersistedAiProviderProfile {
+    if (!this.data.ai.profiles) {
+      this.data.ai.profiles = {};
+    }
+    if (!this.data.ai.profiles[providerId]) {
+      this.data.ai.profiles[providerId] = defaultAiProfile(providerId);
+    }
+    return this.data.ai.profiles[providerId]!;
+  }
+
+  getAiRuntimeConfig(providerId?: AiProviderId): AiRuntimeConfig {
+    if (providerId) {
+      const profile = this.data.ai.profiles?.[providerId] ?? defaultAiProfile(providerId);
+      return {
+        baseUrl: profile.baseUrl,
+        model: profile.model,
+        apiKey: this.decryptApiKey(profile),
+      };
     }
 
+    const activeId = this.getActiveAiProviderId();
+    const activeProfile = this.data.ai.profiles?.[activeId];
+    const source = activeProfile ?? this.data.ai;
     return {
-      baseUrl: this.data.ai.baseUrl,
-      model: this.data.ai.model,
-      apiKey,
+      baseUrl: source.baseUrl,
+      model: source.model,
+      apiKey: this.decryptApiKey(source),
     };
   }
 
@@ -629,11 +778,27 @@ export class BayDeskStore {
       latestUndoableArchive,
       settings: {
         ai: {
+          activeProvider: this.getActiveAiProviderId(),
           baseUrl: runtime.baseUrl,
           model: runtime.model,
           hasApiKey: Boolean(runtime.apiKey.trim()),
           apiKeyMasked: maskApiKey(runtime.apiKey),
           storageEncrypted: this.cipher.isAvailable(),
+          availableModels: [...(this.data.ai.availableModels ?? [])],
+          profiles: AI_PROVIDER_IDS.reduce<
+            Partial<Record<AiProviderId, AiProviderProfileSnapshot>>
+          >((acc, pid) => {
+            const prof = this.data.ai.profiles?.[pid] ?? defaultAiProfile(pid);
+            const decryptedKey = this.decryptApiKey(prof);
+            acc[pid] = {
+              baseUrl: prof.baseUrl,
+              model: prof.model,
+              hasApiKey: Boolean(decryptedKey.trim()),
+              apiKeyMasked: maskApiKey(decryptedKey),
+              availableModels: [...(prof.availableModels ?? [])],
+            };
+            return acc;
+          }, {}),
         },
         courses: [...this.data.courses],
         courseMetas: { ...(this.data.courseMetas ?? {}) },
@@ -772,26 +937,55 @@ export class BayDeskStore {
   }
 
   // ---- Settings ----
-  updateAiSettings(patch: {
-    baseUrl?: string;
-    model?: string;
-    apiKey?: string;
-  }): void {
-    if (patch.baseUrl !== undefined) this.data.ai.baseUrl = patch.baseUrl.trim();
-    if (patch.model !== undefined) this.data.ai.model = patch.model.trim();
+  updateAiSettings(patch: AiSettingsUpdatePatch): void {
+    const targetProvider: AiProviderId =
+      patch.providerId ??
+      (patch.baseUrl !== undefined
+        ? detectAiProviderId(patch.baseUrl)
+        : this.getActiveAiProviderId());
+
+    const profile = this.ensureAiProfile(targetProvider);
+    const prevNormalized = normalizeAiBaseUrl(profile.baseUrl);
+    let endpointChanged = false;
+
+    if (patch.baseUrl !== undefined) {
+      const nextUrl = patch.baseUrl.trim();
+      endpointChanged = normalizeAiBaseUrl(nextUrl) !== prevNormalized;
+      profile.baseUrl = nextUrl;
+    }
+    if (patch.model !== undefined) {
+      profile.model = patch.model.trim();
+    }
+    if (patch.availableModels !== undefined) {
+      profile.availableModels = sanitizeModelList(patch.availableModels);
+    } else if (endpointChanged) {
+      profile.availableModels = [];
+    }
     if (patch.apiKey !== undefined) {
       const clean = patch.apiKey.trim();
       if (!clean) {
-        this.data.ai.apiKeyEncrypted = "";
-        this.data.ai.apiKeyPlainFallback = "";
+        profile.apiKeyEncrypted = "";
+        profile.apiKeyPlainFallback = "";
       } else if (this.cipher.isAvailable()) {
-        this.data.ai.apiKeyEncrypted = this.cipher.encrypt(clean);
-        this.data.ai.apiKeyPlainFallback = "";
+        profile.apiKeyEncrypted = this.cipher.encrypt(clean);
+        profile.apiKeyPlainFallback = "";
       } else {
-        this.data.ai.apiKeyEncrypted = "";
-        this.data.ai.apiKeyPlainFallback = clean;
+        profile.apiKeyEncrypted = "";
+        profile.apiKeyPlainFallback = clean;
       }
     }
+
+    const shouldActivate =
+      patch.activate !== false || targetProvider === this.getActiveAiProviderId();
+    if (shouldActivate) {
+      this.data.ai.activeProvider = targetProvider;
+      this.data.ai.baseUrl = profile.baseUrl;
+      this.data.ai.model = profile.model;
+      this.data.ai.apiKeyEncrypted = profile.apiKeyEncrypted;
+      this.data.ai.apiKeyPlainFallback = profile.apiKeyPlainFallback;
+      this.data.ai.availableModels = [...(profile.availableModels ?? [])];
+    }
+
     this.save();
   }
 

@@ -1,32 +1,118 @@
 import { app, dialog, ipcMain, type OpenDialogOptions } from "electron";
+import {
+  detectAiProviderId,
+  isLocalAiEndpoint,
+  isSameAiHost,
+  normalizeAiBaseUrl,
+} from "../../shared/aiEndpoint";
 import type {
+  AiConfigDraft,
+  AiProviderId,
+  AiSettingsUpdatePatch,
   CourseMeta,
   EventTag,
   InboxWatchSettings,
   ThemeMode,
 } from "../../shared/types";
-import { testAiConnection } from "../aiEngine";
+import {
+  fetchAiModels,
+  testAiConnection,
+  type AiRuntimeConfig,
+} from "../aiEngine";
 import type { IpcContext } from "./context";
 
-export function registerSettingsIpcHandlers(ctx: IpcContext): void {
-  ipcMain.handle(
-    "settings:updateAi",
-    (
-      _e,
-      patch: {
-        baseUrl?: string;
-        model?: string;
-        apiKey?: string;
-      }
-    ) => {
-      ctx.store.updateAiSettings(patch);
-      ctx.windows.broadcastState();
-      return ctx.store.getSnapshot().settings;
-    }
-  );
+function resolveDraftAiConfig(
+  ctx: IpcContext,
+  draft?: AiConfigDraft
+): {
+  config: AiRuntimeConfig;
+  providerId: AiProviderId;
+  crossHostMissingKey: boolean;
+} {
+  const activeSaved = ctx.store.getAiRuntimeConfig();
+  const providerId: AiProviderId =
+    draft?.providerId ??
+    (draft?.baseUrl !== undefined
+      ? detectAiProviderId(draft.baseUrl)
+      : detectAiProviderId(activeSaved.baseUrl));
+  const saved = ctx.store.getAiRuntimeConfig(providerId);
+  const baseUrl = draft?.baseUrl !== undefined ? draft.baseUrl.trim() : saved.baseUrl;
+  const model = draft?.model !== undefined ? draft.model.trim() : saved.model;
+  const typedKey = draft?.apiKey?.trim() ?? "";
 
-  ipcMain.handle("settings:testAi", async () => {
-    return testAiConnection(ctx.store.getAiRuntimeConfig());
+  if (typedKey) {
+    return {
+      config: { baseUrl, model, apiKey: typedKey },
+      providerId,
+      crossHostMissingKey: false,
+    };
+  }
+  if (isLocalAiEndpoint(baseUrl)) {
+    const reuseLocalKey = isSameAiHost(baseUrl, saved.baseUrl) ? saved.apiKey : "";
+    return {
+      config: { baseUrl, model, apiKey: reuseLocalKey },
+      providerId,
+      crossHostMissingKey: false,
+    };
+  }
+  if (!draft?.baseUrl || isSameAiHost(baseUrl, saved.baseUrl)) {
+    return {
+      config: { baseUrl, model, apiKey: saved.apiKey },
+      providerId,
+      crossHostMissingKey: false,
+    };
+  }
+  return {
+    config: { baseUrl, model, apiKey: "" },
+    providerId,
+    crossHostMissingKey: Boolean(saved.apiKey.trim()),
+  };
+}
+
+export function registerSettingsIpcHandlers(ctx: IpcContext): void {
+  ipcMain.handle("settings:updateAi", (_e, patch: AiSettingsUpdatePatch) => {
+    ctx.store.updateAiSettings(patch);
+    ctx.windows.broadcastState();
+    return ctx.store.getSnapshot().settings;
+  });
+
+  ipcMain.handle("settings:testAi", async (_e, draft?: AiConfigDraft) => {
+    const { config, crossHostMissingKey } = resolveDraftAiConfig(ctx, draft);
+    if (crossHostMissingKey) {
+      return {
+        ok: false,
+        message: "已更换至新的接口地址，请填写该地址对应的 API Key 后再测试。",
+      };
+    }
+    return testAiConnection(config);
+  });
+
+  ipcMain.handle("settings:fetchAiModels", async (_e, draft?: AiConfigDraft) => {
+    const { config, providerId, crossHostMissingKey } = resolveDraftAiConfig(ctx, draft);
+    if (crossHostMissingKey) {
+      return {
+        ok: false,
+        models: [],
+        message: "已更换至新的接口地址，请填写该地址对应的 API Key 后再获取模型列表。",
+      };
+    }
+    const res = await fetchAiModels({
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+    });
+    if (res.ok && res.models.length > 0) {
+      const savedBase = normalizeAiBaseUrl(ctx.store.getAiRuntimeConfig(providerId).baseUrl);
+      const draftBase = normalizeAiBaseUrl(config.baseUrl);
+      if (savedBase && savedBase === draftBase) {
+        ctx.store.updateAiSettings({
+          providerId,
+          availableModels: res.models.map((m) => m.id),
+          activate: false,
+        });
+        ctx.windows.broadcastState();
+      }
+    }
+    return res;
   });
 
   ipcMain.handle("settings:updateCourses", (_e, courses: string[]) => {

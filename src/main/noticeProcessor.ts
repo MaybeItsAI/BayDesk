@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isLocalAiEndpoint } from "../shared/aiEndpoint.ts";
 import { applyCourseBindingPolicy } from "../shared/courseFilter.ts";
 import { resolveEventKind } from "../shared/eventModel.ts";
 import type { CommitNoticeDecision, TaskItem } from "../shared/types";
@@ -256,7 +257,10 @@ export async function ingestPluginNoticeSubmission(params: {
     const aiConfig = store.getAiRuntimeConfig();
     let validated: ValidatedNoticeItem[] | null = null;
 
-    if (submission.allowCloudAi && aiConfig.apiKey.trim()) {
+    if (
+      submission.allowCloudAi &&
+      (aiConfig.apiKey.trim() || isLocalAiEndpoint(aiConfig.baseUrl))
+    ) {
       const privacy = detectSensitiveContent(rawText);
       if (privacy.sensitive) {
         return {

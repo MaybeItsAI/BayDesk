@@ -1,5 +1,22 @@
+import {
+  isLocalAiEndpoint,
+  isLikelyVisionModel,
+  isReasoningStyleModel,
+  normalizeAiBaseUrl,
+  resolveAiEndpoint,
+} from "../shared/aiEndpoint.ts";
 import { resolveEventKind } from "../shared/eventModel.ts";
-import type { EventKind, EventTag, FileCategory, NoticeIntent } from "../shared/types";
+import type {
+  AiModelInfo,
+  ConnectionTestResult,
+  EventKind,
+  EventTag,
+  FetchAiModelsResult,
+  FileCategory,
+  NoticeIntent,
+} from "../shared/types";
+
+export { isLikelyVisionModel, isLocalAiEndpoint, normalizeAiBaseUrl, resolveAiEndpoint };
 
 export interface RawNoticeModelOutput {
   intent: NoticeIntent;
@@ -126,25 +143,6 @@ export function detectSensitiveContent(text: string): {
   return { sensitive: false };
 }
 
-export function isLikelyVisionModel(modelName: string): boolean {
-  const lower = modelName.trim().toLowerCase();
-  if (!lower) return false;
-  return (
-    lower.includes("gpt-4o") ||
-    lower.includes("gpt-4.1") ||
-    lower.includes("gpt-5") ||
-    lower.includes("gemini") ||
-    lower.includes("-vl") ||
-    lower.includes("vision") ||
-    lower.includes("glm-4v") ||
-    lower.includes("claude-3") ||
-    lower.includes("claude-4") ||
-    lower.includes("claude-sonnet") ||
-    lower.includes("claude-opus") ||
-    lower.includes("kimi-latest")
-  );
-}
-
 function stripJsonPayload(text: string): string {
   let cleaned = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
   const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -169,60 +167,404 @@ type LlmUserContent =
       | { type: "image_url"; image_url: { url: string } }
     >;
 
-async function callLlm(
-  config: AiRuntimeConfig,
-  systemPrompt: string,
-  userContent: LlmUserContent
-): Promise<{ content: string; latencyMs: number }> {
+interface CallLlmOptions {
+  expectJson?: boolean;
+  timeoutMs?: number;
+  fetchFn?: typeof fetch;
+}
+
+const NON_RETRYABLE_400_RE =
+  /(?:model_not_found|model\s+['"`]?[^\s'"]+['"`]?\s+(?:not\s+found|does\s+not\s+exist)|invalid_api_key|incorrect\s+api\s+key|insufficient_quota|quota\s+exceeded|rate_limit|context_length_exceeded|maximum\s+context\s+length)/i;
+
+function extractApiErrorDetail(rawText: string): string {
+  const trimmed = rawText.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+    const err = parsed.error;
+    if (err && typeof err === "object") {
+      const msg = (err as Record<string, unknown>).message;
+      if (typeof msg === "string" && msg.trim()) return msg.trim().slice(0, 260);
+    }
+    if (typeof err === "string" && err.trim()) return err.trim().slice(0, 260);
+    for (const key of ["message", "msg", "detail"] as const) {
+      const val = parsed[key];
+      if (typeof val === "string" && val.trim()) return val.trim().slice(0, 260);
+    }
+  } catch {
+    // plain text or HTML
+  }
+  if (/^<(?:!doctype|html|head|body)\b/i.test(trimmed)) {
+    return "服务端返回了 HTML 页面而非 API JSON";
+  }
+  return trimmed.replace(/\s+/g, " ").slice(0, 240);
+}
+
+function formatHttpError(
+  status: number,
+  rawText: string,
+  endpoint: string,
+  mode: "chat" | "models"
+): string {
+  const detail = extractApiErrorDetail(rawText);
+  if (status === 401) {
+    return detail
+      ? `API Key 无效或已过期（HTTP 401）：${detail}`
+      : "API Key 无效或已过期（HTTP 401），请在「设置 → 接口」中检查密钥。";
+  }
+  if (status === 402) {
+    return detail
+      ? `API 账户余额不足（HTTP 402）：${detail}`
+      : "API 账户余额不足（HTTP 402），请检查对应服务商或中转站额度。";
+  }
+  if (status === 403) {
+    return detail
+      ? `无权访问该接口或模型（HTTP 403）：${detail}`
+      : "无权访问该接口或模型（HTTP 403），请检查 API Key 权限或模型分组。";
+  }
+  if (status === 404) {
+    if (mode === "models") {
+      return "该接口不支持自动拉取模型列表（HTTP 404），请手动输入模型名称。";
+    }
+    return detail
+      ? `接口路径或模型不存在（HTTP 404）：${detail}`
+      : `接口路径或模型不存在（HTTP 404），请检查地址（${endpoint}）是否需要 /v1 或模型名是否正确。`;
+  }
+  if (status === 429) {
+    return detail
+      ? `请求过于频繁或额度受限（HTTP 429）：${detail}`
+      : "请求过于频繁或额度受限（HTTP 429），请稍后再试。";
+  }
+  if (status >= 500) {
+    return detail
+      ? `服务端暂时不可用（HTTP ${status}）：${detail}`
+      : `服务端暂时不可用（HTTP ${status}），请检查中转站或上游服务状态。`;
+  }
+  return detail ? `API 返回 HTTP ${status}：${detail}` : `API 返回 HTTP ${status}`;
+}
+
+function parseJsonResponseSafe(rawText: string, endpoint: string): unknown {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    throw new Error(`接口返回了空响应（${endpoint}），请检查接口地址与服务状态。`);
+  }
+  if (/^<(?:!doctype|html|head|body)\b/i.test(trimmed)) {
+    throw new Error(
+      "接口返回了网页 HTML 而非 JSON，请检查接口地址是否填写正确（多数中转站需要以 /v1 结尾）。"
+    );
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(trimmed);
+  } catch {
+    throw new Error(`接口返回了非法的 JSON 响应：${trimmed.slice(0, 140)}`);
+  }
+
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    const rec = data as Record<string, unknown>;
+    if (rec.error) {
+      const msg =
+        typeof rec.error === "string"
+          ? rec.error
+          : typeof (rec.error as Record<string, unknown>).message === "string"
+            ? String((rec.error as Record<string, unknown>).message)
+            : JSON.stringify(rec.error).slice(0, 200);
+      throw new Error(`接口返回错误：${msg}`);
+    }
+    if (rec.success === false && typeof rec.message === "string" && rec.message.trim()) {
+      throw new Error(`接口返回错误：${rec.message.trim()}`);
+    }
+  }
+  return data;
+}
+
+function extractChatCompletionText(data: unknown): {
+  content: string;
+  reasoning: string;
+  hasChoices: boolean;
+} {
+  if (!data || typeof data !== "object") {
+    return { content: "", reasoning: "", hasChoices: false };
+  }
+  const choices = (data as { choices?: unknown }).choices;
+  if (!Array.isArray(choices) || choices.length === 0) {
+    return { content: "", reasoning: "", hasChoices: false };
+  }
+  const first = choices[0] as Record<string, unknown> | undefined;
+  const message =
+    first && typeof first.message === "object" && first.message !== null
+      ? (first.message as Record<string, unknown>)
+      : undefined;
+
+  let content = "";
+  if (typeof message?.content === "string") {
+    content = message.content;
+  } else if (Array.isArray(message?.content)) {
+    content = message.content
+      .map((part) => {
+        if (typeof part === "string") return part;
+        if (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string") {
+          return (part as { text: string }).text;
+        }
+        return "";
+      })
+      .join("");
+  } else if (typeof first?.text === "string") {
+    content = first.text;
+  }
+
+  const reasoning =
+    typeof message?.reasoning_content === "string"
+      ? message.reasoning_content
+      : typeof message?.reasoning === "string"
+        ? message.reasoning
+        : "";
+
+  return { content, reasoning, hasChoices: true };
+}
+
+function shouldRetryWithoutOptionalParams(status: number, rawErrorText: string): boolean {
+  if (NON_RETRYABLE_400_RE.test(rawErrorText)) return false;
+  if (status === 400 || status === 422) return true;
+  if (
+    status >= 500 &&
+    /(?:response_format|json_object|temperature)/i.test(rawErrorText)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function buildAuthHeaders(apiKey: string, jsonContent = false): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  if (jsonContent) {
+    headers["Content-Type"] = "application/json";
+  }
+  const cleanKey = apiKey.trim();
+  if (cleanKey) {
+    headers.Authorization = `Bearer ${cleanKey}`;
+  }
+  return headers;
+}
+
+export function parseModelsPayload(data: unknown): AiModelInfo[] {
+  let rawList: unknown[] = [];
+  if (Array.isArray(data)) {
+    rawList = data;
+  } else if (data && typeof data === "object") {
+    const rec = data as Record<string, unknown>;
+    if (Array.isArray(rec.data)) {
+      rawList = rec.data;
+    } else if (Array.isArray(rec.models)) {
+      rawList = rec.models;
+    }
+  }
+
+  const seen = new Map<string, AiModelInfo>();
+  for (const entry of rawList) {
+    if (typeof entry === "string") {
+      const id = entry.trim().replace(/^models\//, "");
+      if (id && !seen.has(id)) {
+        seen.set(id, { id });
+      }
+      continue;
+    }
+    if (!entry || typeof entry !== "object") continue;
+    const obj = entry as Record<string, unknown>;
+    const rawId =
+      typeof obj.id === "string"
+        ? obj.id
+        : typeof obj.name === "string"
+          ? obj.name.replace(/^models\//, "")
+          : "";
+    const id = rawId.trim();
+    if (!id || seen.has(id)) continue;
+    const ownedBy =
+      typeof obj.owned_by === "string" && obj.owned_by.trim()
+        ? obj.owned_by.trim()
+        : undefined;
+    seen.set(id, ownedBy ? { id, ownedBy } : { id });
+  }
+
+  return Array.from(seen.values()).sort((a, b) =>
+    a.id.localeCompare(b.id, "en", { sensitivity: "base" })
+  );
+}
+
+export async function fetchAiModels(
+  config: Pick<AiRuntimeConfig, "baseUrl" | "apiKey">,
+  fetchFn: typeof fetch = fetch
+): Promise<FetchAiModelsResult> {
+  const endpoint = resolveAiEndpoint(config.baseUrl);
+  if (!endpoint.valid || !endpoint.modelsUrl) {
+    return {
+      ok: false,
+      models: [],
+      message: "接口地址格式无效，请输入正确的 http(s) 地址（如 https://api.openai.com/v1）。",
+    };
+  }
+
+  const isLocal = isLocalAiEndpoint(endpoint.baseUrl);
+  if (!config.apiKey.trim() && !isLocal) {
+    return {
+      ok: false,
+      models: [],
+      endpoint: endpoint.modelsUrl,
+      message: "请先填写 API Key 再获取模型列表。",
+    };
+  }
+
   const start = performance.now();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 35_000);
+  const timeout = setTimeout(() => controller.abort(), 15_000);
 
   try {
-    if (!config.apiKey.trim()) {
-      throw new Error("尚未配置 API Key，请先在「设置 → 接口」中填写 API Key。");
-    }
-
-    const url = `${config.baseUrl.replace(/\/$/, "")}/chat/completions`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${config.apiKey.trim()}`,
-      },
+    const res = await fetchFn(endpoint.modelsUrl, {
+      method: "GET",
+      headers: buildAuthHeaders(config.apiKey, false),
       signal: controller.signal,
-      body: JSON.stringify({
-        model: config.model,
-        temperature: 0,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userContent },
-        ],
-      }),
     });
 
+    const rawText = await res.text();
     if (!res.ok) {
-      const errText = await res.text();
-      if (res.status === 401) {
-        throw new Error("API Key 无效或已过期（HTTP 401），请在「设置 → 接口」中检查密钥。");
-      }
-      if (res.status === 402) {
-        throw new Error("API 账户余额不足（HTTP 402），请检查对应服务商控制台额度。");
-      }
-      throw new Error(`API 返回 HTTP ${res.status}: ${errText.slice(0, 200)}`);
+      return {
+        ok: false,
+        models: [],
+        endpoint: endpoint.modelsUrl,
+        latencyMs: Math.round(performance.now() - start),
+        message: formatHttpError(res.status, rawText, endpoint.modelsUrl, "models"),
+      };
     }
 
-    const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
+    const data = parseJsonResponseSafe(rawText, endpoint.modelsUrl);
+    const models = parseModelsPayload(data);
+    const latencyMs = Math.round(performance.now() - start);
+    if (models.length === 0) {
+      return {
+        ok: false,
+        models: [],
+        endpoint: endpoint.modelsUrl,
+        latencyMs,
+        message: "接口未返回可用模型列表，请手动输入模型名称。",
+      };
+    }
+
     return {
-      content: data.choices?.[0]?.message?.content ?? "",
-      latencyMs: Math.round(performance.now() - start),
+      ok: true,
+      models,
+      endpoint: endpoint.modelsUrl,
+      latencyMs,
+      message: `已获取 ${models.length} 个模型（耗时 ${latencyMs} ms）`,
     };
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      throw new Error("请求超时（超过 35 秒），请检查网络连接或 API 服务状态。");
+      return {
+        ok: false,
+        models: [],
+        endpoint: endpoint.modelsUrl,
+        message: "获取模型列表超时（超过 15 秒），请检查网络连接或接口地址。",
+      };
+    }
+    return {
+      ok: false,
+      models: [],
+      endpoint: endpoint.modelsUrl,
+      message: err instanceof Error ? err.message : String(err),
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function callLlm(
+  config: AiRuntimeConfig,
+  systemPrompt: string,
+  userContent: LlmUserContent,
+  options: CallLlmOptions = {}
+): Promise<{ content: string; reasoning?: string; latencyMs: number; endpoint: string }> {
+  const expectJson = options.expectJson !== false;
+  const timeoutMs = options.timeoutMs ?? 35_000;
+  const fetchFn = options.fetchFn ?? fetch;
+
+  const endpoint = resolveAiEndpoint(config.baseUrl);
+  if (!endpoint.valid || !endpoint.chatCompletionsUrl) {
+    throw new Error("接口地址无效，请先在「设置 → 接口」中填写正确的 http(s) 接口地址。");
+  }
+  const model = config.model.trim();
+  if (!model) {
+    throw new Error("尚未选择模型，请先在「设置 → 接口」中选择或填写模型名称。");
+  }
+  if (!config.apiKey.trim() && !isLocalAiEndpoint(endpoint.baseUrl)) {
+    throw new Error("尚未配置 API Key，请先在「设置 → 接口」中填写 API Key。");
+  }
+
+  const start = performance.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+  const reasoningModel = isReasoningStyleModel(model);
+  const messages = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userContent },
+  ];
+
+  const sendRequest = async (includeOptionalParams: boolean): Promise<Response> => {
+    const body: Record<string, unknown> = {
+      model,
+      messages,
+    };
+    if (includeOptionalParams && !reasoningModel) {
+      body.temperature = 0;
+      if (expectJson) {
+        body.response_format = { type: "json_object" };
+      }
+    }
+
+    return fetchFn(endpoint.chatCompletionsUrl, {
+      method: "POST",
+      headers: buildAuthHeaders(config.apiKey, true),
+      signal: controller.signal,
+      body: JSON.stringify(body),
+    });
+  };
+
+  try {
+    const sentOptional = !reasoningModel;
+    let res = await sendRequest(sentOptional);
+    let rawText = await res.text();
+
+    if (
+      !res.ok &&
+      sentOptional &&
+      shouldRetryWithoutOptionalParams(res.status, rawText)
+    ) {
+      res = await sendRequest(false);
+      rawText = await res.text();
+    }
+
+    if (!res.ok) {
+      throw new Error(formatHttpError(res.status, rawText, endpoint.chatCompletionsUrl, "chat"));
+    }
+
+    const data = parseJsonResponseSafe(rawText, endpoint.chatCompletionsUrl);
+    const extracted = extractChatCompletionText(data);
+    if (!extracted.hasChoices) {
+      throw new Error("接口响应缺少 choices 字段，可能不兼容 OpenAI Chat Completions 协议。");
+    }
+
+    return {
+      content: extracted.content,
+      reasoning: extracted.reasoning || undefined,
+      latencyMs: Math.round(performance.now() - start),
+      endpoint: endpoint.chatCompletionsUrl,
+    };
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error(
+        `请求超时（超过 ${Math.round(timeoutMs / 1000)} 秒），请检查网络连接或 API 服务状态。`
+      );
     }
     throw err;
   } finally {
@@ -684,23 +1026,39 @@ ${courses.length > 0 ? courses.map((c) => `- ${c}`).join("\n") : "（暂未预�
 }
 
 export async function testAiConnection(
-  config: AiRuntimeConfig
-): Promise<{ ok: boolean; latencyMs?: number; message: string }> {
+  config: AiRuntimeConfig,
+  fetchFn: typeof fetch = fetch
+): Promise<ConnectionTestResult> {
+  const model = config.model.trim();
+  const resolved = resolveAiEndpoint(config.baseUrl);
   try {
-    const { content, latencyMs } = await callLlm(
+    const { content, reasoning, latencyMs, endpoint } = await callLlm(
       config,
-      '只返回 JSON: {"status":"ok"}',
-      "ping"
+      "Reply with OK only.",
+      "ping",
+      { expectJson: false, timeoutMs: 20_000, fetchFn }
     );
-    JSON.parse(stripJsonPayload(content));
+    if (!content.trim() && !reasoning?.trim()) {
+      return {
+        ok: false,
+        latencyMs,
+        endpoint,
+        model,
+        message: "接口已连通但模型返回空内容，请检查模型名称或中转站渠道配置。",
+      };
+    }
     return {
       ok: true,
       latencyMs,
-      message: `连接成功（${config.model}，耗时 ${latencyMs} ms）`,
+      endpoint,
+      model,
+      message: `连接成功（${model}，耗时 ${latencyMs} ms）`,
     };
   } catch (err) {
     return {
       ok: false,
+      endpoint: resolved.chatCompletionsUrl || undefined,
+      model: model || undefined,
       message: err instanceof Error ? err.message : String(err),
     };
   }

@@ -9,6 +9,7 @@ import {
   Tag,
   X,
 } from "lucide-react";
+import { isLocalAiEndpoint } from "../../../shared/aiEndpoint";
 import type { AppSettings, PluginSummary } from "../../../shared/types";
 import type { UiPreferences } from "../lib/preferences";
 import type { ThemePreference, ThemeTransitionOrigin } from "../lib/theme";
@@ -118,7 +119,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       key: "api",
       label: "接口",
       icon: <KeyRound className="h-[16px] w-[16px]" strokeWidth={1.85} />,
-      dot: !settings.ai.hasApiKey,
+      dot: !(settings.ai.hasApiKey || isLocalAiEndpoint(settings.ai.baseUrl)),
     },
     {
       key: "plugins",

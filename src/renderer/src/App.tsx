@@ -15,6 +15,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { isLocalAiEndpoint } from "../../shared/aiEndpoint";
 import type { AppStateSnapshot, TaskItem } from "../../shared/types";
 import { CreateModal, type CreateModalTab } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
@@ -686,7 +687,10 @@ export default function App() {
                 courses={state.settings.courses}
                 courseMetas={state.settings.courseMetas}
                 eventTags={state.settings.eventTags}
-                hasApiKey={state.settings.ai.hasApiKey}
+                hasApiKey={
+                  state.settings.ai.hasApiKey ||
+                  isLocalAiEndpoint(state.settings.ai.baseUrl)
+                }
                 userName={userDisplayName}
                 searchQuery={searchQuery}
                 selectedTaskId={selectedTaskId}
@@ -780,7 +784,10 @@ export default function App() {
         open={createModalOpen}
         initialTab={createModalTab}
         initialDate={createModalDate}
-        hasApiKey={state.settings.ai.hasApiKey}
+        hasApiKey={
+          state.settings.ai.hasApiKey ||
+          isLocalAiEndpoint(state.settings.ai.baseUrl)
+        }
         courses={state.settings.courses}
         eventTags={state.settings.eventTags}
         defaultRemindMinutes={state.settings.defaultRemindMinutes}
