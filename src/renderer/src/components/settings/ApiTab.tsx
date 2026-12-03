@@ -205,7 +205,10 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
   const canTestAi =
     !testing && resolvedEndpoint.valid && model.trim().length > 0 && hasUsableKey;
   const canSaveAi =
-    resolvedEndpoint.valid && model.trim().length > 0 && isAiDirty;
+    resolvedEndpoint.valid &&
+    model.trim().length > 0 &&
+    hasUsableKey &&
+    isAiDirty;
 
   const currentConfigured = currentSavedProfile.hasApiKey || profileSavedIsLocal;
 
@@ -375,6 +378,11 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
 
   async function saveAiConfig() {
     if (!canSaveAi) return;
+    const hasPerProviderBackend = Boolean(ai.profiles);
+    if (!hasPerProviderBackend && providerId !== savedActiveProvider && !hasTypedKey) {
+      onToast("请先重启应用以加载新版接口存储，避免覆盖原服务商密钥", "warn");
+      return;
+    }
     const clearingOldCrossHostKey =
       !sameHostAsSaved && !hasTypedKey && currentSavedProfile.hasApiKey;
     await window.baydesk.updateAiSettings({
