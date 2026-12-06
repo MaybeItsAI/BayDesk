@@ -153,7 +153,6 @@ exports.activate = async function (hostApi) {
           rawText: "停用期间不应写入 2026-12-11 10:00",
         });
       } catch {
-        // Expected INSTANCE_REVOKED
       }
     },
   };
