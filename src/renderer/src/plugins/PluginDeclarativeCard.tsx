@@ -55,7 +55,7 @@ export const PluginDeclarativeCard: React.FC<PluginDeclarativeCardProps> = ({
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
           >
             {isMail ? (
               <Mail className="h-4 w-4" strokeWidth={2} />
@@ -104,7 +104,7 @@ export const PluginDeclarativeCard: React.FC<PluginDeclarativeCardProps> = ({
             {vm.metrics.map((m, idx) => (
               <div
                 key={`${m.label}-${idx}`}
-                className="rounded-[14px] bg-[var(--surface-subtle)] px-3 py-2.5"
+                className="rounded-[var(--radius-md)] bg-[var(--surface-subtle)] px-3 py-2.5"
               >
                 <div className="text-[12px] text-[var(--ink-muted)]">{m.label}</div>
                 <div className="mt-0.5 truncate text-[13.5px] font-semibold text-[var(--ink-primary)] tabular-nums">
@@ -120,7 +120,7 @@ export const PluginDeclarativeCard: React.FC<PluginDeclarativeCardProps> = ({
             {vm.items.map((it) => (
               <div
                 key={it.id}
-                className="flex items-center justify-between gap-2 rounded-[14px] bg-[var(--surface-subtle)] px-3 py-2"
+                className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--surface-subtle)] px-3 py-2"
               >
                 <div className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--ink-primary)]">
                   {it.title}

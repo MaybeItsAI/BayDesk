@@ -97,12 +97,15 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
       className="ui-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/25 p-5"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="导入课表"
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog w-full max-w-[540px] overflow-hidden rounded-[28px] p-6"
+        className="ui-sheet-dialog w-full max-w-[540px] overflow-hidden rounded-[var(--radius-xl)] p-6"
       >
         <div className="flex items-center justify-between gap-4">
-          <div className="ui-segmented">
+          <div className="ui-segmented" role="tablist" aria-label="导入方式">
             {(
               [
                 { key: "ics", label: "导入 .ics" },
@@ -113,6 +116,8 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
               <button
                 key={item.key}
                 type="button"
+                role="tab"
+                aria-selected={tab === item.key}
                 onClick={() => setTab(item.key)}
                 className={`h-[30px] rounded-full px-3.5 text-[12.5px] font-semibold transition-all cursor-pointer ${
                   tab === item.key
@@ -137,7 +142,7 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
 
         {tab === "ics" && (
           <div className="mt-5 space-y-4">
-            <div className="flex flex-col items-center rounded-[22px] bg-[var(--surface-subtle)] px-6 py-9 text-center">
+            <div className="flex flex-col items-center rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] px-6 py-9 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
                 <Calendar className="h-5.5 w-5.5" strokeWidth={2} />
               </div>
@@ -174,7 +179,7 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               placeholder={"周一 08:00-09:40 线性代数 教一201\n周三 14:00-15:40 计算机系统基础 实验楼305"}
-              className="w-full resize-none rounded-[20px] border-2 border-transparent bg-[var(--surface-tonal)]/80 p-4 text-[13px] leading-relaxed text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:outline-none"
+              className="w-full resize-none rounded-[var(--radius-lg)] border-2 border-transparent bg-[var(--surface-tonal)]/80 p-4 text-[13px] leading-relaxed text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:outline-none"
             />
             <div className="flex justify-end">
               <button
@@ -192,16 +197,16 @@ export const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
         {tab === "manage" && (
           <div className="mt-5 space-y-3">
             {timetable.length === 0 ? (
-              <div className="rounded-[20px] bg-[var(--surface-subtle)] py-12 text-center text-[13px] text-[var(--ink-muted)]">
+              <div className="rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] py-12 text-center text-[13px] text-[var(--ink-muted)]">
                 暂未导入课表
               </div>
             ) : (
               <>
-                <div className="max-h-[280px] space-y-2 overflow-y-auto pr-0.5">
+                <div className="m3-list-stack max-h-[280px] overflow-y-auto pr-0.5">
                   {timetable.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-2.5 rounded-[16px] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-[13px]"
+                      className="m3-list-row flex items-center justify-between gap-2.5 rounded-[var(--radius-md)] bg-[var(--surface-subtle)] px-3.5 text-[13px]"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">

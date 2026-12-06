@@ -30,7 +30,8 @@ import {
   parseDateTimeParts,
 } from "../lib/wheelTime";
 import { DateTimePicker } from "./DateTimePicker";
-import { M3TimePicker } from "./IosWheelPicker";
+import { M3FilterChip } from "./M3Controls";
+import { M3TimePicker } from "./M3DateTimePickers";
 import { SelectPopover, type SelectOption } from "./SelectPopover";
 
 interface TaskInspectorProps {
@@ -269,8 +270,11 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
       />
 
       <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="事项详情"
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-drawer relative z-10 flex h-full w-[424px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[28px]"
+        className="ui-sheet-drawer relative z-10 flex h-full w-[424px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[var(--radius-xl)]"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
@@ -366,7 +370,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               {activeTask.validationWarnings.map((w, idx) => (
                 <div
                   key={idx}
-                  className="flex items-start gap-2 rounded-[16px] bg-[var(--tone-amber-bg)] px-3.5 py-2.5 text-[12.5px] leading-snug text-[var(--tone-amber-ink)]"
+                  className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--tone-amber-bg)] px-3.5 py-2.5 text-[12.5px] leading-snug text-[var(--tone-amber-ink)]"
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
                   <span>{w}</span>
@@ -493,7 +497,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
                   所属课程
                 </label>
                 {!courseOrOrg && (activeTask.suggestedCourse || courses.length === 0) && (
-                  <div className="space-y-2.5 rounded-[18px] bg-[var(--surface-secondary-container)] p-3.5 text-[var(--surface-secondary-on-container)]">
+                  <div className="space-y-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-secondary-container)] p-3.5 text-[var(--surface-secondary-on-container)]">
                     <div className="flex items-center gap-2 text-[12px] font-semibold">
                       <BookOpen className="h-4 w-4 shrink-0 text-[var(--accent)]" strokeWidth={2} />
                       <span>
@@ -602,18 +606,15 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               {REMIND_PRESETS.map((opt) => {
                 const active = remindMinutes.includes(opt.minutes);
                 return (
-                  <button
+                  <M3FilterChip
                     key={opt.minutes}
-                    type="button"
+                    selected={active}
+                    showCheck
+                    size="sm"
                     onClick={() => toggleRemind(opt.minutes)}
-                    className={`m3-press h-8 rounded-full px-3 text-[12px] font-semibold transition-colors cursor-pointer ${
-                      active
-                        ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
-                        : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
-                    }`}
                   >
                     {opt.label}
-                  </button>
+                  </M3FilterChip>
                 );
               })}
               {remindMinutes.length === 0 && (
@@ -670,7 +671,7 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
               <div className="mb-2 text-[12px] font-semibold text-[var(--ink-muted)]">
                 原始通知
               </div>
-              <div className="rounded-[18px] bg-[var(--surface-subtle)] p-4 text-[13px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap">
+              <div className="rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-4 text-[13px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap">
                 {activeTask.rawSourceText}
               </div>
             </div>

@@ -65,7 +65,7 @@ export const M3DatePicker: React.FC<M3DatePickerProps> = ({
 
   return (
     <div
-      className={`ui-popover-enter rounded-[22px] bg-[var(--surface-card)] p-3.5 shadow-[var(--shadow-sm)] select-none ${className}`}
+      className={`ui-popover-enter rounded-[var(--radius-lg)] bg-[var(--surface-card)] p-3.5 shadow-[var(--shadow-sm)] select-none ${className}`}
     >
       {/* Month Header */}
       <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
@@ -128,12 +128,12 @@ export const M3DatePicker: React.FC<M3DatePickerProps> = ({
                 onClick={() => onChange(clampDateParts(y, m, d))}
                 className={`m3-press tabular-nums flex h-8 w-8 items-center justify-center rounded-full text-[12.5px] transition-colors cursor-pointer ${
                   isSelected
-                    ? "bg-[var(--accent)] font-bold text-white shadow-[var(--shadow-xs)] dark:text-[#0b1830]"
+                    ? "bg-[var(--accent)] font-bold text-[var(--on-accent)] shadow-[var(--shadow-xs)]"
                     : isToday
                       ? "font-bold text-[var(--accent)] ring-1.5 ring-[var(--accent)] hover:bg-[var(--accent-soft)]"
                       : inMonth
                         ? "font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)]"
-                        : "font-normal text-[var(--ink-faint)] opacity-45 hover:bg-[var(--surface-tonal)]"
+                        : "font-normal text-[var(--ink-faint)] opacity-55 hover:bg-[var(--surface-tonal)]"
                 }`}
               >
                 {d}
@@ -208,7 +208,7 @@ export const M3TimePicker: React.FC<M3TimePickerProps> = ({
 
   return (
     <div
-      className={`ui-popover-enter rounded-[22px] bg-[var(--surface-card)] p-4 shadow-[var(--shadow-sm)] select-none ${className}`}
+      className={`ui-popover-enter rounded-[var(--radius-lg)] bg-[var(--surface-card)] p-4 shadow-[var(--shadow-sm)] select-none ${className}`}
     >
       {/* M3 Sculpted Hour : Minute Tiles */}
       <div className="flex items-center justify-center gap-3">
@@ -249,7 +249,7 @@ export const M3TimePicker: React.FC<M3TimePickerProps> = ({
                 stepHour(-1);
               }
             }}
-            className={`tabular-nums h-[62px] w-[78px] rounded-[18px] text-center text-[30px] leading-none font-bold tracking-[-0.03em] transition-all focus:outline-none ${
+            className={`tabular-nums h-[62px] w-[78px] rounded-[var(--radius-lg)] text-center text-[30px] leading-none font-bold tracking-[-0.03em] transition-all focus:outline-none ${
               activeField === "hour"
                 ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                 : "bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
@@ -308,7 +308,7 @@ export const M3TimePicker: React.FC<M3TimePickerProps> = ({
                 stepMinute(-5);
               }
             }}
-            className={`tabular-nums h-[62px] w-[78px] rounded-[18px] text-center text-[30px] leading-none font-bold tracking-[-0.03em] transition-all focus:outline-none ${
+            className={`tabular-nums h-[62px] w-[78px] rounded-[var(--radius-lg)] text-center text-[30px] leading-none font-bold tracking-[-0.03em] transition-all focus:outline-none ${
               activeField === "minute"
                 ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                 : "bg-[var(--surface-tonal)] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal-hover)]"
@@ -340,7 +340,7 @@ export const M3TimePicker: React.FC<M3TimePickerProps> = ({
               onClick={() => onChange({ hour: preset.hour, minute: preset.minute })}
               className={`m3-press tabular-nums h-7 rounded-full px-2.5 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                 active
-                  ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
                   : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
               }`}
             >
@@ -352,7 +352,3 @@ export const M3TimePicker: React.FC<M3TimePickerProps> = ({
     </div>
   );
 };
-
-/* Backward-compatible exports so existing callers seamlessly adopt Material 3 */
-export const IosDateWheel = M3DatePicker;
-export const IosTimeWheel = M3TimePicker;

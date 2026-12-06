@@ -100,7 +100,7 @@ export const CourseSetupBanner: React.FC<CourseSetupBannerProps> = ({
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-[var(--surface-secondary-container)] px-4 py-2.5 text-[var(--surface-secondary-on-container)] ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-[var(--surface-secondary-container)] px-4 py-2.5 text-[var(--surface-secondary-on-container)] ${className}`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2.5 text-[13px]">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-card)]/80 text-[var(--accent)]">

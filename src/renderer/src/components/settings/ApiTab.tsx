@@ -444,7 +444,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
           <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-muted)]">
             <span
               className={`h-2 w-2 rounded-full ${
-                currentConfigured ? "bg-[#1d9a6c]" : "bg-[var(--tone-amber-dot)]"
+                currentConfigured ? "bg-[var(--tone-success-ink)]" : "bg-[var(--tone-amber-dot)]"
               }`}
             />
             <span>
@@ -465,7 +465,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
                 key={preset.id}
                 type="button"
                 onClick={() => handleSelectProvider(preset.id)}
-                className={`m3-press flex items-center justify-between gap-3 rounded-[20px] px-4 py-3.5 text-left transition-all cursor-pointer ${
+                className={`m3-press flex items-center justify-between gap-3 rounded-[var(--radius-lg)] px-4 py-3.5 text-left transition-all cursor-pointer ${
                   selected
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                     : "bg-[var(--surface-subtle)] hover:bg-[var(--surface-tonal)]"
@@ -473,7 +473,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] shadow-[var(--shadow-xs)] ${
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] shadow-[var(--shadow-xs)] ${
                       selected
                         ? "bg-[var(--surface-canvas)] text-[var(--ink-primary)]"
                         : "bg-[var(--surface-card)] text-[var(--ink-primary)]"
@@ -497,7 +497,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
                   </div>
                 </div>
                 {selected && (
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white dark:text-[#0b1830]">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]">
                     <Check className="h-3 w-3" strokeWidth={3} />
                   </span>
                 )}
@@ -660,7 +660,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
           </div>
 
           {fetchError && (
-            <div className="flex items-start gap-2 rounded-[14px] bg-[var(--tone-amber-bg)] px-3.5 py-2.5 text-[12px] leading-relaxed text-[var(--tone-amber-ink)]">
+            <div className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--tone-amber-bg)] px-3.5 py-2.5 text-[12px] leading-relaxed text-[var(--tone-amber-ink)]">
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
               <span className="min-w-0 break-words">{fetchError}</span>
             </div>
@@ -671,7 +671,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
       {/* Test Connection Result */}
       {testResult && (
         <div
-          className={`flex items-start gap-2.5 rounded-[16px] px-4 py-3 text-[12.5px] font-medium leading-relaxed ${
+          className={`flex items-start gap-2.5 rounded-[var(--radius-md)] px-4 py-3 text-[12.5px] font-medium leading-relaxed ${
             testResult.ok
               ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
               : "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
@@ -749,7 +749,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
                 ? { bottom: window.innerHeight - menuCoords.top }
                 : { top: menuCoords.top }),
             }}
-            className="ui-dialog ui-popover-enter z-[120] flex flex-col overflow-hidden rounded-[20px] p-2"
+            className="ui-dialog ui-popover-enter z-[120] flex flex-col overflow-hidden rounded-[var(--radius-lg)] p-2"
           >
             {showSearchInPopover && (
               <div className="flex items-center gap-1.5 border-b border-[var(--border-subtle)] pb-2">
@@ -764,14 +764,14 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
                     onChange={(e) => setModelSearch(e.target.value)}
                     placeholder="搜索模型…"
                     spellCheck={false}
-                    className="ui-input !h-8.5 w-full !rounded-[12px] !pr-3 !pl-8 !text-[12.5px]"
+                    className="ui-input !h-8.5 w-full !rounded-[var(--radius-sm)] !pr-3 !pl-8 !text-[12.5px]"
                   />
                 </div>
                 {hasNonChatModels && (
                   <button
                     type="button"
                     onClick={() => setChatOnlyFilter((v) => !v)}
-                    className={`m3-press h-8 shrink-0 rounded-[10px] px-2.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`m3-press h-8 shrink-0 rounded-[var(--radius-sm)] px-2.5 text-[11px] font-semibold transition-colors cursor-pointer ${
                       chatOnlyFilter
                         ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
                         : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)]"
@@ -818,7 +818,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
                         setTestResult(null);
                         setModelMenuOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between gap-2 rounded-[12px] px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                      className={`flex w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-left transition-colors cursor-pointer ${
                         isSelected
                           ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
                           : isHighlighted

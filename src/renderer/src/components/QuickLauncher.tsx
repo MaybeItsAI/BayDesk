@@ -158,7 +158,7 @@ export const QuickLauncher: React.FC = () => {
           }
         }}
         onDrop={handleDrop}
-        className="launcher-panel relative flex h-full flex-col overflow-hidden rounded-[26px]"
+        className="launcher-panel relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]"
       >
         <div className="drag-region flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 select-none">
           <div className="flex items-center gap-2.5">
@@ -168,7 +168,7 @@ export const QuickLauncher: React.FC = () => {
               draggable={false}
               className="h-5.5 w-5.5 shrink-0 object-contain"
             />
-            <div className="no-drag ui-segmented relative grid grid-cols-2">
+            <div className="no-drag ui-segmented relative grid grid-cols-2" role="tablist" aria-label="悬浮框模式">
               <span
                 aria-hidden="true"
                 style={{
@@ -186,6 +186,8 @@ export const QuickLauncher: React.FC = () => {
                 <button
                   key={item.key}
                   type="button"
+                  role="tab"
+                  aria-selected={mode === item.key}
                   onClick={() => {
                     setMode(item.key);
                     setStatus(null);
@@ -263,7 +265,7 @@ export const QuickLauncher: React.FC = () => {
                       }
                     }}
                     placeholder="粘贴通知文本（支持多条 DDL 提取）、Ctrl+V 粘贴截图，或拖入图片 / 课程文件…"
-                    className="min-h-0 flex-1 w-full resize-none rounded-[20px] border-2 border-transparent bg-[var(--surface-tonal)]/80 p-4 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:outline-none"
+                    className="min-h-0 flex-1 w-full resize-none rounded-[var(--radius-lg)] border-2 border-transparent bg-[var(--surface-tonal)]/80 p-4 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] transition-all focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:outline-none"
                   />
                 </>
               )}
@@ -271,7 +273,7 @@ export const QuickLauncher: React.FC = () => {
 
             {status && !composer.pendingCandidates && (
               <div
-                className={`mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-[16px] px-3.5 py-2 text-[12.5px] font-medium ${
+                className={`mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-[var(--radius-md)] px-3.5 py-2 text-[12.5px] font-medium ${
                   status.tone === "ok"
                     ? "bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]"
                     : status.tone === "warn"
@@ -350,7 +352,7 @@ export const QuickLauncher: React.FC = () => {
         )}
 
         {dragging && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[26px] bg-[var(--surface-canvas)]/92 backdrop-blur-[4px]">
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[var(--radius-xl)] bg-[var(--surface-canvas)]/92 backdrop-blur-[4px]">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
               <FileUp className="h-5.5 w-5.5" strokeWidth={2} />
             </div>

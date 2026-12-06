@@ -21,7 +21,7 @@ export const AttachedImageBanner: React.FC<AttachedImageBannerProps> = ({
 }) => {
   return (
     <div
-      className={`flex items-center justify-between gap-2.5 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2 ${
+      className={`flex items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2 ${
         compact ? "shrink-0" : ""
       }`}
     >
@@ -31,9 +31,9 @@ export const AttachedImageBanner: React.FC<AttachedImageBannerProps> = ({
           alt={image.name ?? "通知图片"}
           className={`${
             compact ? "h-9 w-9" : "h-10 w-10"
-          } shrink-0 rounded-[6px] border border-[var(--border-subtle)] object-cover`}
+          } shrink-0 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] object-cover`}
         />
-        <div className="min-w-0 truncate text-[12.5px] font-[520] text-[var(--ink-primary)]">
+        <div className="min-w-0 truncate text-[12.5px] font-medium text-[var(--ink-primary)]">
           {image.name ?? "图片通知"}
         </div>
       </div>
@@ -43,7 +43,7 @@ export const AttachedImageBanner: React.FC<AttachedImageBannerProps> = ({
           type="button"
           disabled={disabled}
           onClick={onExtractOcr}
-          className="btn-secondary !h-7 !rounded-[6px] !px-2 !text-[11.5px]"
+          className="btn-secondary m3-press !h-7.5 !px-3 !text-[11.5px]"
         >
           <ScanText className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.9} />
           <span>{ocrBusy ? "识别中…" : "提取文字"}</span>
@@ -52,7 +52,7 @@ export const AttachedImageBanner: React.FC<AttachedImageBannerProps> = ({
           type="button"
           onClick={onRemove}
           aria-label="移除图片"
-          className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer"
+          className="m3-icon-btn h-7.5 w-7.5"
         >
           <X className="h-3.5 w-3.5" strokeWidth={2} />
         </button>

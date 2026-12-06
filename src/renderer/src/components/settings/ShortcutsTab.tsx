@@ -223,7 +223,7 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
       )}
 
       {/* Section 1: In-App Shortcuts */}
-      <div className="overflow-hidden rounded-[20px] bg-[var(--surface-subtle)] divide-y divide-[var(--border-subtle)]">
+      <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] divide-y divide-[var(--border-subtle)]">
         {resolvedDefs.map((def) => {
           const isCapturing = capturingId === def.id;
           const isCustomized = !isSameShortcutSpec(
@@ -235,7 +235,7 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
             conflictNotice?.targetId === def.id ? conflictNotice.message : null;
 
           return (
-            <div key={def.id} className="px-4 py-3">
+            <div key={def.id} className="m3-list-row px-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -243,7 +243,7 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
                       {def.label}
                     </span>
                     {sub && (
-                      <span className="rounded-full bg-[var(--surface-tonal)] px-2 py-px text-[10.5px] font-medium text-[var(--ink-muted)]">
+                      <span className="rounded-full bg-[var(--surface-tonal)] px-2 py-px text-[11px] font-medium text-[var(--ink-muted)]">
                         {sub}
                       </span>
                     )}
@@ -285,7 +285,7 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
               </div>
 
               {rowConflict && (
-                <div className="mt-2 flex items-center gap-1.5 rounded-[12px] bg-[var(--tone-danger-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--tone-danger-ink)]">
+                <div className="mt-2 flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--tone-danger-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--tone-danger-ink)]">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={2.1} />
                   <span>{rowConflict}</span>
                 </div>
@@ -296,7 +296,7 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
       </div>
 
       {/* Section 2: Global Quick Launcher Shortcut */}
-      <div className="space-y-3 rounded-[20px] bg-[var(--surface-subtle)] p-4">
+      <div className="space-y-3 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
@@ -334,14 +334,14 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
         </div>
 
         {conflictNotice?.targetId === "globalLauncher" && (
-          <div className="flex items-center gap-1.5 rounded-[12px] bg-[var(--tone-danger-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--tone-danger-ink)]">
+          <div className="flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--tone-danger-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--tone-danger-ink)]">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={2.1} />
             <span>{conflictNotice.message}</span>
           </div>
         )}
 
         {settings.shortcutFallbackMessage && !settings.shortcutRegistered && (
-          <div className="rounded-[12px] bg-[var(--tone-amber-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--tone-amber-ink)]">
+          <div className="rounded-[var(--radius-sm)] bg-[var(--tone-amber-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--tone-amber-ink)]">
             {settings.shortcutFallbackMessage}
           </div>
         )}

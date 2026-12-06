@@ -197,10 +197,13 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
       className="ui-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/25 p-5"
     >
       <form
+        role="dialog"
+        aria-modal="true"
+        aria-label={mode === "edit" ? "编辑课程" : "新建课程"}
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog flex max-h-[86vh] w-full max-w-[540px] flex-col overflow-hidden rounded-[28px]"
+        className="ui-sheet-dialog flex max-h-[86vh] w-full max-w-[540px] flex-col overflow-hidden rounded-[var(--radius-xl)]"
       >
         {/* Header */}
         <div className="flex h-[58px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-6 select-none">
@@ -222,10 +225,10 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
           {/* Live Identity Preview Banner */}
           <div
             style={{ backgroundColor: previewTonal.bg, color: previewTonal.ink }}
-            className="flex items-center justify-between gap-3 rounded-[22px] px-4.5 py-3.5"
+            className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] px-4.5 py-3.5"
           >
             <div className="flex min-w-0 items-center gap-3.5">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-white/75 text-current shadow-[var(--shadow-xs)] dark:bg-black/25">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-white/75 text-current shadow-[var(--shadow-xs)] dark:bg-black/25">
                 <CourseIconGlyph iconKey={icon} className="h-6 w-6" strokeWidth={2} />
               </span>
               <div className="min-w-0">
@@ -292,7 +295,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                       setIcon(opt.key);
                       setIconManuallyPicked(true);
                     }}
-                    className={`m3-press flex h-11 flex-col items-center justify-center rounded-[15px] cursor-pointer ${
+                    className={`m3-press flex h-11 flex-col items-center justify-center rounded-[var(--radius-md)] cursor-pointer ${
                       selected
                         ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                         : "bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
@@ -323,7 +326,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
           </div>
 
           {/* 4. Timetable / Schedule Slots */}
-          <div className="space-y-2.5 rounded-[20px] bg-[var(--surface-subtle)] p-4">
+          <div className="space-y-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-[var(--accent)]" strokeWidth={2} />
@@ -352,7 +355,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                   return (
                     <div
                       key={slot.id}
-                      className="flex items-center justify-between gap-2 rounded-[14px] bg-[var(--surface-card)] px-3 py-2 text-[12.5px] shadow-[var(--shadow-xs)]"
+                      className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--surface-card)] px-3 py-2 text-[12.5px] shadow-[var(--shadow-xs)]"
                     >
                       <div className="flex min-w-0 flex-wrap items-center gap-2 text-[var(--ink-primary)]">
                         <span className="font-semibold">{dayLabel}</span>
@@ -384,7 +387,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
             )}
 
             {addingSlot && (
-              <div className="space-y-2.5 rounded-[16px] bg-[var(--surface-card)] p-3 shadow-[var(--shadow-xs)]">
+              <div className="space-y-2.5 rounded-[var(--radius-md)] bg-[var(--surface-card)] p-3 shadow-[var(--shadow-xs)]">
                 <div className="grid grid-cols-7 gap-1">
                   {WEEKDAYS.map((d) => (
                     <button
@@ -393,7 +396,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                       onClick={() => setSlotWeekday(d.value)}
                       className={`m3-press h-7 rounded-full text-[11.5px] font-semibold cursor-pointer ${
                         slotWeekday === d.value
-                          ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                          ? "bg-[var(--accent)] text-[var(--on-accent)]"
                           : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                       }`}
                     >
@@ -407,14 +410,14 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                     value={slotStart}
                     onChange={(e) => setSlotStart(e.target.value)}
                     aria-label="开始时间"
-                    className="ui-input !h-9 !rounded-[12px] !text-[12.5px] tabular-nums"
+                    className="ui-input !h-9 !rounded-[var(--radius-sm)] !text-[12.5px] tabular-nums"
                   />
                   <input
                     type="time"
                     value={slotEnd}
                     onChange={(e) => setSlotEnd(e.target.value)}
                     aria-label="结束时间"
-                    className="ui-input !h-9 !rounded-[12px] !text-[12.5px] tabular-nums"
+                    className="ui-input !h-9 !rounded-[var(--radius-sm)] !text-[12.5px] tabular-nums"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -422,7 +425,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                     value={slotLocation}
                     onChange={(e) => setSlotLocation(e.target.value)}
                     placeholder="地点"
-                    className="ui-input !h-9 flex-1 !rounded-[12px] !text-[12.5px]"
+                    className="ui-input !h-9 flex-1 !rounded-[var(--radius-sm)] !text-[12.5px]"
                   />
                   <button
                     type="button"

@@ -409,7 +409,7 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
         </div>
         <div
           style={{ backgroundColor: tone.bg }}
-          className={`relative flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-[12px] py-2 pr-2.5 pl-3 transition-opacity ${
+          className={`relative flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-[var(--radius-sm)] py-2 pr-2.5 pl-3 transition-opacity ${
             isPast || block.done ? "opacity-55" : ""
           } ${isCurrent ? "ring-[1.5px] ring-[var(--accent)]/60" : ""}`}
         >
@@ -431,12 +431,12 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
             )}
           </div>
           {isCurrent && (
-            <span className="shrink-0 rounded-full bg-[var(--accent)] px-1.5 py-px text-[10px] font-semibold text-white">
+            <span className="shrink-0 rounded-full bg-[var(--accent)] px-1.5 py-px text-[11px] font-semibold text-[var(--on-accent)]">
               进行中
             </span>
           )}
           {!isCurrent && block.kind === "course" && !isPast && (
-            <span style={{ color: tone.ink }} className="shrink-0 text-[10.5px] font-medium opacity-70">
+            <span style={{ color: tone.ink }} className="shrink-0 text-[11px] font-medium opacity-75">
               课程
             </span>
           )}
@@ -450,7 +450,7 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
           key={block.id}
           type="button"
           onClick={() => onSelectTask(block.taskId!)}
-          className="apple-press block w-full text-left cursor-pointer"
+          className="m3-press block w-full text-left cursor-pointer"
         >
           {body}
         </button>
@@ -622,7 +622,7 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
       >
         <div className="todo-collapse-inner">
           <div
-            className={`group flex items-center justify-between gap-2.5 rounded-[12px] px-2 py-1.5 transition-colors ${
+            className={`m3-list-row-sm group flex items-center justify-between gap-2.5 rounded-[var(--radius-md)] px-2 transition-colors ${
               isSelected
                 ? "bg-[var(--accent-soft)]/70"
                 : "hover:bg-[var(--surface-tonal)]"
@@ -636,7 +636,7 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
                   aria-label={`完成 ${task.title}`}
                   className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-all cursor-pointer ${
                     isCompleting
-                      ? "todo-check-pop border-[var(--accent)] bg-[var(--accent)] text-white"
+                      ? "todo-check-pop border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
                       : overdue
                         ? "border-[var(--tone-danger-bar)]/70 text-transparent hover:border-[var(--tone-danger-bar)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)]"
                         : "border-[var(--border-strong)] text-transparent hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
@@ -741,11 +741,12 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
         <div className="mb-2.5 flex shrink-0 flex-wrap items-center gap-1.5">
           <button
             type="button"
+            aria-pressed={selectedTag === null}
             onClick={() => setSelectedTag(null)}
-            className={`apple-press h-6 rounded-full px-2.5 text-[11px] font-medium cursor-pointer ${
+            className={`m3-press h-6.5 rounded-full px-2.5 text-[11px] transition-colors cursor-pointer ${
               selectedTag === null
-                ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
+                : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             全部标签
@@ -756,11 +757,12 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
               <button
                 key={tag.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setSelectedTag((c) => (c === tag.name ? null : tag.name))}
-                className={`apple-press h-6 rounded-full px-2.5 text-[11px] font-medium cursor-pointer ${
+                className={`m3-press h-6.5 rounded-full px-2.5 text-[11px] transition-colors cursor-pointer ${
                   active
-                    ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                    : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
+                    : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 {tag.name}
@@ -882,7 +884,7 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
                     key={t.id}
                     type="button"
                     onClick={() => onToggleComplete(t)}
-                    className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1 text-left text-[12px] text-[var(--ink-faint)] line-through hover:bg-[var(--surface-tonal)] cursor-pointer"
+                    className="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1 text-left text-[12px] text-[var(--ink-faint)] line-through hover:bg-[var(--surface-tonal)] cursor-pointer"
                   >
                     <Check className="h-3 w-3 shrink-0 text-[var(--tone-success-ink)]" />
                     <span className="truncate">{t.title}</span>
@@ -1039,7 +1041,7 @@ export const NoteWidget: React.FC<NoteWidgetProps> = ({
               onClick={handleExtract}
               title="AI 提取日程"
               aria-label="AI 提取日程"
-              className="apple-press inline-flex h-7 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 text-[11px] font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-soft-strong)] disabled:opacity-50 cursor-pointer"
+              className="m3-press inline-flex h-7 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 text-[11px] font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-soft-strong)] disabled:opacity-50 cursor-pointer"
             >
               {extracting ? (
                 <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2.2} />
@@ -1059,7 +1061,7 @@ export const NoteWidget: React.FC<NoteWidgetProps> = ({
             }}
             aria-label="新建便签"
             title="新建便签"
-            className="apple-press flex h-7 w-7 items-center justify-center rounded-full opacity-70 transition-colors hover:bg-black/6 hover:opacity-100 dark:hover:bg-white/10 cursor-pointer"
+            className="m3-press flex h-7 w-7 items-center justify-center rounded-full opacity-70 transition-colors hover:bg-black/6 hover:opacity-100 dark:hover:bg-white/10 cursor-pointer"
           >
             <Plus className="h-4 w-4" strokeWidth={2.1} />
           </button>
@@ -1074,7 +1076,7 @@ export const NoteWidget: React.FC<NoteWidgetProps> = ({
               }}
               aria-label="删除便签"
               title="删除便签"
-              className="apple-press flex h-7 w-7 items-center justify-center rounded-full opacity-55 hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] hover:opacity-100 cursor-pointer"
+              className="m3-press flex h-7 w-7 items-center justify-center rounded-full opacity-55 hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] hover:opacity-100 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
             </button>
@@ -1175,11 +1177,11 @@ export const ReviewWidget: React.FC<ReviewWidgetProps> = ({
             compact
           />
         ) : (
-          <div className="space-y-1.5">
+          <div className="m3-list-stack">
             {reviewTasks.map((task) => (
               <div
                 key={task.id}
-                className="tonal-tile flex items-center justify-between gap-2 px-3 py-2"
+                className="tonal-tile m3-list-row-sm flex items-center justify-between gap-2 px-3"
               >
                 <button
                   type="button"
@@ -1192,7 +1194,7 @@ export const ReviewWidget: React.FC<ReviewWidgetProps> = ({
                   type="button"
                   onClick={() => onApproveTask(task)}
                   aria-label={`采纳 ${task.title}`}
-                  className="apple-press flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white cursor-pointer"
+                  className="m3-press flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)] cursor-pointer"
                 >
                   <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
                 </button>
@@ -1204,7 +1206,7 @@ export const ReviewWidget: React.FC<ReviewWidgetProps> = ({
                 key={file.id}
                 type="button"
                 onClick={onOpenFilesView}
-                className="tonal-tile flex w-full items-center justify-between gap-2 px-3 py-2 text-left cursor-pointer"
+                className="tonal-tile m3-list-row-sm flex w-full items-center justify-between gap-2 px-3 text-left cursor-pointer"
               >
                 <span className="truncate text-[12.5px] font-medium text-[var(--ink-primary)]">
                   {file.suggestedName || file.originalName}
@@ -1338,7 +1340,7 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
         {inboxItems.slice(0, 2).map((cand) => (
           <div
             key={cand.id}
-            className="flex items-center justify-between gap-2 rounded-[12px] bg-[var(--accent-soft)]/60 px-3 py-1.5"
+            className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-soft)]/60 px-3 py-1.5"
           >
             <span className="truncate text-[12px] font-medium text-[var(--accent-ink)]">
               {cand.fileName}
@@ -1371,7 +1373,7 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
               key={rec.id}
               type="button"
               onClick={() => rec.targetPath && window.baydesk.openFile(rec.targetPath)}
-              className="tonal-tile flex w-full items-center justify-between gap-2 px-3 py-2 text-left cursor-pointer"
+              className="tonal-tile m3-list-row-sm flex w-full items-center justify-between gap-2 px-3 text-left cursor-pointer"
             >
               <span className="truncate text-[12.5px] font-medium text-[var(--ink-primary)]">
                 {rec.suggestedName}
@@ -1466,7 +1468,7 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
                 {spanDays <= 7 && (
                   <span
                     style={{ color: "var(--surface-tertiary-muted)" }}
-                    className={`tabular-nums h-3.5 text-[10.5px] leading-none font-bold transition-opacity ${
+                    className={`tabular-nums h-3.5 text-[11px] leading-none font-bold transition-opacity ${
                       cell.count > 0
                         ? "opacity-90"
                         : "opacity-0 group-hover:opacity-65"
@@ -1510,7 +1512,7 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
               <span
                 className={`tabular-nums flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold transition-colors ${
                   cell.isToday
-                    ? "bg-[var(--surface-tertiary-accent)] text-white dark:text-[#0c261b]"
+                    ? "bg-[var(--surface-tertiary-accent)] text-[var(--on-tertiary-accent)]"
                     : "opacity-70 hover:opacity-100"
                 }`}
               >
@@ -1702,7 +1704,7 @@ export const IntakeWidget: React.FC<IntakeWidgetProps> = ({
           disabled={!canSend}
           onClick={handleSubmit}
           aria-label="解析"
-          className="m3-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-faint)] dark:text-[#0b1830] dark:disabled:text-[var(--ink-faint)] cursor-pointer disabled:cursor-default"
+          className="m3-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-faint)] cursor-pointer disabled:cursor-default"
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />

@@ -14,7 +14,8 @@ import {
   parseDateTimeParts,
   type DateTimeParts,
 } from "../lib/wheelTime";
-import { M3DatePicker, M3TimePicker } from "./IosWheelPicker";
+import { M3FilterChip } from "./M3Controls";
+import { M3DatePicker, M3TimePicker } from "./M3DateTimePickers";
 import { SelectPopover, type SelectOption } from "./SelectPopover";
 
 interface ManualTaskFormProps {
@@ -309,7 +310,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="标题"
-        className="ui-input w-full !h-10 !rounded-[14px] !px-3.5 !text-[14px] font-[540]"
+        className="ui-input w-full !h-10 !rounded-[var(--radius-md)] !px-3.5 !text-[14px] font-[540]"
       />
 
       {/* Primary Event Type Toggle: Task vs Schedule Event */}
@@ -372,7 +373,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
             所属课程
           </div>
           {courses.length === 0 ? (
-            <div className="flex items-center gap-2 rounded-[12px] bg-[var(--surface-tonal)] p-2">
+            <div className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--surface-tonal)] p-2">
               <input
                 value={newCourseDraft}
                 onChange={(e) => setNewCourseDraft(e.target.value)}
@@ -389,7 +390,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 type="button"
                 disabled={!newCourseDraft.trim()}
                 onClick={() => void handleQuickAddCourse()}
-                className="apple-press h-7 shrink-0 rounded-full bg-[var(--accent)] px-3 text-[11.5px] font-semibold text-white disabled:opacity-35 cursor-pointer"
+                className="m3-press h-7 shrink-0 rounded-full bg-[var(--accent)] px-3 text-[11.5px] font-semibold text-[var(--on-accent)] disabled:opacity-35 cursor-pointer"
               >
                 添加并绑定
               </button>
@@ -399,7 +400,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
               <button
                 type="button"
                 onClick={() => setCourseOrOrg("")}
-                className={`apple-press h-7.5 rounded-full px-3 text-[12px] transition-colors cursor-pointer ${
+                className={`m3-press h-7.5 rounded-full px-3 text-[12px] transition-colors cursor-pointer ${
                   courseOrOrg === ""
                     ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
                     : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)]"
@@ -420,7 +421,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                         ? { backgroundColor: tonal.bg, color: tonal.ink }
                         : undefined
                     }
-                    className={`apple-press inline-flex h-7.5 items-center gap-1.5 rounded-full px-3 text-[12px] transition-colors cursor-pointer ${
+                    className={`m3-press inline-flex h-7.5 items-center gap-1.5 rounded-full px-3 text-[12px] transition-colors cursor-pointer ${
                       active
                         ? "font-semibold"
                         : "bg-[var(--surface-tonal)] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
@@ -447,7 +448,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
       )}
 
       {/* Material 3 Date & Time Block */}
-      <div className="space-y-2.5 rounded-[20px] bg-[var(--surface-subtle)] p-3.5">
+      <div className="space-y-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-3.5">
         {schema.timeMode === "deadline" ? (
           <>
             <div className="flex items-center gap-2">
@@ -459,7 +460,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "due-date" ? null : "due-date"))
                 }
-                className={`m3-press tabular-nums flex h-9.5 min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3.5 text-[13px] font-semibold transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-md)] px-3.5 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "due-date"
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                     : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
@@ -474,7 +475,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "due-time" ? null : "due-time"))
                 }
-                className={`m3-press tabular-nums flex h-9.5 w-[100px] shrink-0 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[13px] font-semibold transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 w-[100px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "due-time"
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                     : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
@@ -511,7 +512,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                     }}
                     className={`m3-press h-7 rounded-full px-3 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                       active
-                        ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                        ? "bg-[var(--accent)] text-[var(--on-accent)]"
                         : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
@@ -533,7 +534,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "start-date" ? null : "start-date"))
                 }
-                className={`m3-press tabular-nums flex h-9.5 min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3.5 text-[13px] font-semibold transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-md)] px-3.5 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "start-date"
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                     : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
@@ -548,7 +549,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "start-time" ? null : "start-time"))
                 }
-                className={`m3-press tabular-nums flex h-9.5 w-[100px] shrink-0 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[13px] font-semibold transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 w-[100px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "start-time"
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                     : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
@@ -582,7 +583,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "end-date" ? null : "end-date"))
                 }
-                className={`m3-press tabular-nums flex h-9.5 min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3.5 text-[13px] font-semibold transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-md)] px-3.5 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "end-date"
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                     : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
@@ -597,7 +598,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                 onClick={() =>
                   setActiveWheel((cur) => (cur === "end-time" ? null : "end-time"))
                 }
-                className={`m3-press tabular-nums flex h-9.5 w-[100px] shrink-0 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[13px] font-semibold transition-all cursor-pointer ${
+                className={`m3-press tabular-nums flex h-9.5 w-[100px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                   activeWheel === "end-time"
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] ring-2 ring-[var(--accent)]"
                     : "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)]"
@@ -637,7 +638,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
                     }}
                     className={`m3-press tabular-nums h-7 rounded-full px-3 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                       active
-                        ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                        ? "bg-[var(--accent)] text-[var(--on-accent)]"
                         : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
@@ -657,7 +658,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
           value={locationOrLink}
           onChange={(e) => setLocationOrLink(e.target.value)}
           placeholder={schema.locationPlaceholder}
-          className="ui-input !h-9 min-w-0 flex-1 !rounded-[12px] !text-[13px]"
+          className="ui-input !h-9 min-w-0 flex-1 !rounded-[var(--radius-sm)] !text-[13px]"
         />
       </div>
       </div>
@@ -669,18 +670,16 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
           {REMIND_OPTIONS.map((opt) => {
             const active = remindMinutes.includes(opt.minutes);
             return (
-              <button
+              <M3FilterChip
                 key={opt.minutes}
-                type="button"
+                selected={active}
+                showCheck
+                size="sm"
                 onClick={() => toggleRemind(opt.minutes)}
-                className={`apple-press h-7 rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                    : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                }`}
+                className="!h-7 !px-2.5 !text-[11.5px]"
               >
                 {opt.label}
-              </button>
+              </M3FilterChip>
             );
           })}
         </div>
@@ -688,7 +687,7 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         <button
           type="submit"
           disabled={!title.trim() || saving}
-          className="btn-primary btn-sm apple-press"
+          className="btn-primary btn-sm m3-press"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
           <span>{saving ? "添加中…" : "添加"}</span>

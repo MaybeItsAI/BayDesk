@@ -161,7 +161,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                   setSelectedDayKey((cur) => (cur === cell.dateKey ? null : cell.dateKey))
                 }
                 title={`${cell.dateKey}（周${cell.weekdayLabel}）：${cell.count} 项`}
-                className={`m3-press flex flex-col items-center justify-between rounded-[18px] px-1 py-2.5 transition-all cursor-pointer ${
+                className={`m3-press flex flex-col items-center justify-between rounded-[var(--radius-lg)] px-1 py-2.5 transition-all cursor-pointer ${
                   picked
                     ? "bg-[var(--surface-primary-container)] ring-2 ring-[var(--accent)]"
                     : cell.isToday
@@ -228,7 +228,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="m3-list-stack">
                 {bucket.tasks.map((task) => {
                   const cd = getCountdownSummary(task.dueDatetime, nowMs);
                   const kind = resolveEventKind(task);
@@ -260,7 +260,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                               onSelectTask(task.id);
                             }
                           }}
-                          className={`native-widget apple-press flex items-center gap-3 !rounded-[20px] px-4 py-3 cursor-pointer ${
+                          className={`native-widget m3-press m3-list-row flex items-center gap-3 !rounded-[var(--radius-lg)] px-4 cursor-pointer ${
                             selected
                               ? "ring-2 ring-[var(--accent)]/45"
                               : "hover:shadow-[var(--shadow-card-hover)]"
@@ -271,9 +271,9 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                               type="button"
                               onClick={(e) => handleToggleComplete(e, task)}
                               aria-label={visuallyChecked ? "标为未完成" : "标为已完成"}
-                              className={`apple-press flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full border-[1.75px] transition-colors cursor-pointer ${
+                              className={`m3-press flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full border-[1.75px] transition-colors cursor-pointer ${
                                 visuallyChecked
-                                  ? "todo-check-pop border-[var(--accent)] bg-[var(--accent)] text-white"
+                                  ? "todo-check-pop border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
                                   : "border-[var(--border-strong)] bg-[var(--surface-card)] hover:border-[var(--accent)]"
                               }`}
                             >
@@ -302,7 +302,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                                 {task.title}
                               </span>
                               {task.status === "needs_review" && (
-                                <span className="rounded-full bg-[var(--tone-amber-bg)] px-2 py-[1px] text-[10.5px] font-semibold text-[var(--tone-amber-ink)]">
+                                <span className="rounded-full bg-[var(--tone-amber-bg)] px-2 py-[1px] text-[11px] font-semibold text-[var(--tone-amber-ink)]">
                                   待确认
                                 </span>
                               )}
@@ -311,7 +311,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                                 return (
                                   <span
                                     key={tagName}
-                                    className="rounded-full px-2 py-[1px] text-[10.5px] font-[540]"
+                                    className="rounded-full px-2 py-[1px] text-[11px] font-medium"
                                     style={{ backgroundColor: tagTone.bg, color: tagTone.ink }}
                                   >
                                     {tagName}

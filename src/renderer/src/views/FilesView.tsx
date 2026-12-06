@@ -19,6 +19,7 @@ import type {
   FileCategory,
   InboxCandidate,
 } from "../../../shared/types";
+import { M3FilterChip } from "../components/M3Controls";
 import { SelectPopover, type SelectOption } from "../components/SelectPopover";
 import { summarizeFileIngestResults } from "../lib/noticeComposer";
 import { getTonalSurface } from "../lib/palette";
@@ -234,17 +235,15 @@ export const FilesView: React.FC<FilesViewProps> = ({
       {/* Atomic File-Type Filter Pill Bar + Import Button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <M3FilterChip
+            selected={selectedFileType === null}
+            showCheck
+            surface="card"
             onClick={() => setSelectedFileType(null)}
-            className={`m3-press h-9 rounded-full px-4 text-[13px] transition-colors cursor-pointer ${
-              selectedFileType === null
-                ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
-                : "bg-[var(--surface-card)] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
-            }`}
+            className="h-9 px-4 text-[13px]"
           >
             全部
-          </button>
+          </M3FilterChip>
 
           {(["Slides", "Assignment", "Ref", "Unknown"] as const).map((cat) => {
             const active = selectedFileType === cat;
@@ -252,19 +251,17 @@ export const FilesView: React.FC<FilesViewProps> = ({
             if (cat === "Unknown" && count === 0) return null;
 
             return (
-              <button
+              <M3FilterChip
                 key={cat}
-                type="button"
+                selected={active}
+                showCheck
+                surface="card"
                 onClick={() => setSelectedFileType(active ? null : cat)}
-                className={`m3-press inline-flex h-9 items-center gap-2 rounded-full px-4 text-[13px] transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
-                    : "bg-[var(--surface-card)] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
-                }`}
+                className="h-9 px-4 text-[13px]"
               >
                 <span>{FILE_TYPE_LABELS[cat]}</span>
                 <span className="tabular-nums text-[11.5px] opacity-65">{count}</span>
-              </button>
+              </M3FilterChip>
             );
           })}
         </div>
@@ -273,7 +270,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
           type="button"
           disabled={busy}
           onClick={handlePick}
-          className="btn-primary btn-sm apple-press shrink-0"
+          className="btn-primary btn-sm m3-press shrink-0"
         >
           <FileUp className="h-3.5 w-3.5" strokeWidth={2.1} />
           <span>{busy ? "归档中…" : "导入文件"}</span>
@@ -305,31 +302,31 @@ export const FilesView: React.FC<FilesViewProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => ingestPaths(inboxItems.map((i) => i.filePath))}
-                className="btn-primary apple-press !h-8 !px-3.5 !text-[12px]"
+                className="btn-primary m3-press !h-8 !px-3.5 !text-[12px]"
               >
                 全部归档
               </button>
               <button
                 type="button"
                 onClick={() => window.baydesk.clearInboxItems()}
-                className="apple-press h-8 cursor-pointer rounded-full bg-white/65 px-3 text-[12px] font-medium text-current hover:bg-white/85 dark:bg-black/25 dark:hover:bg-black/40"
+                className="m3-press h-8 cursor-pointer rounded-full bg-white/65 px-3 text-[12px] font-medium text-current hover:bg-white/85 dark:bg-black/25 dark:hover:bg-black/40"
               >
                 忽略
               </button>
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="m3-list-stack">
             {inboxItems.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-[16px] bg-[var(--surface-card)]/90 px-3.5 py-2.5 text-[var(--ink-primary)]"
+                className="m3-list-row flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-[var(--surface-card)]/90 px-3.5 text-[var(--ink-primary)]"
               >
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-[540]">
+                  <div className="truncate text-[13px] font-medium">
                     {item.fileName}
                   </div>
-                  <div className="truncate text-[11px] text-[var(--ink-muted)]">
+                  <div className="truncate text-[11.5px] text-[var(--ink-muted)]">
                     {item.filePath}
                   </div>
                 </div>
@@ -338,7 +335,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                     type="button"
                     disabled={busy}
                     onClick={() => ingestPaths([item.filePath])}
-                    className="btn-secondary apple-press !h-7.5 !px-3 !text-[11.5px]"
+                    className="btn-secondary m3-press !h-7.5 !px-3 !text-[11.5px]"
                   >
                     归档
                   </button>
@@ -346,7 +343,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                     type="button"
                     onClick={() => window.baydesk.dismissInboxItem(item.id)}
                     aria-label="忽略"
-                    className="apple-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+                    className="m3-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={2} />
                   </button>
@@ -377,7 +374,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
               return (
                 <div
                   key={rec.id}
-                  className="space-y-2.5 rounded-[18px] bg-[var(--surface-tonal)]/75 p-3.5"
+                  className="space-y-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-tonal)]/75 p-3.5"
                 >
                   <div className="grid grid-cols-1 items-center gap-2.5 lg:grid-cols-12">
                     <input
@@ -385,7 +382,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                       onChange={(e) =>
                         updateDraft(rec, { suggestedName: e.target.value })
                       }
-                      className="ui-input !h-9 !rounded-[12px] !text-[13px] lg:col-span-5"
+                      className="ui-input !h-9 !rounded-[var(--radius-sm)] !text-[13px] lg:col-span-5"
                     />
 
                     <SelectPopover
@@ -410,7 +407,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleConfirm(rec)}
-                        className="btn-primary btn-sm apple-press"
+                        className="btn-primary btn-sm m3-press"
                       >
                         归档
                       </button>
@@ -418,7 +415,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                         type="button"
                         onClick={() => window.baydesk.deleteArchiveRecord(rec.id)}
                         aria-label="删除"
-                        className="apple-press flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                        className="m3-press flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
                       </button>
@@ -451,7 +448,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                             {snippetOpen ? "收起摘要" : "摘要"}
                           </button>
                           {snippetOpen && (
-                            <div className="mt-1.5 max-h-24 overflow-y-auto rounded-[12px] bg-[var(--surface-card)] p-2.5 text-[11.5px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap">
+                            <div className="mt-1.5 max-h-24 overflow-y-auto rounded-[var(--radius-sm)] bg-[var(--surface-card)] p-2.5 text-[11.5px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap">
                               {rec.snippetPreview}
                             </div>
                           )}
@@ -479,7 +476,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
           </div>
         ) : (
           <div className="native-widget p-3">
-            <div className="space-y-1">
+            <div className="m3-list-stack">
               {historyList.map((rec) => {
                 const archived = rec.status === "archived";
                 const tonal = getTonalSurface(rec.course, courses);
@@ -490,14 +487,14 @@ export const FilesView: React.FC<FilesViewProps> = ({
                   return (
                     <div
                       key={rec.id}
-                      className="grid grid-cols-1 items-center gap-2 rounded-[16px] bg-[var(--surface-tonal)] p-3 lg:grid-cols-12"
+                      className="grid grid-cols-1 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--surface-tonal)] p-3 lg:grid-cols-12"
                     >
                       <input
                         value={draft.suggestedName}
                         onChange={(e) =>
                           updateDraft(rec, { suggestedName: e.target.value })
                         }
-                        className="ui-input !h-8.5 !rounded-[12px] !text-[12.5px] lg:col-span-5"
+                        className="ui-input !h-8.5 !rounded-[var(--radius-sm)] !text-[12.5px] lg:col-span-5"
                       />
                       <SelectPopover
                         compact
@@ -522,7 +519,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                           type="button"
                           onClick={() => handleRearchive(rec)}
                           title="保存"
-                          className="btn-primary apple-press !h-8 !px-3 !text-[12px]"
+                          className="btn-primary m3-press !h-8 !px-3 !text-[12px]"
                         >
                           <Check className="h-3.5 w-3.5" strokeWidth={2.3} />
                           <span>保存</span>
@@ -531,7 +528,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                           type="button"
                           onClick={() => setEditingId(null)}
                           aria-label="取消"
-                          className="apple-press flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] cursor-pointer"
+                          className="m3-press flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5" strokeWidth={2} />
                         </button>
@@ -546,11 +543,11 @@ export const FilesView: React.FC<FilesViewProps> = ({
                     onDoubleClick={() => {
                       if (archived && rec.targetPath) handleOpenFile(rec.targetPath);
                     }}
-                    className="group grid grid-cols-12 items-center gap-3 rounded-[16px] px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-tonal)]/75"
+                    className="m3-list-row group grid grid-cols-12 items-center gap-3 rounded-[var(--radius-md)] px-3.5 transition-colors hover:bg-[var(--surface-tonal)]/75"
                   >
                     <div className="col-span-6 flex min-w-0 items-center gap-3">
                       <div
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px]"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
                         style={{ backgroundColor: tonal.bg, color: tonal.ink }}
                       >
                         {renderFileGlyph(rec.fileType, rec.suggestedName)}
@@ -560,12 +557,12 @@ export const FilesView: React.FC<FilesViewProps> = ({
                           type="button"
                           onClick={() => handleOpenFile(rec.targetPath!)}
                           title="打开文件"
-                          className="min-w-0 truncate text-left text-[13.5px] font-[540] text-[var(--ink-primary)] hover:text-[var(--accent)] cursor-pointer"
+                          className="min-w-0 truncate text-left text-[13.5px] font-medium text-[var(--ink-primary)] hover:text-[var(--accent)] cursor-pointer"
                         >
                           {rec.suggestedName}
                         </button>
                       ) : (
-                        <span className="truncate text-[13.5px] font-[520] text-[var(--ink-muted)]">
+                        <span className="truncate text-[13.5px] font-medium text-[var(--ink-muted)]">
                           {rec.suggestedName}
                         </span>
                       )}
@@ -603,7 +600,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                             onClick={() => handleOpenFile(rec.targetPath!)}
                             title="打开"
                             aria-label="打开"
-                            className="apple-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
+                            className="m3-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
                           >
                             <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.9} />
                           </button>
@@ -618,7 +615,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                             }}
                             title="重命名"
                             aria-label="重命名"
-                            className="apple-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
+                            className="m3-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
                           >
                             <Pencil className="h-3.5 w-3.5" strokeWidth={1.9} />
                           </button>
@@ -627,7 +624,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                             onClick={() => window.baydesk.revealInFolder(rec.targetPath!)}
                             title="所在目录"
                             aria-label="所在目录"
-                            className="apple-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
+                            className="m3-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
                           >
                             <FolderOpen className="h-3.5 w-3.5" strokeWidth={1.9} />
                           </button>
@@ -636,7 +633,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                             onClick={() => handleUndo(rec.id)}
                             title="撤销归档"
                             aria-label="撤销归档"
-                            className="apple-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
+                            className="m3-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)] cursor-pointer"
                           >
                             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.9} />
                           </button>
@@ -648,7 +645,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
                         onClick={() => window.baydesk.deleteArchiveRecord(rec.id)}
                         title="删除"
                         aria-label="删除"
-                        className="apple-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-faint)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                        className="m3-press flex h-7.5 w-7.5 items-center justify-center rounded-full text-[var(--ink-faint)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
                       </button>
@@ -664,7 +661,7 @@ export const FilesView: React.FC<FilesViewProps> = ({
       {/* Drag Drop Overlay */}
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-slate-950/20 backdrop-blur-[3px]">
-          <div className="ui-sheet-dialog flex flex-col items-center rounded-[28px] px-10 py-8" data-visible="true">
+          <div className="ui-sheet-dialog flex flex-col items-center rounded-[var(--radius-xl)] px-10 py-8" data-visible="true">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
               <FileUp className="h-6 w-6" strokeWidth={1.9} />
             </div>

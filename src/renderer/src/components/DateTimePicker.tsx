@@ -7,7 +7,7 @@ import {
   formatPartsToString,
   parseDateTimeParts,
 } from "../lib/wheelTime";
-import { M3DatePicker, M3TimePicker } from "./IosWheelPicker";
+import { M3DatePicker, M3TimePicker } from "./M3DateTimePickers";
 
 interface DateTimePickerProps {
   value: string | null;
@@ -40,7 +40,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
         <button
           type="button"
           onClick={() => ensureInitializedAndToggle("date")}
-          className={`m3-press tabular-nums flex min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3.5 text-left transition-all cursor-pointer ${
+          className={`m3-press tabular-nums flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-md)] px-3.5 text-left transition-all cursor-pointer ${
             compact ? "h-8.5 text-[12.5px]" : "h-10 text-[13px]"
           } ${
             openWheel === "date"
@@ -60,7 +60,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
         <button
           type="button"
           onClick={() => ensureInitializedAndToggle("time")}
-          className={`m3-press tabular-nums flex items-center justify-center gap-1.5 rounded-[14px] px-3 transition-all cursor-pointer ${
+          className={`m3-press tabular-nums flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-3 transition-all cursor-pointer ${
             compact ? "h-8.5 w-[92px] text-[12.5px]" : "h-10 w-[108px] text-[13px]"
           } ${
             openWheel === "time"

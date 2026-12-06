@@ -666,7 +666,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           style={{
             transform: `translate3d(${externalDrag.clientX + 12}px, ${externalDrag.clientY + 12}px, 0)`,
           }}
-          className="pointer-events-none fixed top-0 left-0 z-[70] rounded-full bg-[var(--accent)] px-3 py-1 text-[12px] font-semibold text-white shadow-[var(--shadow-md)]"
+          className="pointer-events-none fixed top-0 left-0 z-[70] rounded-full bg-[var(--accent)] px-3 py-1 text-[12px] font-semibold text-[var(--on-accent)] shadow-[var(--shadow-md)]"
         >
           {externalDrag.config?.course ?? getFreeWidgetSpec(externalDrag.type).label}
         </div>

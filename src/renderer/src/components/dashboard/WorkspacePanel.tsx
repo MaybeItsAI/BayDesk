@@ -573,7 +573,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 onClick={() => setConfiguringModules((v) => !v)}
                 className={`m3-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold cursor-pointer ${
                   configuringModules
-                    ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                    ? "bg-[var(--accent)] text-[var(--on-accent)]"
                     : "bg-[var(--surface-tonal)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >
@@ -604,7 +604,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           >
             {/* Inline Module Customization Bar */}
             {configuringModules && onChangeEnabledModules && (
-              <div className="shrink-0 rounded-[20px] bg-[var(--surface-subtle)] p-3">
+              <div className="shrink-0 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-3">
                 <div className="flex flex-wrap gap-2">
                   {allModules.map((mod) => {
                     const enabled = resolvedEnabledIds.includes(mod.id);
@@ -683,7 +683,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                             transition:
                               "transform 280ms var(--motion-spring-crisp)",
                           }}
-                          className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-white/70 text-current shadow-[var(--shadow-xs)] group-hover:scale-[1.08] dark:bg-black/25"
+                          className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] bg-white/70 text-current shadow-[var(--shadow-xs)] group-hover:scale-[1.08] dark:bg-black/25"
                         >
                           {renderModuleIcon(mod.id, "h-5 w-5")}
                         </span>
@@ -695,7 +695,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                                 metric.tone === "urgent"
                                   ? "bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
                                   : metric.tone === "accent"
-                                    ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                                    ? "bg-[var(--accent)] text-[var(--on-accent)]"
                                     : "bg-white/65 text-current dark:bg-black/25"
                               }`}
                             >
@@ -741,7 +741,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     style={{
                       transition: "transform 280ms var(--motion-spring-crisp)",
                     }}
-                    className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-[var(--surface-card)] text-[var(--accent)] shadow-[var(--shadow-xs)] group-hover:scale-[1.08]"
+                    className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] bg-[var(--surface-card)] text-[var(--accent)] shadow-[var(--shadow-xs)] group-hover:scale-[1.08]"
                   >
                     <Puzzle className="h-5 w-5" strokeWidth={2} />
                   </span>
@@ -757,9 +757,9 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
         {/* ======================== MODULE 1: 作业聚焦 ======================== */}
         {activeModuleId === "homework" && (
           <div key="homework" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+            <div className="m3-list-stack min-h-0 flex-1 overflow-y-auto pr-0.5">
               {homeworkTasks.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2.5 rounded-[22px] bg-[var(--surface-subtle)] px-4 text-center">
+                <div className="flex h-full flex-col items-center justify-center gap-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] px-4 text-center">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)]">
                     <BookOpen className="h-5 w-5" strokeWidth={1.9} />
                   </span>
@@ -788,7 +788,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                     <div
                       key={hw.id}
                       onClick={() => setPickedHwId(hw.id)}
-                      className={`group flex items-center justify-between gap-2.5 rounded-[18px] px-4 py-3 transition-colors cursor-pointer ${
+                      className={`m3-list-row group flex items-center justify-between gap-2.5 rounded-[var(--radius-md)] px-4 transition-colors cursor-pointer ${
                         picked
                           ? "bg-[var(--surface-secondary-container)] text-[var(--surface-secondary-on-container)]"
                           : "bg-[var(--surface-subtle)] hover:bg-[var(--surface-tonal)]"
@@ -844,8 +844,8 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                           title={inProg ? "暂停" : "开始专注"}
                           className={`m3-press h-7.5 w-7.5 items-center justify-center rounded-full cursor-pointer ${
                             inProg
-                              ? "flex bg-[var(--accent)] text-white dark:text-[#0b1830]"
-                              : "hidden bg-[var(--surface-card)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white group-hover:flex"
+                              ? "flex bg-[var(--accent)] text-[var(--on-accent)]"
+                              : "hidden bg-[var(--surface-card)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)] group-hover:flex group-focus-within:flex"
                           }`}
                         >
                           {inProg ? (
@@ -862,7 +862,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
             </div>
 
             {activeHomework && activeHomeworkLc && (
-              <div className="flex shrink-0 items-center justify-between gap-3 rounded-[20px] bg-[var(--surface-primary-container)] px-4.5 py-3.5 text-[var(--surface-primary-on-container)]">
+              <div className="flex shrink-0 items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-[var(--surface-primary-container)] px-4.5 py-3.5 text-[var(--surface-primary-on-container)]">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-[11.5px] font-semibold opacity-75">
                     {activeHomeworkTonal && (
@@ -922,7 +922,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               backgroundColor: "var(--surface-note-bg)",
               color: "var(--surface-note-ink)",
             }}
-            className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col rounded-[22px] p-4.5`}
+            className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col rounded-[var(--radius-lg)] p-4.5`}
           >
             <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
@@ -1011,11 +1011,11 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
         {/* ======================== MODULE 3: 文件快归 ======================== */}
         {activeModuleId === "files" && (
           <div key="files" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+            <div className="m3-list-stack min-h-0 flex-1 overflow-y-auto pr-0.5">
               {inboxItems.slice(0, 3).map((cand) => (
                 <div
                   key={cand.id}
-                  className="flex items-center justify-between gap-2.5 rounded-[16px] bg-[var(--surface-primary-container)]/75 px-3.5 py-2.5 text-[var(--surface-primary-on-container)]"
+                  className="flex items-center justify-between gap-2.5 rounded-[var(--radius-md)] bg-[var(--surface-primary-container)]/75 px-3.5 py-2.5 text-[var(--surface-primary-on-container)]"
                 >
                   <span className="truncate text-[13px] font-semibold">
                     {cand.fileName}
@@ -1059,7 +1059,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                       <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <span
                           style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px]"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
                         >
                           <FileText className="h-4 w-4" strokeWidth={2} />
                         </span>
@@ -1124,7 +1124,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
         {activeModuleId === "review" && (
           <div key="review" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             {reviewTasks.length === 0 && reviewFiles.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center gap-2 rounded-[22px] bg-[var(--surface-subtle)] text-center">
+              <div className="flex h-full flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] text-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--tone-success-bg)] text-[var(--tone-success-ink)]">
                   <CheckCircle2 className="h-5.5 w-5.5" strokeWidth={2} />
                 </span>
@@ -1137,7 +1137,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 {reviewTasks.map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between gap-3 rounded-[18px] bg-[var(--surface-subtle)] px-4 py-3"
+                    className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] px-4 py-3"
                   >
                     <button
                       type="button"
@@ -1165,7 +1165,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 {reviewFiles.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between gap-3 rounded-[18px] bg-[var(--tone-amber-bg)]/55 px-4 py-3"
+                    className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-[var(--tone-amber-bg)]/55 px-4 py-3"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       <Inbox className="h-4 w-4 shrink-0 text-[var(--tone-amber-ink)]" />
@@ -1196,7 +1196,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
         {activeModuleId === "courses" && (
           <div key="courses" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             {courses.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center gap-2.5 rounded-[22px] bg-[var(--surface-subtle)] text-center">
+              <div className="flex h-full flex-col items-center justify-center gap-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] text-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
                   <GraduationCap className="h-5.5 w-5.5" strokeWidth={2} />
                 </span>
@@ -1233,10 +1233,10 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                           type="button"
                           onClick={() => onOpenCourse(course)}
                           style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-                          className="m3-press flex flex-col justify-between rounded-[22px] p-4 text-left cursor-pointer"
+                          className="m3-press flex flex-col justify-between rounded-[var(--radius-lg)] p-4 text-left cursor-pointer"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-white/70 text-current dark:bg-black/25">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-white/70 text-current dark:bg-black/25">
                               <CourseIconGlyph
                                 iconKey={iconKey}
                                 className="h-5 w-5"

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -203,4 +203,85 @@ test("BayDeskStore persists theme, windowBounds, appVersion, and clears complete
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("Material You design tokens meet WCAG AA contrast, density wiring, focus visibility, and M3 cleanup invariants", () => {
+  const css = readFileSync(
+    join(process.cwd(), "src/renderer/src/index.css"),
+    "utf-8"
+  );
+
+  // 1. Focus indicator, density tokens, M3 switch, and semantic on-accent tokens exist
+  assert.match(css, /:focus-visible\s*\{/);
+  assert.match(css, /--on-accent:/);
+  assert.match(css, /--on-tertiary-accent:/);
+  assert.match(css, /--switch-outline:/);
+  assert.match(css, /--shadow-md:/);
+  assert.match(css, /\.m3-switch\s*\{/);
+  assert.match(css, /\.m3-list-row\s*\{[^}]*var\(--row-py\)/);
+  assert.doesNotMatch(css, /\.apple-press/);
+
+  // 2. Verify WCAG 2.1 AA (>= 4.5:1) for key accent/ink pairs
+  const hexToLum = (hex: string): number => {
+    const clean = hex.replace("#", "");
+    const rgb = [0, 2, 4]
+      .map((i) => parseInt(clean.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  };
+  const contrastRatio = (a: string, b: string): number => {
+    const l1 = hexToLum(a);
+    const l2 = hexToLum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
+  const extractVar = (block: string, varName: string): string => {
+    const m = block.match(new RegExp(`${varName}:\\s*(#[0-9a-fA-F]{6})`));
+    assert.ok(m, `Expected hex variable ${varName}`);
+    return m[1];
+  };
+
+  const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf(":root[data-density="));
+  assert.ok(contrastRatio(extractVar(rootBlock, "--ink-muted"), extractVar(rootBlock, "--surface-tonal")) >= 4.5);
+  assert.ok(contrastRatio(extractVar(rootBlock, "--on-accent"), extractVar(rootBlock, "--accent")) >= 4.5);
+  assert.ok(contrastRatio(extractVar(rootBlock, "--on-tertiary-accent"), extractVar(rootBlock, "--surface-tertiary-accent")) >= 4.5);
+
+  const darkBlock = css.slice(css.indexOf(".dark {"), css.indexOf('.dark[data-accent="teal"]'));
+  assert.ok(contrastRatio(extractVar(darkBlock, "--ink-muted"), extractVar(darkBlock, "--surface-tonal")) >= 4.5);
+  assert.ok(contrastRatio(extractVar(darkBlock, "--on-accent"), extractVar(darkBlock, "--accent")) >= 4.5);
+  assert.ok(contrastRatio(extractVar(darkBlock, "--on-tertiary-accent"), extractVar(darkBlock, "--surface-tertiary-accent")) >= 4.5);
+
+  for (const accent of ["teal", "violet", "amber", "slate", "indigo"]) {
+    const darkAccentStart = css.indexOf(`.dark[data-accent="${accent}"]`);
+    assert.ok(darkAccentStart >= 0, `Missing .dark[data-accent="${accent}"]`);
+    const darkAccentBlock = css.slice(darkAccentStart, css.indexOf("}", darkAccentStart));
+    assert.ok(
+      contrastRatio(extractVar(darkAccentBlock, "--on-accent"), extractVar(darkAccentBlock, "--accent")) >= 4.5,
+      `Dark ${accent} on-accent contrast must be >= 4.5`
+    );
+  }
+
+  // 3. Scan renderer TSX files: no apple-press, no missing dark contrast on accent, density rows wired
+  const collectTsx = (dir: string, acc: string[] = []): string[] => {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, ent.name);
+      if (ent.isDirectory()) collectTsx(full, acc);
+      else if (ent.isFile() && ent.name.endsWith(".tsx")) acc.push(full);
+    }
+    return acc;
+  };
+
+  const tsxFiles = collectTsx(join(process.cwd(), "src/renderer/src"));
+  let densityUsages = 0;
+  for (const file of tsxFiles) {
+    const src = readFileSync(file, "utf-8");
+    assert.doesNotMatch(src, /\bapple-press\b/, `${file} still references legacy apple-press`);
+    assert.doesNotMatch(
+      src,
+      /bg-\[var\(--accent\)\][^\n"]*text-white/,
+      `${file} uses text-white on var(--accent) instead of var(--on-accent)`
+    );
+    if (src.includes("m3-list-row")) densityUsages++;
+  }
+  assert.ok(densityUsages >= 6, `Expected density-aware rows across >= 6 components, got ${densityUsages}`);
 });
