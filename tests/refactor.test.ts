@@ -175,11 +175,3 @@ test("summarizeFileIngestResults aggregates archived, needs_review, and privacy 
   assert.equal(summary.reviewCount, 1);
   assert.equal(summary.firstError, "检测到疑似明文密码");
 });
-
-test("Chain C profile IPC module strictly excludes AI and network imports", () => {
-  const source = readFileSync(
-    join(process.cwd(), "src/main/ipc/profile.ts"),
-    "utf-8"
-  );
-  assert.doesNotMatch(source, /aiEngine|ocrEngine|fetch\(|https?:\/\//);
-});

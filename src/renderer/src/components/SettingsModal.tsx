@@ -10,7 +10,12 @@ import {
   X,
 } from "lucide-react";
 import { isLocalAiEndpoint } from "../../../shared/aiEndpoint";
-import type { AppSettings, PluginSummary } from "../../../shared/types";
+import type {
+  AppSettings,
+  PluginSummary,
+  UpdateCheckResult,
+  UpdateDownloadStatus,
+} from "../../../shared/types";
 import type { UiPreferences } from "../lib/preferences";
 import type { ThemePreference, ThemeTransitionOrigin } from "../lib/theme";
 import { usePresence } from "../lib/usePresence";
@@ -34,6 +39,12 @@ interface SettingsModalProps {
   theme: ThemePreference;
   prefs: UiPreferences;
   isMac: boolean;
+  updateInfo: UpdateCheckResult | null;
+  updateDownload: UpdateDownloadStatus;
+  checkingUpdate: boolean;
+  onCheckUpdate: () => void;
+  onDownloadUpdate: () => void;
+  onInstallUpdate: () => void;
   onClose: () => void;
   onChangeTheme: (next: ThemePreference, origin?: ThemeTransitionOrigin) => void;
   onChangePrefs: (
@@ -52,6 +63,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   theme,
   prefs,
   isMac,
+  updateInfo,
+  updateDownload,
+  checkingUpdate,
+  onCheckUpdate,
+  onDownloadUpdate,
+  onInstallUpdate,
   onClose,
   onChangeTheme,
   onChangePrefs,
@@ -102,6 +119,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       key: "interface",
       label: "界面",
       icon: <SlidersHorizontal className="h-[16px] w-[16px]" strokeWidth={1.85} />,
+      dot: Boolean(updateInfo?.hasUpdate),
     },
     {
       key: "files",
@@ -246,6 +264,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <InterfaceTab
                   settings={settings}
                   prefs={prefs}
+                  updateInfo={updateInfo}
+                  updateDownload={updateDownload}
+                  checkingUpdate={checkingUpdate}
+                  onCheckUpdate={onCheckUpdate}
+                  onDownloadUpdate={onDownloadUpdate}
+                  onInstallUpdate={onInstallUpdate}
                   onChangePrefs={onChangePrefs}
                   onToast={onToast}
                 />

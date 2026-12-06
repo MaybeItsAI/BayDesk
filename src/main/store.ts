@@ -18,10 +18,8 @@ import type {
   EventTag,
   InboxCandidate,
   InboxWatchSettings,
-  LocalTemplate,
   PersistedNoticeCandidate,
   PluginSummary,
-  ProfileField,
   ScratchpadNote,
   TaskItem,
   ThemeMode,
@@ -34,7 +32,6 @@ import {
 import type { AiRuntimeConfig } from "./aiEngine";
 import {
   DEFAULT_EVENT_TAGS,
-  DEFAULT_PROFILE_FIELDS,
   DEFAULT_REMIND_BEFORE_MINUTES,
 } from "./defaults.ts";
 import { matchExistingTask } from "./taskMatcher.ts";
@@ -44,10 +41,6 @@ export interface SecretCipher {
   isAvailable(): boolean;
   encrypt(plaintext: string): string;
   decrypt(encoded: string): string;
-}
-
-interface PersistedProfileField extends ProfileField {
-  valueEncrypted?: string;
 }
 
 interface PersistedAiProviderProfile {
@@ -62,8 +55,6 @@ interface PersistedData {
   version: number;
   tasks: TaskItem[];
   archives: ArchiveRecord[];
-  profileFields: PersistedProfileField[];
-  templates: LocalTemplate[];
   timetable?: CourseScheduleItem[];
   notes?: ScratchpadNote[];
   courses: string[];
@@ -75,6 +66,7 @@ interface PersistedData {
   windowBounds?: WindowBounds;
   remindersEnabled?: boolean;
   defaultRemindMinutes?: number[];
+  autoCheckUpdates?: boolean;
   inboxWatch?: InboxWatchSettings;
   pendingNoticeCandidates?: PersistedNoticeCandidate[];
   processedNoticeSources?: Record<string, string>;
@@ -123,10 +115,6 @@ function maskApiKey(key: string): string {
   return `${trimmed.slice(0, 5)}••••${trimmed.slice(-4)}`;
 }
 
-function cloneDefaultProfileFields(): ProfileField[] {
-  return DEFAULT_PROFILE_FIELDS.map((f) => ({ ...f }));
-}
-
 function cloneDefaultEventTags(): EventTag[] {
   return DEFAULT_EVENT_TAGS.map((t) => ({ ...t }));
 }
@@ -137,7 +125,7 @@ export class BayDeskStore {
   private cipher: SecretCipher;
   private shortcutRegistered = false;
   private shortcutFallbackMessage?: string;
-  private appVersion = "0.1.0";
+  private appVersion = "1.0.0";
   private openAtLogin = false;
   private inboxItems: InboxCandidate[] = [];
   private pluginsProvider: (() => PluginSummary[]) | null = null;
@@ -155,8 +143,6 @@ export class BayDeskStore {
       version: CURRENT_DATA_VERSION,
       tasks: [],
       archives: [],
-      profileFields: cloneDefaultProfileFields(),
-      templates: [],
       timetable: [],
       notes: [],
       courses: [],
@@ -203,12 +189,6 @@ export class BayDeskStore {
       const archives: ArchiveRecord[] = Array.isArray(raw.archives)
         ? raw.archives
         : defaults.archives;
-      const profileFields: PersistedProfileField[] = Array.isArray(raw.profileFields)
-        ? raw.profileFields
-        : defaults.profileFields;
-      const templates: LocalTemplate[] = Array.isArray(raw.templates)
-        ? raw.templates
-        : defaults.templates;
       const courses: string[] = Array.isArray(raw.courses) ? raw.courses : defaults.courses;
       const courseMetas: Record<string, CourseMeta> = {};
       if (raw.courseMetas && typeof raw.courseMetas === "object") {
@@ -341,8 +321,6 @@ export class BayDeskStore {
         },
         tasks,
         archives,
-        profileFields,
-        templates,
         timetable,
         notes,
         courses,
@@ -364,55 +342,6 @@ export class BayDeskStore {
     }
   }
 
-  private encodeProfileField(field: PersistedProfileField): PersistedProfileField {
-    const { valueEncrypted, ...base } = field;
-    const rawValue = typeof base.value === "string" ? base.value : "";
-    if (base.sensitive) {
-      if (rawValue && this.cipher.isAvailable()) {
-        try {
-          return {
-            ...base,
-            value: "",
-            valueEncrypted: this.cipher.encrypt(rawValue),
-          };
-        } catch {
-          return { ...base, value: rawValue };
-        }
-      }
-      if (!rawValue && valueEncrypted) {
-        return {
-          ...base,
-          value: "",
-          valueEncrypted,
-        };
-      }
-      return { ...base, value: rawValue };
-    }
-    return { ...base, value: rawValue };
-  }
-
-  private decodeProfileField(field: PersistedProfileField): ProfileField {
-    const { valueEncrypted, ...clean } = field;
-    const fallbackValue = typeof clean.value === "string" ? clean.value : "";
-    if (valueEncrypted && this.cipher.isAvailable()) {
-      try {
-        return {
-          ...clean,
-          value: this.cipher.decrypt(valueEncrypted),
-        };
-      } catch {
-        return {
-          ...clean,
-          value: fallbackValue,
-        };
-      }
-    }
-    return {
-      ...clean,
-      value: fallbackValue,
-    };
-  }
-
   private writeAtomic(payload: PersistedData): void {
     const tmp = `${this.dataFile}.tmp`;
     writeFileSync(tmp, JSON.stringify(payload, null, 2), "utf-8");
@@ -420,9 +349,6 @@ export class BayDeskStore {
   }
 
   private save(): void {
-    this.data.profileFields = this.data.profileFields.map((f) =>
-      this.encodeProfileField(f)
-    );
     this.writeAtomic(this.data);
   }
 
@@ -467,6 +393,15 @@ export class BayDeskStore {
 
   getRemindersEnabled(): boolean {
     return this.data.remindersEnabled !== false;
+  }
+
+  getAutoCheckUpdates(): boolean {
+    return this.data.autoCheckUpdates !== false;
+  }
+
+  setAutoCheckUpdates(enabled: boolean): void {
+    this.data.autoCheckUpdates = Boolean(enabled);
+    this.save();
   }
 
   getDefaultRemindMinutes(): number[] {
@@ -759,8 +694,6 @@ export class BayDeskStore {
     return {
       tasks: this.data.tasks,
       archives: this.data.archives,
-      profileFields: this.data.profileFields.map((f) => this.decodeProfileField(f)),
-      templates: this.data.templates,
       timetable: this.getTimetable(),
       notes: this.getNotes(),
       inboxItems: this.getInboxItems(),
@@ -805,6 +738,7 @@ export class BayDeskStore {
         remindersEnabled: this.getRemindersEnabled(),
         defaultRemindMinutes: this.getDefaultRemindMinutes(),
         openAtLogin: this.openAtLogin,
+        autoCheckUpdates: this.getAutoCheckUpdates(),
         inboxWatch: this.getInboxWatchSettings(),
       },
     };
@@ -913,16 +847,6 @@ export class BayDeskStore {
 
   getLatestUndoableArchive(): ArchiveRecord | null {
     return this.data.archives.find((a) => a.status === "archived" && a.targetPath) ?? null;
-  }
-
-  saveProfileFields(fields: ProfileField[]): void {
-    this.data.profileFields = fields.map((f) => ({ ...f }));
-    this.save();
-  }
-
-  saveTemplates(templates: LocalTemplate[]): void {
-    this.data.templates = templates;
-    this.save();
   }
 
   updateAiSettings(patch: AiSettingsUpdatePatch): void {
@@ -1035,8 +959,6 @@ export class BayDeskStore {
     this.data.notes = [];
     this.data.pendingNoticeCandidates = [];
     this.data.processedNoticeSources = {};
-    this.data.profileFields = cloneDefaultProfileFields();
-    this.data.templates = [];
     this.data.eventTags = cloneDefaultEventTags();
     this.save();
   }
@@ -1047,22 +969,16 @@ export class BayDeskStore {
     courses: string[];
     courseMetas?: Record<string, CourseMeta>;
     eventTags: EventTag[];
-    templates: LocalTemplate[];
     timetable: CourseScheduleItem[];
     notes?: ScratchpadNote[];
-    profileFields?: ProfileField[];
   }): void {
     this.data.tasks = payload.tasks;
     this.data.archives = payload.archives;
     this.data.courses = payload.courses;
     this.data.courseMetas = payload.courseMetas ? { ...payload.courseMetas } : {};
     this.data.eventTags = payload.eventTags;
-    this.data.templates = payload.templates;
     this.data.timetable = payload.timetable;
     this.data.notes = Array.isArray(payload.notes) ? payload.notes : [];
-    if (payload.profileFields) {
-      this.data.profileFields = payload.profileFields.map((f) => ({ ...f }));
-    }
     this.save();
   }
 }
