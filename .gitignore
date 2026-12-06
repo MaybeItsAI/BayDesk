@@ -19,6 +19,8 @@ pnpm-debug.log*
 # Local Scratch & Personal Test Areas
 local/
 scratch/
+datasets/
+.codex-attachments/
 *.local.*
 
 # OS & Editor Personal Configs

@@ -8,15 +8,27 @@ import type { OcrResult } from "../shared/types";
 
 const execFileAsync = promisify(execFile);
 
-function cleanCjkOcrSpacing(raw: string): string {
+function normalizeFullWidthAscii(text: string): string {
+  return text.replace(/[\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+  );
+}
+
+export function cleanCjkOcrSpacing(raw: string): string {
   return raw
     .split(/\r?\n/)
     .map((line) =>
-      line
+      normalizeFullWidthAscii(line)
         .trim()
         .replace(/([\u4e00-\u9fff\u3000-\u303f\uff00-\uffef])\s+(?=[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef])/g, "$1")
         .replace(/([\u4e00-\u9fff])\s+([：:，,。！？!?；;、）】》」])/g, "$1$2")
         .replace(/([（【《「])\s+([\u4e00-\u9fff])/g, "$1$2")
+        .replace(/(\d)\s+([年月日号点分时])/g, "$1$2")
+        .replace(/([年月])\s+(\d)/g, "$1$2")
+        .replace(/(\d{4})\s*[．.]\s*(\d{1,2})\s*[．.]\s*(\d{1,2})/g, "$1.$2.$3")
+        .replace(/(?<!\d)([0-2])\s+(\d)\s*[:：]\s*(\d)\s*(\d)/g, "$1$2:$3$4")
+        .replace(/(\d{1,2})\s*[:：]\s*(\d)\s*(\d)/g, "$1:$2$3")
+        .replace(/(\d{1,2}:\d{2})\s*[一—–~\-．·.]\s*(\d{1,2}:\d{2})/g, "$1-$2")
     )
     .filter(Boolean)
     .join("\n")
