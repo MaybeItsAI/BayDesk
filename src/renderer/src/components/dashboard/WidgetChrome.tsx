@@ -1,21 +1,12 @@
 import React from "react";
 
-/* -------------------------------------------------------------------------- */
-/* Material 3 Expressive Widget Chrome — Content-first editorial card headers */
-/* -------------------------------------------------------------------------- */
-
 interface WidgetHeaderProps {
-  /** Optional subtle icon; omitted in editorial headers to avoid SaaS chrome clutter. */
   icon?: React.ReactNode;
   title: string;
-  /** Optional count rendered as a calm tonal pill next to the title. Hidden when 0/undefined. */
   count?: number;
-  /** Optional muted caption rendered after the title. */
   caption?: string;
-  /** Optional color overrides when icon is shown in a tonal pill. */
   iconBg?: string;
   iconInk?: string;
-  /** "editorial" = pure clean typography (default); "badge" = circular tonal icon + title. */
   variant?: "editorial" | "badge";
   actions?: React.ReactNode;
   className?: string;
@@ -87,7 +78,6 @@ interface WidgetEmptyProps {
   title: string;
   hint?: string;
   actions?: React.ReactNode;
-  /** Hide hint/actions in very small cards. */
   compact?: boolean;
 }
 
@@ -114,7 +104,6 @@ export const WidgetEmpty: React.FC<WidgetEmptyProps> = ({
   </div>
 );
 
-/** Pill-shaped M3 tonal action used inside empty states. */
 export const WidgetChipButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "accent" | "neutral" }
 > = ({ tone = "neutral", className = "", children, ...rest }) => (

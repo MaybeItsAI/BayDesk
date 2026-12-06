@@ -10,10 +10,6 @@ interface PluginConfigViewProps {
   onToast: ToastFn;
 }
 
-/**
- * Inline drill-in configuration view inside Settings -> Plugins (zero double-modal stacking).
- * Groups `section` fields inside a clean collapsible disclosure so primary settings stay calm.
- */
 export const PluginConfigView: React.FC<PluginConfigViewProps> = ({
   pluginId,
   onBack,

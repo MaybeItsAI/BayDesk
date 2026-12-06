@@ -80,13 +80,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className="flex w-[84px] shrink-0 flex-col items-center bg-[var(--sidebar-bg)] pb-5 select-none">
-      {/* Top Window Drag Spacer */}
       <div
         onDoubleClick={onToggleMaximize}
         className={`drag-region w-full shrink-0 ${isMac ? "h-[48px]" : "h-[24px]"}`}
       />
 
-      {/* Material 3 Expressive Navigation Rail with Crisp Spatial Spring Pill */}
       <nav className="relative flex w-full flex-col items-center">
         <span
           aria-hidden="true"
@@ -156,7 +154,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="flex-1" />
 
-      {/* Material 3 Floating Action Button — Bottom Left */}
       <div className="flex justify-center pt-3">
         <button
           type="button"

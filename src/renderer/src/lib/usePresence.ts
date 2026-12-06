@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-/**
- * Keeps an overlay mounted during its exit animation and uses a double-rAF
- * frame on enter so CSS transitions always run smoothly on both open and close.
- */
 export function usePresence(
   open: boolean,
   exitMs = 240
@@ -40,9 +36,6 @@ export function usePresence(
   return { mounted, visible };
 }
 
-/**
- * Retains the last non-null value while a closing drawer or toast animates out.
- */
 export function useStickyValue<T>(value: T | null, mounted: boolean): T | null {
   const ref = useRef<T | null>(value);
   if (value !== null) {

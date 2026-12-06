@@ -79,7 +79,6 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
         事件标签
       </div>
 
-      {/* Existing Tags List */}
       <div className="space-y-2">
         {tagDrafts.length === 0 ? (
           <div className="rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] py-7 text-center text-[13px] text-[var(--ink-muted)]">
@@ -139,7 +138,6 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
         )}
       </div>
 
-      {/* Add New Tag Form */}
       <div className="space-y-3 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[12px] font-[540] text-[var(--ink-secondary)]">

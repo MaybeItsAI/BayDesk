@@ -1,9 +1,3 @@
-/**
- * Pure RFC 3501 BODYSTRUCTURE S-expression parser & text-part selector.
- * Allows ReadOnlyImapClient to fetch ONLY text/plain or text/html MIME sections
- * via BODY.PEEK[<section>] while completely skipping large binary attachments.
- */
-
 export type ImapSExpr = string | null | ImapSExpr[];
 
 export interface ImapBodyPartInfo {
@@ -21,10 +15,6 @@ export interface SelectedTextParts {
   html: ImapBodyPartInfo | null;
 }
 
-/**
- * Extracts and parses the S-expression following `BODYSTRUCTURE ` inside an IMAP FETCH line.
- * Resolves `{LITERAL:n}` placeholders against `literals` buffers when present.
- */
 export function extractBodyStructureFromFetch(
   fetchLineText: string,
   literals: readonly Buffer[]
@@ -127,7 +117,6 @@ function walkBodyStructure(
 ): void {
   if (!Array.isArray(node) || node.length === 0 || depth > 8) return;
 
-  // Multipart structure: starts with one or more nested part arrays followed by subtype string
   if (Array.isArray(node[0])) {
     let childIdx = 0;
     for (const item of node) {
@@ -139,7 +128,6 @@ function walkBodyStructure(
     return;
   }
 
-  // Leaf body part: (type subtype params id description encoding size [lines/md5/disposition...])
   const type = typeof node[0] === "string" ? node[0].toLowerCase() : "";
   const subtype = typeof node[1] === "string" ? node[1].toLowerCase() : "";
   if (!type || !subtype) return;
@@ -148,10 +136,6 @@ function walkBodyStructure(
   const encoding = typeof node[5] === "string" ? node[5].toLowerCase() : "7bit";
   const size = typeof node[6] === "string" ? Number(node[6]) || 0 : 0;
 
-  // RFC 3501 extension positions differ slightly by media type:
-  // - text/*: [7]=lines, [8]=md5, [9]=disposition
-  // - message/rfc822: [7]=envelope, [8]=nested-bodystructure, [9]=lines, [10]=md5, [11]=disposition
-  // - other: [7]=md5, [8]=disposition
   if (type === "message" && subtype === "rfc822" && Array.isArray(node[8])) {
     if (readDisposition(node[11]) === "attachment") return;
     walkBodyStructure(node[8], sectionPrefix || "1", parts, depth + 1);
@@ -173,10 +157,6 @@ function walkBodyStructure(
   });
 }
 
-/**
- * Inspects a parsed BODYSTRUCTURE tree and returns the best non-attachment
- * `text/plain` and `text/html` part descriptors for selective BODY.PEEK retrieval.
- */
 export function selectBestTextParts(structure: ImapSExpr | null): SelectedTextParts {
   if (!structure) return { plain: null, html: null };
   const parts: ImapBodyPartInfo[] = [];

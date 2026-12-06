@@ -139,7 +139,6 @@ export function extractOpenableUrl(text: string | null | undefined): string | nu
     }
     return null;
   } catch {
-    // 非合法链接片段时返回 null，避免误渲染跳转按钮
     return null;
   }
 }
@@ -391,7 +390,6 @@ export function postponeTaskDatetime(
     return { dueDatetime: `${localYmd(target)} 23:59` };
   }
 
-  // If overdue, anchor shift from today so "+1 天" lands on tomorrow while keeping the original clock time
   const dayDiff = getCalendarDayDiff(parsedDue.date, nowMs);
   const effectiveDelta = dayDiff < 0 ? Math.abs(dayDiff) + deltaDays : deltaDays;
 

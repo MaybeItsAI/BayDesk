@@ -61,10 +61,6 @@ interface ActiveCommand {
   timer: ReturnType<typeof setTimeout>;
 }
 
-/**
- * Pure Node read-only IMAP4rev1 client over TLS (e.g. Tencent Exmail imap.exmail.qq.com:993).
- * Strictly uses EXAMINE (never SELECT) and BODY.PEEK (never BODY[]) so unread flags are preserved.
- */
 export class ReadOnlyImapClient implements MailTransport {
   private readonly cfg: ImapConnectionConfig;
   private readonly framer = new ImapLineFramer();
@@ -215,7 +211,6 @@ export class ReadOnlyImapClient implements MailTransport {
       });
     });
 
-    // Standard single-line quoted LOGIN compatible with Tencent Exmail IMAP
     await this.sendCommand(
       `LOGIN ${quoteImapString(this.cfg.username)} ${quoteImapString(this.cfg.password)}`
     );
@@ -227,7 +222,6 @@ export class ReadOnlyImapClient implements MailTransport {
   }
 
   async examine(folder: string): Promise<ImapExamineResult> {
-    // Strictly read-only EXAMINE — never SELECT
     const res = await this.sendCommand(`EXAMINE ${quoteImapString(folder)}`);
     let uidValidity = 0;
     let uidNext: number | null = null;
@@ -246,7 +240,6 @@ export class ReadOnlyImapClient implements MailTransport {
     inspectText(res.message);
     this.currentFolderExists = exists;
 
-    // Fallback when server omits [UIDNEXT N]: query newest message UID instead of defaulting to 0
     if (uidNext === null) {
       if (exists > 0) {
         const tip = await this.sendCommand(`FETCH ${exists} (UID)`);
@@ -299,7 +292,6 @@ export class ReadOnlyImapClient implements MailTransport {
   }
 
   async fetchBodyPeek(uid: number): Promise<string> {
-    // Step 1: Inspect RFC822.SIZE + BODYSTRUCTURE so large binary attachments are never downloaded
     const meta = await this.sendCommand(`UID FETCH ${uid} (UID RFC822.SIZE BODYSTRUCTURE)`);
     let rfc822Size: number | null = null;
     let selectedParts = { plain: null as ImapBodyPartInfo | null, html: null as ImapBodyPartInfo | null };
@@ -315,7 +307,6 @@ export class ReadOnlyImapClient implements MailTransport {
       }
     }
 
-    // Step 2: Fetch ONLY text/plain (preferred) or text/html via BODY.PEEK[<section>]
     if (selectedParts.plain) {
       const text = await this.fetchDecodedTextPart(uid, selectedParts.plain);
       if (text) return text;
@@ -325,7 +316,6 @@ export class ReadOnlyImapClient implements MailTransport {
       if (text) return text;
     }
 
-    // Step 3: Safe fallback when BODYSTRUCTURE was absent/unparsed — enforce byte ceiling
     const fallbackCap = Math.min(this.maxBodyBytes, MAX_FULL_RFC822_FALLBACK_BYTES);
     const fetchSpec =
       rfc822Size !== null && rfc822Size > fallbackCap
@@ -348,7 +338,6 @@ export class ReadOnlyImapClient implements MailTransport {
     try {
       await Promise.race([
         this.sendCommand("LOGOUT").catch(() => {
-          // 断开阶段忽略远端超时或关闭报错，确保尽快释放连接
         }),
         new Promise((r) => setTimeout(r, 600)),
       ]);

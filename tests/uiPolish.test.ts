@@ -123,7 +123,7 @@ test("extractOpenableUrl extracts clean http(s) URLs and rejects unsafe schemes"
 });
 
 test("computeOverviewStats and matchesQuickFilter accurately bucket tasks and weekly archives", () => {
-  const nowMs = new Date(2026, 11, 2, 12, 0).getTime(); // 2026-12-02 12:00 (Wed)
+  const nowMs = new Date(2026, 11, 2, 12, 0).getTime();
   const tasks: TaskItem[] = [
     makeTask("overdue", { dueDatetime: "2026-12-01 23:59" }),
     makeTask("today", { dueDatetime: "2026-12-02 22:00" }),
@@ -141,8 +141,8 @@ test("computeOverviewStats and matchesQuickFilter accurately bucket tasks and we
   const stats = computeOverviewStats(tasks, archives, nowMs);
   assert.equal(stats.overdueCount, 1);
   assert.equal(stats.todayOrOverdueCount, 2);
-  assert.equal(stats.within3DaysCount, 2); // today + in2days
-  assert.equal(stats.pendingReviewCount, 2); // 1 review task + 1 review file
+  assert.equal(stats.within3DaysCount, 2);
+  assert.equal(stats.pendingReviewCount, 2);
   assert.equal(stats.archivedThisWeekCount, 1);
 
   assert.equal(matchesQuickFilter("2026-12-01 23:59", "today", nowMs), true);
@@ -211,7 +211,6 @@ test("Material You design tokens meet WCAG AA contrast, density wiring, focus vi
     "utf-8"
   );
 
-  // 1. Focus indicator, density tokens, M3 switch, and semantic on-accent tokens exist
   assert.match(css, /:focus-visible\s*\{/);
   assert.match(css, /--on-accent:/);
   assert.match(css, /--on-tertiary-accent:/);
@@ -221,7 +220,6 @@ test("Material You design tokens meet WCAG AA contrast, density wiring, focus vi
   assert.match(css, /\.m3-list-row\s*\{[^}]*var\(--row-py\)/);
   assert.doesNotMatch(css, /\.apple-press/);
 
-  // 2. Verify WCAG 2.1 AA (>= 4.5:1) for key accent/ink pairs
   const hexToLum = (hex: string): number => {
     const clean = hex.replace("#", "");
     const rgb = [0, 2, 4]
@@ -261,7 +259,6 @@ test("Material You design tokens meet WCAG AA contrast, density wiring, focus vi
     );
   }
 
-  // 3. Scan renderer TSX files: no apple-press, no missing dark contrast on accent, density rows wired
   const collectTsx = (dir: string, acc: string[] = []): string[] => {
     for (const ent of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, ent.name);

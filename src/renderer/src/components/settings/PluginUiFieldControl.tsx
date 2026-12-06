@@ -15,10 +15,6 @@ interface PluginUiFieldControlProps {
   onRefreshMultiselect?: () => void;
 }
 
-/**
- * Schema-driven form field matching BayDesk's clean Material You settings UI.
- * Uses interactive tag chips for `string-list` instead of multiline textareas.
- */
 export const PluginUiFieldControl: React.FC<PluginUiFieldControlProps> = ({
   field,
   value,

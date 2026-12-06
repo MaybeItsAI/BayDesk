@@ -3,7 +3,6 @@ import { Check, Copy, FileText, Search, Shield, User } from "lucide-react";
 import type { LocalTemplate, ProfileField } from "../../../../shared/types";
 import { renderLocalTemplate } from "../../lib/templates";
 
-// 100% 本地速填面板（Chain C 物理隔离：不触发任何网络或 AI 请求）
 interface LauncherAutofillPaneProps {
   fields: ProfileField[];
   templates: LocalTemplate[];

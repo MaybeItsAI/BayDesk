@@ -138,13 +138,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [externalDrag, setExternalDrag] = useState<ExternalDragPayload | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  // Reactively re-render whenever plugins install, enable, disable, update, or push card state
   const registrySnapshot = useSyncExternalStore(
     subscribeDashboardRegistry,
     getDashboardRegistrySnapshot
   );
 
-  // Separate active registered cards from temporarily-disabled plugin cards preserved in layout
   const visibleGridLayout = useMemo(() => {
     void registrySnapshot.version;
     return partitionGridLayout(gridLayout).visible;
@@ -186,7 +184,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [editMode, drawerOpen, onSetEditMode]);
 
-  // Global pointer tracking for dragging a widget out of WidgetDrawer onto FreeformGrid
   const externalDragRef = useRef<ExternalDragPayload | null>(null);
   externalDragRef.current = externalDrag;
 
@@ -217,7 +214,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
     };
-  }, [Boolean(externalDrag)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [Boolean(externalDrag)]);
 
   const q = searchQuery.trim().toLowerCase();
 
@@ -383,7 +380,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       void registrySnapshot.version;
       const registeredCard = dashboardRegistry.getCard(item.type);
 
-      // Plugin-contributed dashboard cards (both builtin Workload and external plugins)
       if (registeredCard && registeredCard.source !== "core") {
         if (
           registeredCard.pluginId === BUILTIN_WORKLOAD_PLUGIN_ID &&

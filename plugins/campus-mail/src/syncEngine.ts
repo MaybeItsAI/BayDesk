@@ -102,15 +102,6 @@ function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/**
- * Core transport-agnostic Campus Mail sync engine.
- * Guarantees:
- * - Default first-connect starts from new emails (initializes baseline at uidNext - 1).
- * - Header-only BODY.PEEK screening before fetching any matched email body.
- * - Cursor advances ONLY AFTER host confirms atomic persistence (ACK).
- * - Bounded reconciliation window on UIDVALIDITY change (never scans entire ancient mailbox).
- * - Cooperative abort on plugin disable / disconnect without advancing unacked UIDs.
- */
 export async function runMailSync(
   transport: MailTransport,
   options: SyncRunOptions
@@ -139,7 +130,6 @@ export async function runMailSync(
     const cursorKey = makeCursorKey(options.account, folder);
     let cursor = options.cursors[cursorKey];
 
-    // 1. First connection in incremental mode: baseline at current mailbox tip (new mail only)
     if (!cursor && options.mode === "incremental") {
       const baselineUid = Math.max(0, examine.uidNext - 1);
       cursor = {
@@ -159,10 +149,8 @@ export async function runMailSync(
     let isReconcilingUidValidity = false;
 
     if (options.mode === "import_recent") {
-      // Manual recent backfill scans only bounded recent messages without corrupting forward baseline
       targetUids = await transport.searchRecentUids(recentLimit);
     } else if (cursor && cursor.uidValidity !== examine.uidValidity) {
-      // UIDVALIDITY changed: bounded reconciliation window instead of full mailbox rescan
       isReconcilingUidValidity = true;
       report.uidValidityResets += 1;
       targetUids = await transport.searchRecentUids(reconcileLimit);
@@ -194,7 +182,6 @@ export async function runMailSync(
       continue;
     }
 
-    // 2. Phase 1: Fetch headers ONLY with BODY.PEEK
     const headers = await transport.fetchHeadersPeek(targetUids);
     report.scannedHeaders += headers.length;
 
@@ -212,7 +199,6 @@ export async function runMailSync(
         }
       }
 
-      // 3. Local header pre-filter BEFORE downloading body
       const filterRes = matchesLocalHeaderFilter(hdr, options.filter);
       if (filterRes.matched) {
         const bodyText = await transport.fetchBodyPeek(hdr.uid);
@@ -246,13 +232,11 @@ export async function runMailSync(
           allowCloudAi,
         });
 
-        // CRITICAL: Only advance cursor if host confirmed atomic persistence (ACK)
         if (!ack.ok || !ack.persisted) {
           if (ack.code === "INSTANCE_REVOKED") {
             report.aborted = true;
             return report;
           }
-          // Privacy-blocked mail should not block subsequent mail forever, but transient errors stop here
           if (!ack.blockedByPrivacy) {
             report.ok = false;
             report.error = ack.error || "宿主未能持久化候选通知，已暂停推进游标。";
@@ -264,7 +248,6 @@ export async function runMailSync(
         }
       }
 
-      // 4. Advance persisted cursor AFTER host ACK (or after local filter skip)
       if (options.mode === "incremental" || isReconcilingUidValidity) {
         const nextLastUid = Math.max(cursor?.lastUid ?? 0, hdr.uid);
         cursor = {
@@ -277,7 +260,6 @@ export async function runMailSync(
         };
         await options.onSaveCursor(cursorKey, cursor);
       } else if (!cursor) {
-        // Manual backfill on an uninitialized folder: initialize baseline at highest scanned UID
         const nextLastUid = Math.max(examine.uidNext - 1, hdr.uid);
         cursor = {
           account: options.account,

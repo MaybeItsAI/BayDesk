@@ -150,7 +150,6 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
               : "bg-[var(--surface-tonal)]/75 hover:bg-[var(--surface-tonal)]"
           } ${exitPhase === "checking" ? "opacity-65" : ""}`}
         >
-          {/* Subtle Inset 3px Status Indicator for Overdue / Urgent */}
           {statusBarClass && (
             <span
               aria-hidden="true"
@@ -158,7 +157,6 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
             />
           )}
 
-          {/* Left Cluster: Native Circular Checkbox + Crisp Tabular Time */}
           <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
@@ -195,7 +193,6 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
             </div>
           </div>
 
-          {/* Middle Cluster: Two Structured Rows */}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
@@ -270,7 +267,6 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
             )}
           </div>
 
-          {/* Right Cluster: Clean Countdown Pill + Floating Hover Quick Actions */}
           <div className="relative flex shrink-0 items-center justify-end">
             <span
               className={`tabular-nums rounded-full px-2.5 py-0.5 text-[11.5px] font-[540] transition-opacity ${
@@ -290,7 +286,6 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
               {cd.label}
             </span>
 
-            {/* Floating Hover Capsule */}
             <div
               ref={postponeRef}
               onClick={(e) => e.stopPropagation()}

@@ -39,7 +39,6 @@ function decodeDataUrlToTempFile(dataUrl: string): { filePath: string; cleanup: 
       try {
         rmSync(filePath, { force: true });
       } catch {
-        // ignore cleanup error
       }
     },
   };
@@ -139,10 +138,6 @@ async function runTesseractCliOcr(imagePath: string): Promise<OcrResult> {
   return { ok: true, text, engine: "tesseract" };
 }
 
-/**
- * Local on-device OCR for PNG/JPG/WebP screenshots.
- * Runs native Windows WinRT OCR, macOS Vision, or Linux Tesseract CLI.
- */
 export async function extractTextFromImageDataUrl(dataUrl: string): Promise<OcrResult> {
   let tmp: { filePath: string; cleanup: () => void } | null = null;
   try {
@@ -152,7 +147,6 @@ export async function extractTextFromImageDataUrl(dataUrl: string): Promise<OcrR
       try {
         return await runWindowsNativeOcr(tmp.filePath);
       } catch (winErr) {
-        // Fallback to tesseract CLI if installed
         try {
           return await runTesseractCliOcr(tmp.filePath);
         } catch {

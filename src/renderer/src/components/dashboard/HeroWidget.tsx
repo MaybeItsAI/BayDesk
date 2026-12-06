@@ -61,10 +61,6 @@ type SummaryPart = {
   onClick?: () => void;
 };
 
-/* -------------------------------------------------------------------------- */
-/* HeroWidget — greeting, one-line situation summary and the AI capture bar   */
-/* -------------------------------------------------------------------------- */
-
 export const HeroWidget: React.FC<HeroWidgetProps> = ({
   item,
   userName,
@@ -83,8 +79,6 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const todayYmd = formatYmd(now);
   const nowMin = now.getHours() * 60 + now.getMinutes();
-
-  /* ----------------------------- situation summary ----------------------------- */
 
   const summary = useMemo(() => {
     const blocks = buildDayTimeBlocks(scheduleTasks, timetable, todayYmd, nowMs);
@@ -153,8 +147,6 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
     summary.nextTask && parts.length < 3
       ? `下一个截止：${summary.nextTask.title} · ${getCountdownSummary(summary.nextTask.dueDatetime, nowMs).label}`
       : null;
-
-  /* ------------------------------- AI capture bar ------------------------------ */
 
   const [attachedDoc, setAttachedDoc] = useState<{ filePath: string; name: string } | null>(
     null
@@ -279,7 +271,6 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
         item ? "h-full" : ""
       } ${dragOver ? "ring-2 ring-[var(--accent)] ring-inset" : ""}`}
     >
-      {/* Greeting + At-a-Glance Summary */}
       <div className="relative min-w-0">
         <div className="flex items-baseline justify-between gap-3">
           <div className="flex min-w-0 items-baseline gap-2.5">
@@ -341,7 +332,6 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
         )}
       </div>
 
-      {/* Google Gemini / Pixel Search Pill Bar */}
       <div className={`relative ${isTall ? "space-y-2" : ""}`}>
         <div
           data-no-drag="true"
@@ -454,10 +444,6 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
   );
 };
 
-/* -------------------------------------------------------------------------- */
-/* Portal dialog so AI results are never clipped by the grid cell             */
-/* -------------------------------------------------------------------------- */
-
 export const CandidatesDialog: React.FC<{
   count: number;
   onClose: () => void;
@@ -476,7 +462,6 @@ export const CandidatesDialog: React.FC<{
       data-no-drag="true"
       className="no-drag fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(15,20,35,0.28)] p-6 backdrop-blur-[4px]"
       onPointerDown={(e) => {
-        // React bubbles portal events to the grid cell; keep them from arming widget drag.
         e.stopPropagation();
         if (e.target === e.currentTarget) onClose();
       }}

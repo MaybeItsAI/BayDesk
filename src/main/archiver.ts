@@ -10,9 +10,6 @@ import { basename, dirname, extname, join } from "node:path";
 import type { FileCategory } from "../shared/types";
 import { sanitizeFilenameSegment } from "./aiEngine.ts";
 
-/**
- * Safely moves a file across same or different filesystems (handles EXDEV).
- */
 export function moveFileSafe(srcPath: string, destPath: string): void {
   mkdirSync(dirname(destPath), { recursive: true });
   try {
@@ -34,9 +31,6 @@ export function moveFileSafe(srcPath: string, destPath: string): void {
   }
 }
 
-/**
- * Avoids overwriting an existing file by appending _(2), _(3), etc.
- */
 export function resolveUniqueTargetPath(dir: string, desiredFilename: string): string {
   const ext = extname(desiredFilename);
   const stem = desiredFilename.slice(0, desiredFilename.length - ext.length);

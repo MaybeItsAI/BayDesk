@@ -95,11 +95,6 @@ export const WIDGET_SIZE_COL_CLASS: Record<WidgetSize, string> = {
   xl: "col-span-12",
 };
 
-/**
- * Legacy Bento card descriptors (kept strictly for backwards-compatible user preferences).
- * Note: "workload" is NOT duplicated here — it is resolved live from the unified
- * dashboardRegistry (contributed by the builtin `baydesk.workload` plugin).
- */
 const LEGACY_CORE_BENTO_WIDGETS: readonly DashboardWidgetMeta[] = [
   {
     id: "course_spotlight",
@@ -224,10 +219,6 @@ const LEGACY_CORE_BENTO_WIDGETS: readonly DashboardWidgetMeta[] = [
   },
 ];
 
-/**
- * Dynamically builds the complete dashboard widget catalog by merging legacy core widgets
- * with plugin-contributed cards (including builtin `baydesk.workload`) from the unified registry.
- */
 export function getDashboardWidgetRegistry(): DashboardWidgetMeta[] {
   const result: DashboardWidgetMeta[] = [];
   const workloadCard = dashboardRegistry.getCard("workload");
@@ -250,7 +241,6 @@ export function getDashboardWidgetRegistry(): DashboardWidgetMeta[] {
     }
   }
 
-  // Append active external plugin dashboard cards from the unified registry
   for (const card of getDashboardRegistrySnapshot().gridCards) {
     if (card.source !== "local") continue;
     if (result.some((r) => r.id === card.id)) continue;

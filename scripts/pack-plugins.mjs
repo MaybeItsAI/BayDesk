@@ -30,10 +30,6 @@ async function bundleCampusMailWorker(rootDir, outFile) {
   await build.close();
 }
 
-/**
- * Bundles standalone BayDesk plugin packages (.bdpkg) into `outDir`.
- * Reusable from both CLI (`npm run plugin:pack[:demo]`) and self-contained tests.
- */
 export async function packPlugins(options = {}) {
   const rootDir = resolve(options.rootDir ?? process.cwd());
   const outDir = resolve(options.outDir ?? join(rootDir, "dist", "plugins"));

@@ -18,10 +18,6 @@ function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/* -------------------------------------------------------------------------- */
-/* Material 3 Expressive Mini Calendar Date Picker                            */
-/* -------------------------------------------------------------------------- */
-
 interface M3DatePickerProps {
   value: Pick<DateTimeParts, "year" | "month" | "day">;
   onChange: (next: Pick<DateTimeParts, "year" | "month" | "day">) => void;
@@ -34,7 +30,7 @@ export const M3DatePicker: React.FC<M3DatePickerProps> = ({
   className = "",
 }) => {
   const [viewYear, setViewYear] = useState(value.year);
-  const [viewMonth, setViewMonth] = useState(value.month); // 1..12
+  const [viewMonth, setViewMonth] = useState(value.month);
 
   useEffect(() => {
     setViewYear(value.year);
@@ -67,7 +63,6 @@ export const M3DatePicker: React.FC<M3DatePickerProps> = ({
     <div
       className={`ui-popover-enter rounded-[var(--radius-lg)] bg-[var(--surface-card)] p-3.5 shadow-[var(--shadow-sm)] select-none ${className}`}
     >
-      {/* Month Header */}
       <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
         <span className="tabular-nums text-[14px] font-bold tracking-[-0.015em] text-[var(--ink-primary)]">
           {viewYear}年 {viewMonth}月
@@ -99,7 +94,6 @@ export const M3DatePicker: React.FC<M3DatePickerProps> = ({
         </div>
       </div>
 
-      {/* Weekday Labels */}
       <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-semibold text-[var(--ink-muted)]">
         {WEEKDAY_LABELS.map((w) => (
           <span key={w} className="py-1">
@@ -108,7 +102,6 @@ export const M3DatePicker: React.FC<M3DatePickerProps> = ({
         ))}
       </div>
 
-      {/* Day Grid */}
       <div className="grid grid-cols-7 gap-y-0.5">
         {gridDays.map((day) => {
           const y = day.getFullYear();
@@ -145,10 +138,6 @@ export const M3DatePicker: React.FC<M3DatePickerProps> = ({
     </div>
   );
 };
-
-/* -------------------------------------------------------------------------- */
-/* Material 3 Expressive Large-Digit Time Picker (Scroll + Tap + Quick Chips) */
-/* -------------------------------------------------------------------------- */
 
 interface M3TimePickerProps {
   value: Pick<DateTimeParts, "hour" | "minute">;
@@ -210,9 +199,7 @@ export const M3TimePicker: React.FC<M3TimePickerProps> = ({
     <div
       className={`ui-popover-enter rounded-[var(--radius-lg)] bg-[var(--surface-card)] p-4 shadow-[var(--shadow-sm)] select-none ${className}`}
     >
-      {/* M3 Sculpted Hour : Minute Tiles */}
       <div className="flex items-center justify-center gap-3">
-        {/* Hour Column */}
         <div ref={hourBoxRef} className="flex flex-col items-center gap-1">
           <button
             type="button"
@@ -271,7 +258,6 @@ export const M3TimePicker: React.FC<M3TimePickerProps> = ({
 
         <span className="pb-5 text-[28px] font-bold text-[var(--ink-muted)]">:</span>
 
-        {/* Minute Column */}
         <div ref={minuteBoxRef} className="flex flex-col items-center gap-1">
           <button
             type="button"
@@ -329,7 +315,6 @@ export const M3TimePicker: React.FC<M3TimePickerProps> = ({
         </div>
       </div>
 
-      {/* Quick Time Chips */}
       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 border-t border-[var(--border-subtle)] pt-3">
         {QUICK_TIMES.map((preset) => {
           const active = value.hour === preset.hour && value.minute === preset.minute;

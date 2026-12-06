@@ -74,7 +74,6 @@ function makeExternalPluginSummary(enabled: boolean): PluginSummary {
 }
 
 test("legacy user layout retains Workload card position, size, and hide/restore preferences via builtin plugin", () => {
-  // Legacy v8 user who placed Workload card at custom coordinates (x: 1, y: 8, w: 8, h: 3)
   const legacyGrid: GridWidgetItem[] = [
     { instanceId: "hero-main", type: "hero", x: 0, y: 0, w: 6, h: 2 },
     { instanceId: "workload-legacy", type: "workload", x: 1, y: 8, w: 8, h: 3 },
@@ -89,7 +88,6 @@ test("legacy user layout retains Workload card position, size, and hide/restore 
   assert.equal(workloadItem.w, 8);
   assert.equal(workloadItem.h, 3);
 
-  // Legacy dashboardWidgets size & visibility preserved
   const legacyBento = normalizeDashboardWidgets([
     { id: "course_spotlight", enabled: true, size: "xl" },
     { id: "workload", enabled: false, size: "lg" },
@@ -99,13 +97,11 @@ test("legacy user layout retains Workload card position, size, and hide/restore 
   assert.equal(bentoWorkload?.size, "lg");
   assert.equal(getDashboardWidgetMeta("workload").pluginId, BUILTIN_WORKLOAD_PLUGIN_ID);
 
-  // WorkspacePanel hide & restore of workload works cleanly
   const hidden = togglePersistedWorkspaceModule(["homework", "workload", "files"], "workload");
   assert.deepEqual(hidden, ["homework", "files"]);
   const restored = togglePersistedWorkspaceModule(hidden!, "workload");
   assert.equal(restored?.includes("workload"), true);
 
-  // Narrow projection exposes ONLY id, title, dueDatetime, status (no rawSourceText/meta/etc.)
   const projected = projectWorkloadTasks([
     {
       id: "t1",
@@ -135,7 +131,6 @@ test("reactive dashboardRegistry notifies live panels on plugin install/disable/
   });
 
   try {
-    // 1. Install & enable Campus Mail plugin -> card immediately registered
     syncPluginsToDashboardRegistry([makeExternalPluginSummary(true)]);
     assert.ok(notifications >= 1);
     assert.equal(
@@ -147,7 +142,6 @@ test("reactive dashboardRegistry notifies live panels on plugin install/disable/
       true
     );
 
-    // Place external plugin card on homepage grid at custom coordinates
     const userGrid: GridWidgetItem[] = [
       { instanceId: "hero-main", type: "hero", x: 0, y: 0, w: 6, h: 2 },
       {
@@ -162,14 +156,12 @@ test("reactive dashboardRegistry notifies live panels on plugin install/disable/
     ];
     const savedWorkspaceIds = ["homework", "workload", "campus-mail-status"];
 
-    // 2. Disable plugin -> card disappears from active UI, but persisted layout keeps its position!
     syncPluginsToDashboardRegistry([makeExternalPluginSummary(false)]);
     assert.equal(
       getDashboardRegistrySnapshot().gridCards.some((c) => c.id === "campus-mail-status"),
       false
     );
 
-    // Reloading persisted layout while plugin is disabled must NOT strip the plugin card
     const reloadedWhileDisabled = normalizeGridLayout(userGrid);
     const { visible, preservedInactive } = partitionGridLayout(reloadedWhileDisabled);
     assert.equal(visible.some((i) => i.type === "campus-mail-status"), false);
@@ -177,17 +169,14 @@ test("reactive dashboardRegistry notifies live panels on plugin install/disable/
     assert.equal(preservedInactive[0].x, 6);
     assert.equal(preservedInactive[0].y, 2);
 
-    // Editing another visible card does NOT wipe the preserved disabled plugin card
     const afterEdit = mergeVisibleGridLayoutUpdate(reloadedWhileDisabled, [
       { instanceId: "hero-main", type: "hero", x: 0, y: 1, w: 6, h: 2 },
     ]);
     assert.equal(afterEdit.some((i) => i.type === "campus-mail-status"), true);
 
-    // Workspace toggle while plugin disabled also preserves the disabled plugin ID
     const wsAfterToggle = togglePersistedWorkspaceModule(savedWorkspaceIds, "homework");
     assert.equal(wsAfterToggle?.includes("campus-mail-status"), true);
 
-    // 3. Re-enable plugin -> card reappears immediately at its original (6, 2) position!
     syncPluginsToDashboardRegistry([makeExternalPluginSummary(true)]);
     const afterReenable = partitionGridLayout(afterEdit);
     const restoredCard = afterReenable.visible.find((i) => i.type === "campus-mail-status");

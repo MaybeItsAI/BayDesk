@@ -24,7 +24,6 @@ interface AppearanceTabProps {
 const ACCENT_OPTIONS: Array<{
   value: AccentPreference;
   label: string;
-  /** Material You tri-color palette preview: top container, bottom-left accent, bottom-right tertiary */
   topColor: string;
   leftColor: string;
   rightColor: string;
@@ -148,7 +147,6 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Theme Selector Cards */}
       <div className="space-y-3">
         <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           主题模式
@@ -236,7 +234,6 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
         </div>
       </div>
 
-      {/* Dynamic Color Swatches */}
       <div className="space-y-3 border-t border-[var(--border-subtle)] pt-5">
         <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           主题色
@@ -260,7 +257,6 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
                     : "bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
                 }`}
               >
-                {/* Pixel Wallpaper & Style Tri-Color Split Circle */}
                 <span
                   style={{
                     transition: "transform 280ms var(--motion-spring-crisp)",
@@ -292,7 +288,6 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
         </div>
       </div>
 
-      {/* Selectable Font Presets */}
       <div className="space-y-3 border-t border-[var(--border-subtle)] pt-5">
         <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           字体风格

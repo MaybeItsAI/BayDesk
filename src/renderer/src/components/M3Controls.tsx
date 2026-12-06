@@ -1,10 +1,6 @@
 import React from "react";
 import { Check } from "lucide-react";
 
-/* -------------------------------------------------------------------------- */
-/* Material 3 Switch (Outlined off-track + morphing handle + selected check)  */
-/* -------------------------------------------------------------------------- */
-
 interface M3SwitchProps {
   checked: boolean;
   onChange: (next: boolean) => void;
@@ -37,10 +33,6 @@ export const M3Switch: React.FC<M3SwitchProps> = ({
     </span>
   </button>
 );
-
-/* -------------------------------------------------------------------------- */
-/* Material 3 Filter / Choice Chip (Unified tonal active state + aria-pressed)*/
-/* -------------------------------------------------------------------------- */
 
 interface M3FilterChipProps {
   selected: boolean;

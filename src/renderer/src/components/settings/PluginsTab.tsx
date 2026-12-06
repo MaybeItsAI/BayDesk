@@ -111,7 +111,6 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
     }
   }
 
-  // Native inline drill-in view (no stacked modal!)
   if (configPluginId && plugins.some((p) => p.id === configPluginId)) {
     return (
       <PluginConfigView
@@ -143,7 +142,6 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
         </button>
       </div>
 
-      {/* Grouped Material You List (Matching ShortcutsTab & InterfaceTab) */}
       <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] divide-y divide-[var(--border-subtle)]">
         {plugins.map((plugin) => {
           const isBuiltin = plugin.source === "builtin";
@@ -157,7 +155,6 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
               className="m3-list-row px-4"
             >
               <div className="flex items-center justify-between gap-3">
-                {/* Left: Icon + Name + Version + Status Dot */}
                 <div className="flex min-w-0 items-center gap-3">
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${
@@ -188,7 +185,6 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
                   </div>
                 </div>
 
-                {/* Right: Clean Native Controls */}
                 {isBuiltin ? (
                   <span className="shrink-0 rounded-full bg-[var(--surface-card)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
                     系统内置

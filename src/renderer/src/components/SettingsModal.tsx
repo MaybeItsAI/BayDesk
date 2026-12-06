@@ -64,7 +64,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  // Initialize active tab strictly when transitioning from closed -> open
   useEffect(() => {
     const justOpened = open && !prevOpenRef.current;
     prevOpenRef.current = open;
@@ -75,7 +74,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [open, initialTab]);
 
-  // Escape key closes modal unless currently recording a custom shortcut
   useEffect(() => {
     if (!open || capturingShortcut) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -167,7 +165,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         data-visible={presence.visible ? "true" : "false"}
         className="ui-sheet-dialog flex h-[576px] max-h-[88vh] w-full max-w-[800px] overflow-hidden rounded-[var(--radius-xl)]"
       >
-        {/* Left Settings Navigation Rail */}
         <aside className="flex w-[184px] shrink-0 flex-col bg-[var(--sidebar-bg)] p-3.5 select-none">
           <div className="px-3 pt-1.5 pb-3 text-[12px] font-semibold tracking-[0.02em] text-[var(--sidebar-muted)]">
             设置
@@ -216,9 +213,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </nav>
         </aside>
 
-        {/* Right Content Pane */}
         <div className="flex min-w-0 flex-1 flex-col bg-[var(--surface-canvas)]">
-          {/* Header */}
           <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-6 select-none">
             <h2
               key={activeTab}
@@ -236,7 +231,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </button>
           </div>
 
-          {/* Scrollable Body with Vertical Shared-Axis Transition */}
           <div className="flex-1 overflow-y-auto px-6 py-5">
             <div key={activeTab} className={tabMotionClass}>
               {activeTab === "appearance" && (

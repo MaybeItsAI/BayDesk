@@ -53,7 +53,6 @@ interface PositionedBlock {
   dateKey: string;
   title: string;
   location: string | null;
-  /** Offset minutes from 05:00 (0 .. 1440) */
   startOffsetMin: number;
   endOffsetMin: number;
   timeLabel: string;
@@ -77,21 +76,19 @@ interface AllDayItem {
 }
 
 const WEEKDAY_SHORT = ["一", "二", "三", "四", "五", "六", "日"];
-/** Full 24h mode starts at 05:00 and spans 24 hours (05:00 -> 04:00). */
 export const CALENDAR_DAY_START_HOUR = 5;
-const DAY_START_MIN = CALENDAR_DAY_START_HOUR * 60; // 300
-const TOTAL_DAY_MIN = 24 * 60; // 1440
+const DAY_START_MIN = CALENDAR_DAY_START_HOUR * 60;
+const TOTAL_DAY_MIN = 24 * 60;
 const HOURS_ORDER = Array.from(
   { length: 24 },
   (_, i) => (CALENDAR_DAY_START_HOUR + i) % 24
 );
-const MIDNIGHT_ROW_INDEX = 24 - CALENDAR_DAY_START_HOUR; // 19 -> 00:00
+const MIDNIGHT_ROW_INDEX = 24 - CALENDAR_DAY_START_HOUR;
 
-/** Golden Hours default window: 07:00 -> 24:00 (17h, covers morning classes through 23:59 DDLs). */
 const GOLDEN_START_HOUR = 7;
-const GOLDEN_START_MIN = GOLDEN_START_HOUR * 60; // 420
-const GOLDEN_HOURS_COUNT = 17; // 07:00 .. 23:59
-const GOLDEN_SPAN_MIN = GOLDEN_HOURS_COUNT * 60; // 1020
+const GOLDEN_START_MIN = GOLDEN_START_HOUR * 60;
+const GOLDEN_HOURS_COUNT = 17;
+const GOLDEN_SPAN_MIN = GOLDEN_HOURS_COUNT * 60;
 const GOLDEN_HOURS_ORDER = Array.from(
   { length: GOLDEN_HOURS_COUNT },
   (_, i) => GOLDEN_START_HOUR + i
@@ -108,7 +105,6 @@ function parseClockMinutes(clock: string | null | undefined): number | null {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
-/** Maps a standard clock minute (0..1439) to an offset from 05:00 (0..1439). */
 export function clockMinutesToDayOffset(clockMin: number): number {
   const normalized = ((clockMin % TOTAL_DAY_MIN) + TOTAL_DAY_MIN) % TOTAL_DAY_MIN;
   return normalized >= DAY_START_MIN
@@ -534,7 +530,6 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
           : "h-full min-h-0 p-5"
       }`}
     >
-      {/* Editorial Google Calendar Header */}
       <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <h3 className="shrink-0 text-[16px] font-semibold tracking-[-0.018em] text-[var(--ink-primary)]">
@@ -696,7 +691,6 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
         </div>
       </div>
 
-      {/* Body: Month OR Golden-Hours / 24h Google Calendar Grid */}
       {mode === "month" ? (
         <div
           key="month"
@@ -788,7 +782,6 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                 : ""
           } flex min-h-0 flex-1 flex-col`}
         >
-          {/* Google Calendar Stacked Day Headers */}
           <div className="flex shrink-0 border-b border-[var(--border-subtle)] pb-2">
             <div className="flex w-[46px] shrink-0 items-end justify-center pb-0.5">
               {full24h && (
@@ -836,7 +829,6 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
             </div>
           </div>
 
-          {/* Early-Morning Off-Hours Prompt Pill (only when Golden Hours hides early items) */}
           {!full24h && offHoursCount > 0 && (
             <button
               type="button"
@@ -848,7 +840,6 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
             </button>
           )}
 
-          {/* All-Day (Date-only tasks without clock time) */}
           {hasAnyAllDay && (
             <div className="flex shrink-0 border-b border-[var(--border-subtle)] py-1.5">
               <div className="flex w-[46px] shrink-0 items-center justify-center text-[11px] font-medium text-[var(--ink-muted)]">
@@ -889,9 +880,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
             </div>
           )}
 
-          {/* Responsive Time Grid — Golden Hours (07:00–24:00) or Full 24h */}
           <div data-no-drag="true" className="relative mt-1.5 flex min-h-0 flex-1">
-            {/* Time Gutter */}
             <div className="relative w-[46px] shrink-0 select-none">
               {activeHours.map((hr, idx) => {
                 const showLabel = idx % 2 === 0;
@@ -924,9 +913,7 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
               )}
             </div>
 
-            {/* Columns */}
             <div className={`relative grid h-full flex-1 ${colGridClass}`}>
-              {/* Subtle Nighttime Wash for 00:00–05:00 in 24h mode */}
               {full24h && (
                 <div
                   aria-hidden="true"
@@ -938,7 +925,6 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                 />
               )}
 
-              {/* Light Hourly Guide Rules */}
               {activeHours.map((hr, idx) => (
                 <div
                   key={`h-${hr}`}
@@ -953,7 +939,6 @@ export const ScheduleMatrixWidget: React.FC<ScheduleMatrixWidgetProps> = ({
                 />
               ))}
 
-              {/* Google Calendar Live Accent Time Line */}
               {showNowLine && (
                 <div
                   style={{ top: `${nowLineTopPct}%` }}

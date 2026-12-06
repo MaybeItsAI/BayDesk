@@ -57,9 +57,6 @@ const TEST_ENCRYPT_CIPHER: SecretCipher = {
   decrypt: (b) => Buffer.from(b, "base64").toString("utf-8").replace(/^SEALED::/, ""),
 };
 
-/**
- * Test-only in-memory MailTransport (lives strictly in tests/, never bundled in production .bdpkg).
- */
 class InMemoryTestTransport implements MailTransport {
   private selectedFolder = "INBOX";
   private readonly folders = new Map<
@@ -210,7 +207,6 @@ test("MIME, Modified UTF-7, BODYSTRUCTURE, and merged TLS CA helper work accurat
   assert.equal(parsed.subject, "【讲座】系统架构前沿");
   assert.match(parsed.bodyText, /本周五 14:00-16:00/);
 
-  // BODYSTRUCTURE selects 1.1 text/plain & 1.2 text/html while skipping part 2 (15MB PDF attachment)
   const bsLine =
     '* 2 FETCH (UID 11 RFC822.SIZE 15729999 BODYSTRUCTURE (((("TEXT" "PLAIN" ("CHARSET" "UTF-8") NIL NIL "BASE64" 180 4 NIL NIL NIL)("TEXT" "HTML" ("CHARSET" "UTF-8") NIL NIL "BASE64" 320 6 NIL NIL NIL) "ALTERNATIVE" ("BOUNDARY" "alt"))("APPLICATION" "PDF" ("NAME" "slides.pdf") NIL NIL "BASE64" 15728640 NIL ("ATTACHMENT" ("FILENAME" "slides.pdf")) NIL) "MIXED" ("BOUNDARY" "mix")))';
   const struct = extractBodyStructureFromFetch(bsLine, []);
@@ -296,7 +292,6 @@ test("ReadOnlyImapClient uses single-line quoted LOGIN, EXAMINE+BODY.PEEK, BODYS
           socket.write(")\r\n");
           socket.write(`${tag} OK FETCH completed\r\n`);
         } else if (cmd.includes("RFC822.SIZE BODYSTRUCTURE")) {
-          // Email with a huge 20MB PDF attachment at part 2 and text/plain at part 1.1
           socket.write(
             '* 2 FETCH (UID 11 RFC822.SIZE 20971520 BODYSTRUCTURE ((("TEXT" "PLAIN" ("CHARSET" "UTF-8") NIL NIL "BASE64" 96 2 NIL NIL NIL)("TEXT" "HTML" ("CHARSET" "UTF-8") NIL NIL "BASE64" 180 4 NIL NIL NIL) "ALTERNATIVE" ("BOUNDARY" "a"))("APPLICATION" "PDF" ("NAME" "huge.pdf") NIL NIL "BASE64" 20971000 NIL ("ATTACHMENT" ("FILENAME" "huge.pdf")) NIL) "MIXED" ("BOUNDARY" "m")))\r\n'
           );
@@ -331,7 +326,6 @@ test("ReadOnlyImapClient uses single-line quoted LOGIN, EXAMINE+BODY.PEEK, BODYS
 
   try {
     await client.connect();
-    // Assert single-line quoted LOGIN (escaped quotes, ZERO literal {len} login)
     assert.equal(
       receivedCommands[0],
       'LOGIN "student@gbu.edu.cn" "mock-auth-\\"quote\\"-code"'
@@ -378,14 +372,12 @@ test("ReadOnlyImapClient uses single-line quoted LOGIN, EXAMINE+BODY.PEEK, BODYS
     assert.equal(report.scannedHeaders, 2);
     assert.equal(report.fetchedBodies, 1);
     assert.match(submittedTexts[0] ?? "", /系统安全讲座/);
-    // Verify strictly EXAMINE + BODY.PEEK[1.1]; NEVER SELECT, NEVER BODY[], NEVER full BODY.PEEK[] or part 2
     assert.equal(receivedCommands.some((c) => c.startsWith("SELECT ")), false);
     assert.equal(receivedCommands.some((c) => /(?<!PEEK)BODY\[/.test(c)), false);
     assert.equal(receivedCommands.some((c) => c.includes("BODY.PEEK[1.1]")), true);
     assert.equal(receivedCommands.some((c) => c.includes("BODY.PEEK[]")), false);
     assert.equal(receivedCommands.some((c) => c.includes("BODY.PEEK[2]")), false);
 
-    // Verify failed LOGIN error never leaks auth code
     const badClient = new ReadOnlyImapClient({
       host: "127.0.0.1",
       port,
@@ -429,7 +421,6 @@ test("ReadOnlyImapClient handles missing UIDNEXT, tail sequence searchRecentUids
         if (cmd.startsWith("LOGIN ")) {
           socket.write(`${tag} OK LOGIN ok\r\n`);
         } else if (cmd === 'EXAMINE "INBOX"') {
-          // Deliberately OMIT [UIDNEXT ...]
           socket.write("* 100 EXISTS\r\n");
           socket.write("* OK [UIDVALIDITY 4242]\r\n");
           socket.write(`${tag} OK [READ-ONLY] EXAMINE ok\r\n`);
@@ -446,7 +437,6 @@ test("ReadOnlyImapClient handles missing UIDNEXT, tail sequence searchRecentUids
           socket.write("* 100 FETCH (UID 508)\r\n");
           socket.write(`${tag} OK FETCH ok\r\n`);
         } else if (cmd === "UID FETCH 508 (UID RFC822.SIZE BODYSTRUCTURE)") {
-          // Missing BODYSTRUCTURE + oversized 10MB RFC822.SIZE -> must trigger bounded partial fetch
           socket.write("* 100 FETCH (UID 508 RFC822.SIZE 10485760)\r\n");
           socket.write(`${tag} OK FETCH ok\r\n`);
         } else if (cmd === "UID FETCH 508 (UID BODY.PEEK[TEXT]<0.1024>)") {
@@ -480,19 +470,16 @@ test("ReadOnlyImapClient handles missing UIDNEXT, tail sequence searchRecentUids
   try {
     await client.connect();
 
-    // 1. Missing UIDNEXT on non-empty folder -> FETCH 100 (UID) -> uidNext = 509
     const ex = await client.examine("INBOX");
     assert.equal(ex.exists, 100);
     assert.equal(ex.uidNext, 509);
     assert.equal(receivedCommands.includes("FETCH 100 (UID)"), true);
 
-    // 2. searchRecentUids(3) -> FETCH 98:100 (UID), NEVER UID SEARCH ALL
     const recent = await client.searchRecentUids(3);
     assert.deepEqual(recent, [506, 507, 508]);
     assert.equal(receivedCommands.includes("FETCH 98:100 (UID)"), true);
     assert.equal(receivedCommands.some((c) => c.includes("SEARCH ALL")), false);
 
-    // 3. Oversized email without BODYSTRUCTURE -> bounded BODY.PEEK[TEXT]<0.1024>, NEVER BODY.PEEK[]
     const body = await client.fetchBodyPeek(508);
     assert.equal(body, "截断保护正文片段");
     assert.equal(
@@ -501,7 +488,6 @@ test("ReadOnlyImapClient handles missing UIDNEXT, tail sequence searchRecentUids
     );
     assert.equal(receivedCommands.some((c) => c.includes("BODY.PEEK[]")), false);
 
-    // 4. Empty folder without UIDNEXT -> uidNext = 1 and searchRecentUids returns [] with no FETCH
     const emptyEx = await client.examine("EMPTY");
     assert.equal(emptyEx.uidNext, 1);
     assert.deepEqual(await client.searchRecentUids(20), []);

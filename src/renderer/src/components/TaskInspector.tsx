@@ -276,7 +276,6 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
         data-visible={presence.visible ? "true" : "false"}
         className="ui-sheet-drawer relative z-10 flex h-full w-[424px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[var(--radius-xl)]"
       >
-        {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
           <div className="flex flex-wrap items-center gap-2">
             {!isReview && kind === "task" && (
@@ -363,7 +362,6 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
           </button>
         </div>
 
-        {/* Scrollable Fields */}
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {activeTask.validationWarnings.length > 0 && (
             <div className="space-y-1.5">
@@ -678,7 +676,6 @@ export const TaskInspector: React.FC<TaskInspectorProps> = ({
           )}
         </div>
 
-        {/* Footer Actions */}
         <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-6 py-4">
           <div className="flex items-center gap-2">
             <button

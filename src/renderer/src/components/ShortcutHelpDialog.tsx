@@ -34,8 +34,6 @@ export const ShortcutHelpDialog: React.FC<ShortcutHelpDialogProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  // 直接读取应用快捷键定义表，避免快捷键列表与实际绑定脱节。
-  // 同一动作可能绑定多个按键（如 Ctrl+K 与 /），合并成一行展示。
   const rows = useMemo(
     () => groupShortcutRows(shortcuts, isMac),
     [shortcuts, isMac]

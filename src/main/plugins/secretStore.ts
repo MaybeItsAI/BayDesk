@@ -11,13 +11,6 @@ interface EncryptedSecretsFile {
   encrypted: Record<string, string>;
 }
 
-/**
- * Host-managed secret store for plugins.
- * - Uses Electron safeStorage (via SecretCipher) to persist ciphertext on disk when available.
- * - When secure OS storage is unavailable, secrets are strictly kept in memory for the current
- *   session only and NEVER written in plaintext to disk.
- * - Tracks stored secret values in memory so host logs and error messages redact them.
- */
 export class PluginSecretStore {
   private readonly dataRoot: string;
   private readonly cipher: SecretCipher;
@@ -54,7 +47,6 @@ export class PluginSecretStore {
         return { version: 1, encrypted: clean };
       }
     } catch {
-      // Corrupted secret file safely treated as empty so startup is never blocked
     }
     return { version: 1, encrypted: {} };
   }
@@ -99,7 +91,6 @@ export class PluginSecretStore {
         this.sessionSecrets.get(pluginId)?.delete(cleanKey);
         return { storageMode: "encrypted" };
       } catch {
-        // Encryption error falls back strictly to session memory, never plaintext disk
       }
     }
 
@@ -133,7 +124,6 @@ export class PluginSecretStore {
         this.trackRedactionValue(plain);
         return { value: plain, storageMode: "encrypted" };
       } catch {
-        // Keychain changed or ciphertext invalid; avoid throwing raw crypto errors
         return { value: null, storageMode: "none" };
       }
     }

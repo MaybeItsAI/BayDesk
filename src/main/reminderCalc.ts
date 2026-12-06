@@ -118,7 +118,6 @@ export function computeReminderPlan(
 
       const triggerMs = dueMs - minutesBefore * MINUTE_MS;
       if (triggerMs <= nowMs) {
-        // Only fire reminders within grace window (avoids notification storm for old tasks)
         if (nowMs - triggerMs <= FIRE_GRACE_MS) {
           const coursePrefix = task.courseOrOrg ? `[${task.courseOrOrg}] ` : "";
           dueNow.push({

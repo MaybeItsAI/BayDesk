@@ -180,11 +180,6 @@ export function commitPendingNoticeDecisions(
   return result;
 }
 
-/**
- * Processes a notice submission from a plugin, runs privacy/AI/local parsing & reschedule
- * matching, checks session eligibility right before persisting, deduplicates atomically,
- * and returns a persistence ACK to the plugin.
- */
 export async function ingestPluginNoticeSubmission(params: {
   store: BayDeskStore;
   pluginId: string;
@@ -314,7 +309,6 @@ export async function ingestPluginNoticeSubmission(params: {
     }));
   }
 
-  // Re-check eligibility AFTER any async AI work and BEFORE persisting to BayDeskStore
   if (!isStillEligible()) {
     return {
       ok: false,

@@ -189,11 +189,9 @@ test("app registry: Ctrl+N creates and Ctrl+, opens settings, never stacking on 
     openSettings
   );
 
-  // 裸 N / 裸逗号必须继续作为普通输入，不能被当成快捷键
   assert.equal(resolveShortcut({ key: "n", target: BODY }, registry, { overlayOpen: false }), null);
   assert.equal(resolveShortcut({ key: ",", target: BODY }, registry, { overlayOpen: false }), null);
 
-  // 已有弹窗时不叠加新弹窗
   assert.equal(
     resolveShortcut({ key: "n", ctrlKey: true, target: BODY }, registry, { overlayOpen: true }),
     null
@@ -235,13 +233,11 @@ test("Alt+↑/↓ cycles categories and ? opens the shortcut list without steali
     }),
     nextCategory
   );
-  // 不带 Alt 的方向键仍归输入框自己（光标移动）
   assert.equal(
     resolveShortcut({ key: "ArrowDown", target: INPUT }, registry, { overlayOpen: false }),
     null
   );
 
-  // "?" 必须带 Shift 才算数；"?" 有自己的快捷键，"?" 状态下也不能落到 "/" 上
   assert.equal(
     resolveShortcut({ key: "?", shiftKey: true, target: BODY }, registry, {
       overlayOpen: false,
@@ -256,14 +252,12 @@ test("Alt+↑/↓ cycles categories and ? opens the shortcut list without steali
     resolveShortcut({ key: "?", target: BODY }, registry, { overlayOpen: false }),
     null
   );
-  // 在输入框里敲 "?" 是打字，不是快捷键
   assert.equal(
     resolveShortcut({ key: "?", shiftKey: true, target: INPUT }, registry, {
       overlayOpen: false,
     }),
     null
   );
-  // 命令行列表可以在自己打开时再次按下收起
   assert.equal(
     resolveShortcut({ key: "?", shiftKey: true, target: BODY }, registry, {
       overlayOpen: true,
@@ -282,7 +276,6 @@ test("formatShortcut renders platform-appropriate labels", () => {
   assert.equal(formatShortcut({ key: "n", mod: true }, true), "⌘ + N");
   assert.equal(formatShortcut({ key: ",", mod: true }, false), "Ctrl + ,");
   assert.equal(formatShortcut({ key: ",", mod: true }, true), "⌘ + ,");
-  // "?" 本身已隐含 Shift，不再重复标注；普通符号仍保留 Shift
   assert.equal(formatShortcut({ key: "?", shift: true }, false), "?");
   assert.equal(formatShortcut({ key: "?", shift: true }, true), "?");
   assert.equal(formatShortcut({ key: "-", shift: true }, false), "Shift + -");
@@ -313,12 +306,10 @@ test("APP_SHORTCUT_DEFS blocks Ctrl+K when an overlay is open while allowing sel
     showShortcuts: noop,
   });
 
-  // Ctrl+K 不穿透已打开的弹窗
   assert.equal(
     resolveShortcut({ key: "k", ctrlKey: true, target: BODY }, registry, { overlayOpen: true }),
     null
   );
-  // Ctrl+, 与 ? 在自身弹窗打开时可触发（由 handler 负责避免跨弹窗叠加）
   assert.equal(
     resolveShortcut({ key: ",", ctrlKey: true, target: BODY }, registry, { overlayOpen: true })?.id,
     "openSettings"
@@ -335,7 +326,6 @@ test("custom shortcuts detect in-app, global launcher, and reserved OS/editing c
   });
   assert.equal(defs.find((d) => d.id === "createNew")?.spec.key, "j");
 
-  // Conflicts with another app shortcut (openSettings = Mod+,)
   const appConflict = detectAppShortcutConflict(
     "createNew",
     { key: ",", mod: true },
@@ -347,7 +337,6 @@ test("custom shortcuts detect in-app, global launcher, and reserved OS/editing c
     assert.equal(appConflict.conflictWith, "openSettings");
   }
 
-  // Conflicts with global Quick Launcher shortcut
   const globalConflict = detectAppShortcutConflict(
     "createNew",
     { key: "b", mod: true, shift: true },
@@ -359,7 +348,6 @@ test("custom shortcuts detect in-app, global launcher, and reserved OS/editing c
     assert.equal(globalConflict.conflictWith, "globalLauncher");
   }
 
-  // Reserved editing shortcut (Ctrl/Cmd + C) is rejected
   const reservedConflict = detectAppShortcutConflict(
     "createNew",
     { key: "c", mod: true },
@@ -368,7 +356,6 @@ test("custom shortcuts detect in-app, global launcher, and reserved OS/editing c
   );
   assert.equal(reservedConflict.ok, false);
 
-  // Bare letter without modifier is rejected
   const bareLetter = detectAppShortcutConflict(
     "createNew",
     { key: "a" },
@@ -377,7 +364,6 @@ test("custom shortcuts detect in-app, global launcher, and reserved OS/editing c
   );
   assert.equal(bareLetter.ok, false);
 
-  // Clean custom combo succeeds and converts cleanly to Electron accelerator
   const cleanSpec = keyboardEventToShortcutSpec({
     key: "L",
     ctrlKey: true,

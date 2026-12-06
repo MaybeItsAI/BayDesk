@@ -149,7 +149,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
   >("initial");
   const [configuringModules, setConfiguringModules] = useState(false);
 
-  // Reactively subscribe to the unified dashboard card/plugin registry (fixes mount-only reads!)
   const registrySnapshot = useSyncExternalStore(
     subscribeDashboardRegistry,
     getDashboardRegistrySnapshot
@@ -187,7 +186,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     [visibleModules]
   );
 
-  // If the active module gets disabled, return to launcher gracefully
   useEffect(() => {
     if (activeModuleId && !resolvedEnabledIds.includes(activeModuleId)) {
       navigateModule(null);
@@ -247,7 +245,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     ]
   );
 
-  /* -------------------- Module 1: 作业聚焦 -------------------- */
   const homeworkTasks = useMemo(
     () =>
       tasks
@@ -268,7 +265,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     [homeworkTasks, pickedHwId]
   );
 
-  /* -------------------- Module 2: 灵感与计划 -------------------- */
   const [activeNoteId, setActiveNoteId] = useState<string | null>(
     () => notes[0]?.id ?? null
   );
@@ -364,7 +360,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     }
   }
 
-  /* -------------------- Module 3: 文件快归 -------------------- */
   const [draggingFile, setDraggingFile] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
 
@@ -416,7 +411,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     await ingestPaths(paths);
   }
 
-  /* -------------------- Narrow projection for builtin Workload plugin -------------------- */
   const workloadPluginData = useMemo(
     () => ({
       tasks: projectWorkloadTasks(tasks),
@@ -432,7 +426,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     [onNavigateToScheduleDay, onSelectTask]
   );
 
-  /* -------------------- Module 5: AI 待确认 -------------------- */
   const reviewTasks = useMemo(
     () => tasks.filter((t) => t.status === "needs_review"),
     [tasks]
@@ -442,7 +435,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
     [archives]
   );
 
-  /* -------------------- Cross-module Live Context Pulse -------------------- */
   const liveFocusedTask = useMemo(
     () =>
       tasks.find(
@@ -508,7 +500,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
         draggingFile ? "ring-2 ring-[var(--accent)]" : ""
       }`}
     >
-      {/* Dynamic Header: Launcher Mode vs Active Module Mode */}
       {activeModuleDef ? (
         <div className="mb-4 flex shrink-0 items-center justify-between gap-2 select-none">
           <div className="flex min-w-0 items-center gap-2">
@@ -529,7 +520,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
             </h3>
           </div>
 
-          {/* Quick-hop icon pills to jump directly between modules */}
           <div
             data-widget-control="true"
             className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface-subtle)] p-1"
@@ -594,15 +584,12 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
         </div>
       )}
 
-      {/* Main Content Area */}
       <div data-no-drag="true" className="flex min-h-0 flex-1 flex-col overflow-x-hidden">
-        {/* ======================== LAUNCHER HUB VIEW ======================== */}
         {!activeModuleDef && (
           <div
             key="launcher"
             className={`${launcherEnterClass} flex min-h-0 flex-1 flex-col gap-3.5`}
           >
-            {/* Inline Module Customization Bar */}
             {configuringModules && onChangeEnabledModules && (
               <div className="shrink-0 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-3">
                 <div className="flex flex-wrap gap-2">
@@ -629,7 +616,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               </div>
             )}
 
-            {/* Cross-Module Live Status Banner */}
             {(liveFocusedTask || reviewTasks.length + reviewFiles.length > 0) && (
               <div className="flex shrink-0 flex-wrap items-center gap-2">
                 {liveFocusedTask && (
@@ -657,7 +643,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               </div>
             )}
 
-            {/* Modular Material You Tile Buttons Grid */}
             <div className="min-h-0 flex-1 overflow-y-auto px-0.5 pt-1 pb-1.5">
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 {visibleModules.map((mod, idx) => {
@@ -720,7 +705,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                   );
                 })}
 
-                {/* Extensible Plugin Slot */}
                 <button
                   type="button"
                   onClick={() => {
@@ -754,7 +738,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           </div>
         )}
 
-        {/* ======================== MODULE 1: 作业聚焦 ======================== */}
         {activeModuleId === "homework" && (
           <div key="homework" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             <div className="m3-list-stack min-h-0 flex-1 overflow-y-auto pr-0.5">
@@ -914,7 +897,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           </div>
         )}
 
-        {/* ======================== MODULE 2: 灵感与计划 ======================== */}
         {activeModuleId === "plan" && (
           <div
             key="plan"
@@ -1008,7 +990,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           </div>
         )}
 
-        {/* ======================== MODULE 3: 文件快归 ======================== */}
         {activeModuleId === "files" && (
           <div key="files" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             <div className="m3-list-stack min-h-0 flex-1 overflow-y-auto pr-0.5">
@@ -1099,7 +1080,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           </div>
         )}
 
-        {/* ======================== PLUGIN MODULES (BUILTIN & EXTERNAL) ======================== */}
         {activeModuleDef && activeModuleDef.source !== "core" && (
           activeModuleDef.pluginId === BUILTIN_WORKLOAD_PLUGIN_ID &&
           activeModuleDef.id === "workload" ? (
@@ -1120,7 +1100,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           )
         )}
 
-        {/* ======================== MODULE 5: AI 待确认 ======================== */}
         {activeModuleId === "review" && (
           <div key="review" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             {reviewTasks.length === 0 && reviewFiles.length === 0 ? (
@@ -1192,7 +1171,6 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           </div>
         )}
 
-        {/* ======================== MODULE 6: 课程速览 ======================== */}
         {activeModuleId === "courses" && (
           <div key="courses" className={`${moduleEnterClass} flex min-h-0 flex-1 flex-col gap-3`}>
             {courses.length === 0 ? (

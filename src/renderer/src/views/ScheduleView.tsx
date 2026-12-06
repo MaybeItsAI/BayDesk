@@ -85,7 +85,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   return (
     <div className="mx-auto flex max-w-[1460px] flex-col gap-4 px-7 pt-1 pb-10">
-      {/* Persistent, Stable Top Bar — Switching Calendar / Timeline Never Shifts UI */}
       <div className="flex h-10 shrink-0 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <div
@@ -142,7 +141,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         </button>
       </div>
 
-      {/* Consistent Full-Width Content Container */}
       <div key={mode} className={`${modeMotionClass} min-w-0`}>
         {mode === "calendar" ? (
           <ScheduleMatrixWidget

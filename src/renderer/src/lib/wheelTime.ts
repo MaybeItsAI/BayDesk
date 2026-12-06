@@ -1,9 +1,9 @@
 export interface DateTimeParts {
   year: number;
-  month: number; // 1..12
-  day: number; // 1..31
-  hour: number; // 0..23
-  minute: number; // 0..59
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
 }
 
 function pad2(n: number): string {
@@ -135,7 +135,6 @@ export function getDefaultRangeParts(
     return { start, end };
   }
 
-  // Round current local time up to next clean hour
   const nextHour = new Date(
     now.getFullYear(),
     now.getMonth(),

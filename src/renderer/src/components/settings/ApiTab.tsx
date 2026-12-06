@@ -105,7 +105,6 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
 
-  // Model selector popover state
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [modelSearch, setModelSearch] = useState("");
   const [chatOnlyFilter, setChatOnlyFilter] = useState(true);
@@ -119,7 +118,6 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
   const activeSyncSignature = `${savedActiveProvider}|${ai.baseUrl}|${ai.model}|${(ai.availableModels ?? []).join("\0")}`;
   const lastSyncSigRef = useRef(activeSyncSignature);
 
-  // Only resync when the persisted active AI configuration itself changes
   useEffect(() => {
     if (lastSyncSigRef.current === activeSyncSignature) return;
     lastSyncSigRef.current = activeSyncSignature;
@@ -435,7 +433,6 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
 
   return (
     <div className="space-y-5">
-      {/* Provider Selector (Matches AppearanceTab Card Aesthetic) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
@@ -507,9 +504,7 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
         </div>
       </div>
 
-      {/* Connection Fields */}
       <div className="space-y-4 border-t border-[var(--border-subtle)] pt-5">
-        {/* Base URL */}
         <div className="space-y-1.5">
           <label className="block text-[12.5px] font-semibold text-[var(--ink-secondary)]">
             接口地址
@@ -539,7 +534,6 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
           )}
         </div>
 
-        {/* API Key */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <label className="text-[12.5px] font-semibold text-[var(--ink-secondary)]">
@@ -591,7 +585,6 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
           </div>
         </div>
 
-        {/* Model Selector */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <label className="text-[12.5px] font-semibold text-[var(--ink-secondary)]">
@@ -668,7 +661,6 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
         </div>
       </div>
 
-      {/* Test Connection Result */}
       {testResult && (
         <div
           className={`flex items-start gap-2.5 rounded-[var(--radius-md)] px-4 py-3 text-[12.5px] font-medium leading-relaxed ${
@@ -697,7 +689,6 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
         </div>
       )}
 
-      {/* Footer Actions */}
       <div className="flex items-center justify-between gap-2 pt-1">
         {currentSavedProfile.hasApiKey ? (
           <button
@@ -730,7 +721,6 @@ export const ApiTab: React.FC<ApiTabProps> = ({ ai, onToast }) => {
         </div>
       </div>
 
-      {/* Model Picker Popover */}
       {modelMenuOpen &&
         menuCoords &&
         typeof document !== "undefined" &&

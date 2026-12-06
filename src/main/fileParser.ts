@@ -57,7 +57,6 @@ const PLAIN_TEXT_EXTENSIONS = [
 ] as const;
 
 function decodeZipEntryName(rawName: Buffer, fallbackName: string): string {
-  // Check UTF-8 roundtrip; if replacement character appears, decode as GBK (common in Windows zips)
   const utf8 = rawName.toString("utf8");
   if (!utf8.includes("\uFFFD")) {
     return utf8;
@@ -65,7 +64,6 @@ function decodeZipEntryName(rawName: Buffer, fallbackName: string): string {
   try {
     return iconv.decode(rawName, "gbk");
   } catch {
-    // 异常编码条目安全回退到压缩包原始条目名
     return fallbackName;
   }
 }
@@ -265,7 +263,6 @@ const plainTextExtractor: FileExtractor = {
   },
 };
 
-// 文件解析器注册表：新增文件格式时只需追加提取器对象，避免长 if/else 分支。
 export const FILE_EXTRACTORS: readonly FileExtractor[] = [
   pdfExtractor,
   docxExtractor,

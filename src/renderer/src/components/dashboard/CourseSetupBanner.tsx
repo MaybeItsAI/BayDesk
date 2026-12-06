@@ -10,10 +10,6 @@ interface CourseSetupBannerProps {
   className?: string;
 }
 
-/**
- * Surfaces homework tasks that are not bound to any configured course yet,
- * pre-filling the AI-detected course name so the user can confirm and bind in one click.
- */
 export const CourseSetupBanner: React.FC<CourseSetupBannerProps> = ({
   tasks,
   courses,
@@ -36,7 +32,6 @@ export const CourseSetupBanner: React.FC<CourseSetupBannerProps> = ({
     [tasks, dismissedIds]
   );
 
-  // Prioritize homework with an AI-suggested course name first
   const primary = useMemo(
     () =>
       unboundHomeworks.find((t) => Boolean(t.suggestedCourse?.trim())) ??
@@ -65,7 +60,6 @@ export const CourseSetupBanner: React.FC<CourseSetupBannerProps> = ({
         await window.baydesk.updateCourses([...courses, clean]);
       }
 
-      // Bind primary task + any sibling unbound homework sharing the same suggestedCourse
       const targets = unboundHomeworks.filter(
         (t) =>
           t.id === primary.id ||

@@ -111,7 +111,6 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
           : "mx-auto flex min-h-full max-w-[1440px] flex-col gap-4 px-6 pt-1 pb-10"
       }
     >
-      {/* Compact Filter Chips (only when a day filter or standalone switcher is active) */}
       {((!embedded && headerSwitcher) || selectedDayKey) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -131,7 +130,6 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         </div>
       )}
 
-      {/* 14-Day DDL Density Strip */}
       <section className="native-widget p-5">
         <div className="grid grid-cols-7 gap-2 sm:grid-cols-14">
           {dailyWorkload.map((cell) => {
@@ -190,7 +188,6 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         </div>
       </section>
 
-      {/* Vertical Timeline Stream */}
       {buckets.length === 0 ? (
         <div className="native-widget flex flex-col items-center justify-center py-20 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-tonal)] text-[var(--ink-muted)]">

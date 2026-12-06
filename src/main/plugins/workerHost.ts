@@ -72,17 +72,10 @@ function tryGetElectronUtilityProcess(): ElectronUtilityProcessApi | null {
     const electron = req("electron") as { utilityProcess?: ElectronUtilityProcessApi };
     return electron.utilityProcess ?? null;
   } catch {
-    // Non-Electron runtime falls back to Node child_process.fork
     return null;
   }
 }
 
-/**
- * Spawns an isolated plugin worker process.
- * - Inside Electron: uses Electron's native `utilityProcess.fork` for lifecycle management
- *   and crash isolation without requiring an external system Node binary.
- * - Inside pure Node tests: uses `child_process.fork` with the exact same IPC protocol.
- */
 export function spawnPluginWorker(options: SpawnWorkerOptions): PluginWorkerProcess {
   const bootstrap = options.bootstrapPath ?? resolveWorkerBootstrapPath();
   const stderrChunks: string[] = [];
@@ -113,7 +106,6 @@ export function spawnPluginWorker(options: SpawnWorkerOptions): PluginWorkerProc
         try {
           proc.postMessage(msg);
         } catch {
-          // Process already exited; host exit handler handles cleanup
         }
       },
       onMessage: (listener) => {
@@ -130,14 +122,12 @@ export function spawnPluginWorker(options: SpawnWorkerOptions): PluginWorkerProc
         try {
           proc.kill();
         } catch {
-          // Already terminated
         }
       },
       getRecentStderr: () => stderrChunks.join("").trim(),
     };
   }
 
-  // Node.js child_process.fork adapter (used by node --test and headless verification)
   const child = fork(bootstrap, [], {
     cwd: options.cwd,
     stdio: ["ignore", "pipe", "pipe", "ipc"],
@@ -155,7 +145,6 @@ export function spawnPluginWorker(options: SpawnWorkerOptions): PluginWorkerProc
       try {
         if (child.connected) child.send(msg);
       } catch {
-        // Channel already closed
       }
     },
     onMessage: (listener) => {
@@ -172,7 +161,6 @@ export function spawnPluginWorker(options: SpawnWorkerOptions): PluginWorkerProc
       try {
         child.kill("SIGKILL");
       } catch {
-        // Already terminated
       }
     },
     getRecentStderr: () => stderrChunks.join("").trim(),

@@ -36,12 +36,10 @@ export async function activate(hostApi: WorkerPluginHostApi) {
       syncing,
     });
     await hostApi.updateCardState("campus-mail-status", viewModel).catch(() => {
-      // 插件正在停用时忽略界面状态更新失败
     });
     await hostApi
       .updateStatus({ statusDetail, lastSyncedAt: state.lastSyncedAt })
       .catch(() => {
-        // 插件正在停用时忽略状态栏更新失败
       });
   }
 
@@ -132,7 +130,6 @@ export async function activate(hostApi: WorkerPluginHostApi) {
       activeAbort = null;
       if (transport) {
         await transport.disconnect().catch(() => {
-          // 断开清理阶段忽略底层连接关闭异常
         });
       }
       activeTransport = null;
@@ -252,7 +249,6 @@ export async function activate(hostApi: WorkerPluginHostApi) {
         } finally {
           if (transport) {
             await transport.disconnect().catch(() => {
-              // 忽略连接探测结束后的断开异常
             });
           }
         }
@@ -272,7 +268,6 @@ export async function activate(hostApi: WorkerPluginHostApi) {
         } finally {
           if (transport) {
             await transport.disconnect().catch(() => {
-              // 忽略文件夹探测结束后的断开异常
             });
           }
         }
@@ -285,7 +280,6 @@ export async function activate(hostApi: WorkerPluginHostApi) {
         activeAbort?.abort();
         if (activeTransport) {
           await activeTransport.disconnect().catch(() => {
-            // 主动断开时忽略底层连接重置
           });
         }
         state.connected = false;
@@ -311,7 +305,6 @@ export async function activate(hostApi: WorkerPluginHostApi) {
       }
       if (activeTransport) {
         await activeTransport.disconnect().catch(() => {
-          // 停用退出时忽略底层连接关闭错误
         });
         activeTransport = null;
       }

@@ -222,7 +222,6 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
         </div>
       )}
 
-      {/* Section 1: In-App Shortcuts */}
       <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] divide-y divide-[var(--border-subtle)]">
         {resolvedDefs.map((def) => {
           const isCapturing = capturingId === def.id;
@@ -295,7 +294,6 @@ export const ShortcutsTab: React.FC<ShortcutsTabProps> = ({
         })}
       </div>
 
-      {/* Section 2: Global Quick Launcher Shortcut */}
       <div className="space-y-3 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">

@@ -21,7 +21,6 @@ export function setupTray(params: TrayCallbacks): Tray | null {
     tray.on("click", params.onShowMain);
     return tray;
   } catch {
-    // 无系统托盘环境（部分精简 Linux 桌面）时平稳降级为直接关闭退出
     return null;
   }
 }

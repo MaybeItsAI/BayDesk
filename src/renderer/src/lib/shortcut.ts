@@ -119,7 +119,6 @@ const ARROW_GLYPHS: Record<string, string> = {
   arrowright: "→",
 };
 
-// 这些符号本身就需要 Shift 才能敲出，标签里不必再前缀 Shift。
 const SHIFT_SYMBOLS = "?!:@#$%^&*()_+{}|<>~\"";
 
 export function formatShortcut(spec: ShortcutSpec, isMac: boolean): string {
@@ -172,10 +171,6 @@ export function groupShortcutRows(
   }
   return Array.from(merged, ([label, keys]) => ({ label, keys }));
 }
-
-/* -------------------------------------------------------------------------- */
-/* Custom Shortcut Normalization, Capture & Conflict Detection                */
-/* -------------------------------------------------------------------------- */
 
 const MODIFIER_ONLY_KEYS = new Set([
   "control",
@@ -240,7 +235,6 @@ export function keyboardEventToShortcutSpec(e: KeyEventLike): ShortcutSpec | nul
   const hasAlt = Boolean(e.altKey);
   const hasShift = Boolean(e.shiftKey);
 
-  // Normalize key value (letters lowercase, Space -> "Space")
   let normalizedKey = rawKey;
   if (rawKey === " " || e.code === "Space") {
     normalizedKey = "Space";
@@ -251,7 +245,6 @@ export function keyboardEventToShortcutSpec(e: KeyEventLike): ShortcutSpec | nul
     e.code &&
     /^Key([A-Z])$/.test(e.code)
   ) {
-    // Handle AltGr/macOS Option producing special characters when combined with Mod
     normalizedKey = e.code.slice(3).toLowerCase();
   }
 
@@ -350,22 +343,18 @@ export function checkReservedShortcutConflict(
     return "全局快捷键必须包含 Ctrl/Cmd 或 Alt 修饰键";
   }
 
-  // Pure navigation/editing keys cannot be bare shortcuts
   if (!hasMod && !hasAlt && BARE_NAVIGATION_KEYS.has(key)) {
     return "基础功能键不能单独作为快捷键";
   }
 
-  // Plain alphanumeric keys need Ctrl/Cmd or Alt to avoid blocking typing
   if (!hasMod && !hasAlt && /^[a-z0-9]$/.test(key)) {
     return "字母与数字键请搭配 Ctrl/Cmd 或 Alt 组合使用";
   }
 
-  // Standard clipboard / undo / window-close shortcuts
   if (hasMod && !hasAlt && !hasShift && RESERVED_MOD_KEYS.has(key)) {
     return "为系统或文本编辑保留热键，请更换组合";
   }
 
-  // Alt+F4 closes Windows apps
   if (hasAlt && !hasMod && key === "f4") {
     return "Alt + F4 为系统关闭窗口热键";
   }

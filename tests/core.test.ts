@@ -90,7 +90,6 @@ test("File archive move, collision avoidance, and One-Click Undo work end-to-end
     const src1 = join(downloadsDir, "12345.pdf");
     const src2 = join(downloadsDir, "67890.pdf");
 
-    // Seed two source files
     mkdirSync(downloadsDir, { recursive: true });
     writeFileSync(src1, "PDF_CONTENT_ONE");
     writeFileSync(src2, "PDF_CONTENT_TWO");
@@ -107,7 +106,6 @@ test("File archive move, collision avoidance, and One-Click Undo work end-to-end
     assert.equal(existsSync(moved1.targetPath), true);
     assert.equal(readFileSync(moved1.targetPath, "utf-8"), "PDF_CONTENT_ONE");
 
-    // Second file with same suggested name must NOT overwrite first
     const moved2 = archiveFileToCourseDir({
       sourcePath: src2,
       archiveRoot,
@@ -120,7 +118,6 @@ test("File archive move, collision avoidance, and One-Click Undo work end-to-end
     assert.equal(readFileSync(moved1.targetPath, "utf-8"), "PDF_CONTENT_ONE");
     assert.equal(readFileSync(moved2.targetPath, "utf-8"), "PDF_CONTENT_TWO");
 
-    // Undo moved1 restores exact original path and content
     const undone = undoArchivedFile({
       originalPath: src1,
       targetPath: moved1.targetPath,
@@ -212,11 +209,9 @@ test("BayDeskStore persists encrypted API key and tasks atomically", () => {
     const store1 = new BayDeskStore(sandbox, mockCipher);
     store1.updateAiSettings({ apiKey: "sk-test-secret-9999" });
 
-    // Confirm raw file on disk does NOT contain plaintext key
     const rawJson = readFileSync(join(sandbox, "baydesk-data.json"), "utf-8");
     assert.equal(rawJson.includes("sk-test-secret-9999"), false);
 
-    // Reload from disk and verify decryption
     const store2 = new BayDeskStore(sandbox, mockCipher);
     assert.equal(store2.getAiRuntimeConfig().apiKey, "sk-test-secret-9999");
     assert.equal(store2.getSnapshot().settings.ai.hasApiKey, true);
@@ -312,7 +307,6 @@ test("BayDeskStore encrypts sensitive profile fields on disk, decrypts on reload
   };
 
   try {
-    // 1. Sensitive non-empty fields are encrypted on disk and transparently decrypted in snapshot
     const store1 = new BayDeskStore(sandbox, mockCipher);
     store1.saveProfileFields([
       { id: "pf-name", key: "STUDENT_NAME", label: "姓名", value: "张三" },
@@ -334,19 +328,16 @@ test("BayDeskStore encrypts sensitive profile fields on disk, decrypts on reload
     assert.equal(typeof diskPhone?.valueEncrypted, "string");
     assert.equal(diskEmpty?.valueEncrypted, undefined);
 
-    // Snapshot exposes decrypted plaintext without leaking valueEncrypted
     const snap1 = store1.getSnapshot();
     const snapPhone1 = snap1.profileFields.find((f) => f.id === "pf-phone");
     assert.equal(snapPhone1?.value, "13800138000");
     assert.equal(snapPhone1?.sensitive, true);
     assert.equal("valueEncrypted" in (snapPhone1 ?? {}), false);
 
-    // Reload from disk and verify transparent decryption
     const store2 = new BayDeskStore(sandbox, mockCipher);
     const snapPhone2 = store2.getSnapshot().profileFields.find((f) => f.id === "pf-phone");
     assert.equal(snapPhone2?.value, "13800138000");
 
-    // 2. Backward compatibility with legacy plaintext JSON + auto-encryption on next save
     const legacySandbox = mkdtempSync(join(tmpdir(), "baydesk-profile-legacy-"));
     try {
       const legacyFile = join(legacySandbox, "baydesk-data.json");
@@ -369,7 +360,6 @@ test("BayDeskStore encrypts sensitive profile fields on disk, decrypts on reload
         "13912345678"
       );
 
-      // Any subsequent save automatically encrypts the legacy plaintext sensitive field
       legacyStore.updateCourses(["高等数学"]);
       const upgradedJson = readFileSync(legacyFile, "utf-8");
       assert.equal(upgradedJson.includes("13912345678"), false);
@@ -383,7 +373,6 @@ test("BayDeskStore encrypts sensitive profile fields on disk, decrypts on reload
       rmSync(legacySandbox, { recursive: true, force: true });
     }
 
-    // 3. Graceful downgrade when cipher is unavailable
     const plainSandbox = mkdtempSync(join(tmpdir(), "baydesk-profile-plain-"));
     try {
       const plainStore1 = new BayDeskStore(plainSandbox, unavailableCipher);

@@ -115,9 +115,6 @@ function toWorkspaceManifest(card: RegisteredDashboardCard): WorkspaceModuleMani
   };
 }
 
-/**
- * Registers a dynamic workspace module directly into the single unified dashboard registry.
- */
 export function registerWorkspacePlugin(
   manifest: Pick<
     WorkspaceModuleManifest,
@@ -162,12 +159,6 @@ export function getRegisteredWorkspaceModules(): WorkspaceModuleManifest[] {
 
 export { subscribeDashboardRegistry, getDashboardRegistrySnapshot };
 
-/**
- * Resolves currently visible workspace module IDs from persisted user preferences.
- * Newly installed plugins with defaultEnabled=true appear automatically unless explicitly
- * hidden, while inactive/disabled plugin IDs are preserved in storage by
- * `togglePersistedWorkspaceModule`.
- */
 export function resolveEnabledWorkspaceModuleIds(
   savedIds?: readonly string[]
 ): string[] {
@@ -177,7 +168,6 @@ export function resolveEnabledWorkspaceModuleIds(
     return all.filter((m) => m.defaultEnabled).map((m) => m.id);
   }
   const visible = savedIds.filter((id) => validSet.has(id));
-  // Auto-surface newly enabled local plugin workspace cards if they weren't in an older saved list
   for (const mod of all) {
     if (mod.source === "local" && mod.defaultEnabled && !savedIds.includes(mod.id)) {
       visible.push(mod.id);
@@ -189,10 +179,6 @@ export function resolveEnabledWorkspaceModuleIds(
   return Array.from(new Set(visible));
 }
 
-/**
- * Toggles a workspace module while preserving any saved IDs belonging to temporarily
- * disabled/unloaded plugins so re-enabling restores user preferences.
- */
 export function togglePersistedWorkspaceModule(
   savedIds: readonly string[] | undefined,
   targetId: string

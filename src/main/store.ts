@@ -308,7 +308,6 @@ export class BayDeskStore {
           };
         }
       }
-      // Migrate legacy top-level single-slot AI config into its matching provider profile
       if (!rawAi?.profiles?.[legacyProvider] && rawAi) {
         profiles[legacyProvider] = {
           baseUrl: legacyBaseUrl,
@@ -377,7 +376,6 @@ export class BayDeskStore {
             valueEncrypted: this.cipher.encrypt(rawValue),
           };
         } catch {
-          // 加密异常时平稳降级为明文落盘，避免保存失败丢失用户资料
           return { ...base, value: rawValue };
         }
       }
@@ -403,7 +401,6 @@ export class BayDeskStore {
           value: this.cipher.decrypt(valueEncrypted),
         };
       } catch {
-        // 密文损坏或系统密钥环变更导致解密失败时安全降级，避免阻断应用启动
         return {
           ...clean,
           value: fallbackValue,
@@ -714,7 +711,6 @@ export class BayDeskStore {
     }
 
     if (removed > 0) {
-      // Bound processed source history to 2000 most recent keys
       const entries = Object.entries(processed);
       if (entries.length > 2000) {
         entries.sort((a, b) => b[1].localeCompare(a[1]));
@@ -732,10 +728,6 @@ export class BayDeskStore {
     return removed;
   }
 
-  /**
-   * Removes pending unconfirmed candidates & dedup keys owned by an uninstalled plugin.
-   * Never touches confirmed tasks in `this.data.tasks`.
-   */
   clearPluginPendingNoticeData(pluginId: string): void {
     const prefix = `${pluginId}::`;
     const list = this.data.pendingNoticeCandidates ?? [];
@@ -818,7 +810,6 @@ export class BayDeskStore {
     };
   }
 
-  // ---- Tasks (Chain A) ----
   addTask(task: TaskItem): TaskItem {
     this.data.tasks.unshift(task);
     this.save();
@@ -889,7 +880,6 @@ export class BayDeskStore {
     return this.data.tasks;
   }
 
-  // ---- Archives (Chain B) ----
   addArchive(record: ArchiveRecord): ArchiveRecord {
     this.data.archives.unshift(record);
     this.save();
@@ -925,7 +915,6 @@ export class BayDeskStore {
     return this.data.archives.find((a) => a.status === "archived" && a.targetPath) ?? null;
   }
 
-  // ---- Profile & Local Templates (Chain C) ----
   saveProfileFields(fields: ProfileField[]): void {
     this.data.profileFields = fields.map((f) => ({ ...f }));
     this.save();
@@ -936,7 +925,6 @@ export class BayDeskStore {
     this.save();
   }
 
-  // ---- Settings ----
   updateAiSettings(patch: AiSettingsUpdatePatch): void {
     const targetProvider: AiProviderId =
       patch.providerId ??

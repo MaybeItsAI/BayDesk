@@ -43,10 +43,6 @@ export function normalizeReferenceDate(sentAt?: string, fallbackNow = new Date()
   return formatLocalDate(fallbackNow);
 }
 
-/**
- * Resolves a single Chinese/ISO date expression relative to `referenceDateStr`
- * (e.g. an email's sent date). Supports YYYY-MM-DD, M月D日, 今天/明天/后天, 本周X/这周X/下周X/下下周X.
- */
 export function resolveRelativeDateExpression(
   text: string,
   referenceDateStr: string
@@ -218,11 +214,6 @@ function detectCourseName(text: string, courses: readonly string[]): string | nu
   return book ? book[1].trim() : null;
 }
 
-/**
- * Deterministic local notice parser used when cloud AI is disabled, disallowed for an email source,
- * or unconfigured. Resolves relative dates against `referenceDateStr` (e.g., email sent date)
- * and splits registration-deadline + event-start clauses into separate confirmable candidates.
- */
 export function parseNoticeLocally(
   rawText: string,
   courses: readonly string[],

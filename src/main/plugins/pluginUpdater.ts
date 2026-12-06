@@ -18,11 +18,6 @@ export interface PluginUpdateContext {
   emitChanged: () => void;
 }
 
-/**
- * Validates a local plugin update package, stops the previous instance cleanly,
- * verifies startup of the new version, and automatically rolls back to the previous
- * working version if startup fails.
- */
 export async function executePluginUpdateWithRollback(
   ctx: PluginUpdateContext
 ): Promise<PluginOperationResult> {

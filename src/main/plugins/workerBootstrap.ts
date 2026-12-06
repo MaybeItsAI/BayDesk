@@ -117,7 +117,6 @@ function createHostApi(init: Extract<HostToWorkerMessage, { type: "host:init" }>
       callHostRpc("ui.updateStatus", status) as Promise<{ ok: boolean }>,
     log: (level: "info" | "warn" | "error", message: string) => {
       void callHostRpc("log", { level, message }).catch(() => {
-        // Logging failure should never crash worker execution
       });
     },
   };

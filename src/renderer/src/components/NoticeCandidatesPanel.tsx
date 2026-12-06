@@ -69,7 +69,6 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
     if (submitting || selectedCount === 0) return;
     setSubmitting(true);
     try {
-      // Collect any newly confirmed courses so IPC binds them seamlessly
       const coursesToAdd = new Set<string>();
       for (const c of candidates) {
         if ((choices[c.tempId] ?? "create") === "skip") continue;

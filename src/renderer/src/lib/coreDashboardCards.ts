@@ -25,10 +25,6 @@ export {
   type WorkspaceModuleMetric,
 };
 
-/**
- * Core BayDesk host cards (not yet migrated to plugins).
- * "workload" is intentionally NOT hardcoded here — it registers via builtin plugin `baydesk.workload`.
- */
 export const CORE_GRID_CARDS: readonly RegisteredDashboardCard[] = [
   {
     id: "board",

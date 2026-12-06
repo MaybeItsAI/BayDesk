@@ -176,7 +176,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
       }
     }, []);
 
-    // Live Drop Ghost for dragging a new widget out of WidgetDrawer
     const rawExternalGhost = useMemo<GridRect | null>(() => {
       if (!externalDrag || !containerRef.current) return null;
       const bounds = containerRef.current.getBoundingClientRect();
@@ -226,7 +225,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           externalDwellRef.current = null;
         }
       };
-    }, [rawExtKey, isFullGrid, displayCols]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [rawExtKey, isFullGrid, displayCols]);
 
     const externalPreview = useMemo<{
       ghost: GridRect;
@@ -341,10 +340,8 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
       setChargingId(null);
     }, []);
 
-    // Global Pointer Move / Up listeners
     useEffect(() => {
       const handlePointerMove = (e: PointerEvent) => {
-        // 1. Pending press threshold
         const pending = pendingRef.current;
         if (pending && e.pointerId === pending.pointerId) {
           const dist = Math.hypot(
@@ -370,7 +367,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           }
         }
 
-        // 2. Active Drag — 0-latency GPU pointer follow + 175ms dwell neighbor push
         setDragState((cur) => {
           if (!cur) return null;
           const liveLeft = cur.origLeft + (e.clientX - cur.startClientX);
@@ -455,7 +451,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           };
         });
 
-        // 3. Active Resize — pixel-smooth pointer stretch + snapped Drop Ghost & neighbor glide
         setResizeState((cur) => {
           if (!cur) return null;
           const item = cur.baseItems.find((i) => i.instanceId === cur.instanceId);
@@ -623,7 +618,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
         return;
       }
 
-      // Browse mode: 45ms tactile press-in anticipation -> 220ms soft lift
       const startX = e.clientX;
       const startY = e.clientY;
       const pointerId = e.pointerId;
@@ -731,7 +725,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           isInteracting ? "select-none" : ""
         }`}
       >
-        {/* Subtle Dot Matrix Backdrop */}
         <div
           aria-hidden="true"
           style={{
@@ -744,7 +737,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           }`}
         />
 
-        {/* Calm Translucent Drop Ghost */}
         {dropGhostPx && (
           <div
             aria-hidden="true"
@@ -757,7 +749,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
           />
         )}
 
-        {/* Freeform Positioned Widgets */}
         {(() => {
           const visualOrderMap = new Map<string, number>();
           [...activeItems]
@@ -817,7 +808,6 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
                 {renderItem(item, { isLifted, isSelected })}
               </div>
 
-              {/* Android 12+ Pixel-Fluid Resize Frame & Handles */}
               {editMode && isFullGrid && (
                 <>
                   <div

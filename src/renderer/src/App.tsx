@@ -519,9 +519,7 @@ export default function App() {
         onToggleMaximize={() => window.baydesk.toggleMaximizeWindow()}
       />
 
-      {/* Right Calm Canvas with Scroll-Aware Material 3 Top App Bar */}
       <div className="relative flex min-w-0 flex-1 flex-col bg-[var(--surface-app)]">
-        {/* Scroll-Aware M3 Top App Bar */}
         <header
           data-scrolled={mainScrolled ? "true" : "false"}
           onDoubleClick={() => window.baydesk.toggleMaximizeWindow()}
@@ -538,7 +536,6 @@ export default function App() {
             </h1>
           </div>
 
-          {/* Right Clean M3 Top App Bar Actions */}
           <div className="no-drag flex h-full shrink-0 items-center">
             <div className="flex items-center gap-1 pr-2">
               {searchBar}
@@ -664,7 +661,6 @@ export default function App() {
           </div>
         </header>
 
-        {/* Workspace Scrolling Underneath Top App Bar */}
         <main
           ref={mainRef}
           onScroll={(e) => {

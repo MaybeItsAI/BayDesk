@@ -21,10 +21,6 @@ export interface WorkerRpcContext {
   onLog?: (entry: { pluginId: string; level: string; message: string }) => void;
 }
 
-/**
- * Dispatches scoped worker-to-host RPC calls with strict generation-token commit gating,
- * per-plugin manifest permission enforcement, and secret redaction.
- */
 export async function handleWorkerRpcRequest(
   ctx: WorkerRpcContext,
   msg: Extract<WorkerToHostMessage, { type: "plugin:rpc-request" }>

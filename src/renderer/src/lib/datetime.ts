@@ -7,8 +7,8 @@ export interface CountdownSummary {
 }
 
 export interface SplitDateTime {
-  date: string; // "YYYY-MM-DD" or ""
-  time: string; // "HH:mm" or ""
+  date: string;
+  time: string;
 }
 
 function pad2(n: number): string {
@@ -52,7 +52,7 @@ export function getQuickPresets(): Array<{ label: string; value: string }> {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
 
-  const dayOfWeek = today.getDay(); // 0=Sun..6=Sat
+  const dayOfWeek = today.getDay();
   let daysToFriday = (5 - dayOfWeek + 7) % 7;
   if (daysToFriday === 0 && now.getHours() >= 23) {
     daysToFriday = 7;
@@ -135,7 +135,6 @@ export function formatShortDateTime(dueDatetime: string, nowMs = Date.now()): st
 
 export function getMonthGridDays(year: number, monthIndex: number): Date[] {
   const firstDay = new Date(year, monthIndex, 1);
-  // Monday-first grid (0 = Mon ... 6 = Sun)
   const leading = (firstDay.getDay() + 6) % 7;
   const start = new Date(year, monthIndex, 1 - leading);
   const days: Date[] = [];

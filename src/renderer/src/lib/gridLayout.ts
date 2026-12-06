@@ -21,10 +21,6 @@ export type BuiltinFreeWidgetType =
   | "todo"
   | "today";
 
-/**
- * Open widget type string supporting both built-in host/plugin widgets and
- * dynamically installed external plugin dashboard cards.
- */
 export type FreeWidgetType = BuiltinFreeWidgetType | (string & {});
 
 export interface GridWidgetConfig {
@@ -107,15 +103,10 @@ function cardToFreeSpec(card: RegisteredDashboardCard): FreeWidgetSpec {
   };
 }
 
-/**
- * Returns live grid widget specs from the single unified dashboard registry,
- * including core cards, builtin Workload plugin, and active external plugin cards.
- */
 export function getFreeWidgetSpecs(): FreeWidgetSpec[] {
   return getDashboardRegistrySnapshot().gridCards.map(cardToFreeSpec);
 }
 
-/** Static snapshot view kept for backward compatibility with existing callers. */
 export const FREE_WIDGET_SPECS: readonly FreeWidgetSpec[] = getFreeWidgetSpecs();
 
 export function isRegisteredGridWidget(type: string): boolean {
@@ -130,8 +121,6 @@ export function getFreeWidgetSpec(type: FreeWidgetType): FreeWidgetSpec {
   return { ...FALLBACK_UNKNOWN_SPEC, type };
 }
 
-// v8: Balanced 6:6 equal-width modular dashboard layout —
-// Preserved at version 8 so existing users keep their custom positions/sizes on upgrade.
 export const GRID_LAYOUT_VERSION = 8;
 
 export function createDefaultGridLayout(): GridWidgetItem[] {
@@ -445,10 +434,6 @@ export function createGridWidgetInstance(
   };
 }
 
-/**
- * Normalizes persisted grid layouts while PRESERVING valid unknown/unloaded plugin card
- * IDs so disabling or restarting before plugins hydrate never deletes user card positions.
- */
 export function normalizeGridLayout(raw: unknown): GridWidgetItem[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     return createDefaultGridLayout();
@@ -501,7 +486,6 @@ export function normalizeGridLayout(raw: unknown): GridWidgetItem[] {
     return createDefaultGridLayout();
   }
 
-  // Only de-overlap currently registered visible items; keep inactive plugin items intact
   const visible: GridWidgetItem[] = [];
   const inactivePreserved: GridWidgetItem[] = [];
   for (const item of valid) {
@@ -519,10 +503,6 @@ export function normalizeGridLayout(raw: unknown): GridWidgetItem[] {
   return [...visible, ...inactivePreserved];
 }
 
-/**
- * Splits a persisted grid layout into active visible items (registered now) and
- * preserved items belonging to temporarily disabled/unloaded plugins.
- */
 export function partitionGridLayout(items: readonly GridWidgetItem[]): {
   visible: GridWidgetItem[];
   preservedInactive: GridWidgetItem[];

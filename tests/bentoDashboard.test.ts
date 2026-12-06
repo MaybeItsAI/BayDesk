@@ -63,7 +63,7 @@ test("normalizeDashboardWidgets preserves valid custom layout, strips invalid ID
     { id: "course_spotlight", enabled: true, size: "lg" },
     { id: "scratchpad", enabled: false },
     { id: "unknown_widget", enabled: true },
-    { id: "scratchpad", enabled: true }, // duplicate should be ignored
+    { id: "scratchpad", enabled: true },
     { id: "tasks", enabled: true, size: "md", pinned: true },
   ]);
 
@@ -126,31 +126,26 @@ test("toggleDashboardWidget prevents disabling the last enabled widget", () => {
 test("moveDashboardWidget, reorderDashboardWidgets, resizeDashboardWidget, pin, and presets work deterministically", () => {
   const initial = DEFAULT_DASHBOARD_WIDGETS.map((w) => ({ ...w }));
 
-  // Move widget up one position
   const movedUp = moveDashboardWidget(initial, "tasks", -1);
   assert.equal(
     movedUp.findIndex((w) => w.id === "tasks"),
     initial.findIndex((w) => w.id === "tasks") - 1
   );
 
-  // Drag-and-drop reorder to front
   const reordered = reorderDashboardWidgets(initial, "schedule_matrix", "course_spotlight");
   assert.equal(reordered[0].id, "schedule_matrix");
   assert.equal(reordered[1].id, "course_spotlight");
 
-  // Resize within allowed sizes & reject disallowed size
   const resized = resizeDashboardWidget(initial, "tasks", "lg");
   assert.equal(resolveWidgetSize(resized.find((w) => w.id === "tasks")!), "lg");
   const rejected = resizeDashboardWidget(initial, "schedule_matrix", "sm");
   assert.equal(resolveWidgetSize(rejected.find((w) => w.id === "schedule_matrix")!), "xl");
 
-  // Pin toggle
   const pinned = togglePinDashboardWidget(initial, "tasks");
   assert.equal(pinned.find((w) => w.id === "tasks")?.pinned, true);
   const unpinned = togglePinDashboardWidget(pinned, "tasks");
   assert.equal(unpinned.find((w) => w.id === "tasks")?.pinned, undefined);
 
-  // Presets
   const minimal = applyDashboardPreset("minimal_three_tier");
   assert.equal(minimal.filter((w) => w.enabled).length, 6);
   assert.equal(minimal.find((w) => w.id === "files_hub")?.enabled, false);
@@ -167,22 +162,19 @@ test("normalizeDefaultNav migrates legacy timeline/calendar preferences to sched
 test("2D freeform grid engine preserves whitespace, resolves collisions without overlap, and supports multi-instance", () => {
   const layout: GridWidgetItem[] = [
     { instanceId: "c1", type: "course", x: 0, y: 0, w: 3, h: 2, config: { course: "线性代数" } },
-    { instanceId: "c2", type: "course", x: 6, y: 0, w: 3, h: 2, config: { course: "数据结构" } }, // intentional whitespace x=3..5
-    { instanceId: "todo", type: "todo", x: 0, y: 4, w: 4, h: 3 }, // intentional whitespace y=2..3
+    { instanceId: "c2", type: "course", x: 6, y: 0, w: 3, h: 2, config: { course: "数据结构" } },
+    { instanceId: "todo", type: "todo", x: 0, y: 4, w: 4, h: 3 },
   ];
 
-  // Whitespace preserved through normalization
   const normalized = normalizeGridLayout(layout);
   assert.equal(normalized.find((i) => i.instanceId === "c2")?.x, 6);
   assert.equal(normalized.find((i) => i.instanceId === "todo")?.y, 4);
 
-  // Moving c1 onto c2 swaps cleanly without compacting todo upward
   const swapped = resolveCollisions(normalized, "c1", { x: 6, y: 0, w: 3, h: 2 });
   assert.equal(swapped.find((i) => i.instanceId === "c1")?.x, 6);
   assert.equal(swapped.find((i) => i.instanceId === "c2")?.x, 0);
   assert.equal(swapped.find((i) => i.instanceId === "todo")?.y, 4);
 
-  // Pushing into a differently sized widget leaves zero pairwise overlaps and never jumps upward
   const pushed = resolveCollisions(normalized, "c1", { x: 1, y: 4, w: 3, h: 2 });
   for (let i = 0; i < pushed.length; i++) {
     for (let j = i + 1; j < pushed.length; j++) {
@@ -191,14 +183,12 @@ test("2D freeform grid engine preserves whitespace, resolves collisions without 
   }
   assert.ok((pushed.find((i) => i.instanceId === "todo")?.y ?? 0) >= 4);
 
-  // Hysteresis dead-zone prevents twitchy flipping near cell midpoints
   const metrics = computeGridMetrics(1200, 12);
   const stayed = pixelsToGridPos(metrics.stepX * 1.55, 0, 3, metrics, { x: 1, y: 0 });
   assert.equal(stayed.x, 1);
   const crossed = pixelsToGridPos(metrics.stepX * 1.7, 0, 3, metrics, { x: 1, y: 0 });
   assert.equal(crossed.x, 2);
 
-  // Edge resize clamps strictly within spec bounds
   const todoSpec = getFreeWidgetSpec("todo");
   const shrunk = computeResizedRect({ x: 0, y: 4, w: 4, h: 3 }, "e", -5, 0, todoSpec);
   assert.equal(shrunk.w, todoSpec.minW);
@@ -206,12 +196,10 @@ test("2D freeform grid engine preserves whitespace, resolves collisions without 
   assert.equal(stretchedWest.x, 1);
   assert.equal(stretchedWest.w, 6);
 
-  // Multi-instance course creation + open slot search
   const added = createGridWidgetInstance("course", normalized, undefined, { course: "机器学习" });
   assert.equal(added.type, "course");
   assert.equal(normalized.some((it) => rectsOverlap(it, added)), false);
 
-  // Default layout is overlap-free, 6:6 equal-width flush-aligned, & narrow projection is overlap-free
   const defaults = createDefaultGridLayout();
   assert.deepEqual(
     defaults.map((w) => [w.type, w.x, w.y, w.w, w.h]),
@@ -268,13 +256,11 @@ test("BayDeskStore persists scratchpad notes with pin-first ordering and backup 
     assert.equal(restored.notes?.length, 2);
     assert.equal(restored.notes?.[0].id, "n2");
 
-    // Reload from disk
     const reloaded = new BayDeskStore(dir, NOOP_CIPHER, "0.5.0");
     assert.equal(reloaded.getNotes().length, 2);
     assert.equal(reloaded.deleteNote("n1"), true);
     assert.equal(reloaded.getNotes().length, 1);
 
-    // Course metadata (icon & semester) persists and round-trips through backup
     reloaded.updateCourses(["线性代数"]);
     reloaded.updateCourseMetas({
       线性代数: { icon: "sigma", semester: "2026 秋" },
@@ -290,7 +276,6 @@ test("BayDeskStore persists scratchpad notes with pin-first ordering and backup 
       线性代数: { icon: "sigma", semester: "2026 秋" },
     });
 
-    // Backward compatibility with legacy backup lacking notes field
     const legacy = parseBackupPayload(
       JSON.stringify({
         format: "baydesk-backup",
@@ -319,11 +304,9 @@ test("courseFilter binds courses only to homework and enforces unconfigured cour
   assert.equal(isCourseTask(adminTask), false);
   assert.equal(isHomeworkTask(hwTask), true);
   assert.equal(isCourseTask(hwTask), true);
-  // Courses only bind to homework, NOT scheduled course events
   assert.equal(isHomeworkTask(courseEventTask), false);
   assert.equal(isCourseTask(courseEventTask), false);
 
-  // Unconfigured course on homework defaults courseOrOrg to null and preserves suggestedCourse
   const unboundHw = applyCourseBindingPolicy(
     {
       kind: "task" as const,
@@ -338,7 +321,6 @@ test("courseFilter binds courses only to homework and enforces unconfigured cour
   assert.equal(unboundHw.courseOrOrg, null);
   assert.equal(unboundHw.suggestedCourse, "数据结构");
 
-  // Configured course binds directly
   const boundHw = applyCourseBindingPolicy(
     {
       kind: "task" as const,
@@ -353,7 +335,6 @@ test("courseFilter binds courses only to homework and enforces unconfigured cour
   assert.equal(boundHw.courseOrOrg, "数据结构");
   assert.equal(boundHw.suggestedCourse, null);
 
-  // Non-homework survey clears courseOrOrg & suggestedCourse
   const survey = applyCourseBindingPolicy(
     {
       kind: "task" as const,
@@ -376,7 +357,7 @@ test("courseFilter binds courses only to homework and enforces unconfigured cour
 });
 
 test("eventModel separates tasks (completable, overdue) from scheduled events (time-bound, auto-ended)", () => {
-  const nowMs = new Date(2026, 11, 2, 15, 0, 0).getTime(); // 2026-12-02 15:00
+  const nowMs = new Date(2026, 11, 2, 15, 0, 0).getTime();
 
   const baseTask = {
     id: "t1",
@@ -397,14 +378,12 @@ test("eventModel separates tasks (completable, overdue) from scheduled events (t
     updatedAt: "",
   };
 
-  // Missed task enters overdue with overdue hours
   const overdueLc = getEventLifecycle(baseTask, nowMs);
   assert.equal(overdueLc.kind, "task");
   assert.equal(overdueLc.stage, "overdue");
   assert.equal(overdueLc.canComplete, true);
   assert.match(overdueLc.timeLabel, /已逾期 3 小时/);
 
-  // Manually started future task enters ongoing
   const ongoingTaskLc = getEventLifecycle(
     { ...baseTask, dueDatetime: "2026-12-02 22:00", meta: { inProgress: true } },
     nowMs
@@ -412,7 +391,6 @@ test("eventModel separates tasks (completable, overdue) from scheduled events (t
   assert.equal(ongoingTaskLc.stage, "ongoing");
   assert.equal(ongoingTaskLc.canComplete, true);
 
-  // Scheduled event auto-transitions: upcoming -> ongoing -> ended ("已结束"), never completable
   const lecture = {
     ...baseTask,
     id: "e1",
@@ -446,7 +424,7 @@ test("wheelTime clamps leap-year dates and computes current-time defaults cleanl
   assert.equal(getDaysInMonth(2026, 2), 28);
   assert.deepEqual(clampDateParts(2026, 2, 31), { year: 2026, month: 2, day: 28 });
 
-  const fakeNow = new Date(2026, 11, 2, 14, 35, 0); // 2026-12-02 14:35
+  const fakeNow = new Date(2026, 11, 2, 14, 35, 0);
   const ddl = getDefaultDeadlineParts(null, fakeNow);
   assert.equal(formatPartsToString(ddl), "2026-12-02 23:59");
 

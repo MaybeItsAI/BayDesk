@@ -1,12 +1,5 @@
 "use strict";
 
-/**
- * 示例插件：学院官网讲座源（无需修改任何 BayDesk 宿主代码）
- * 演示如何通过 BayDesk 插件宿主 API：
- * 1. 提交带稳定 sourceId 的候选通知
- * 2. 推送首页卡片视图模型
- * 3. 提供通用配置与「立即拉取」操作
- */
 async function activate(hostApi) {
   let state = Object.assign(
     {
@@ -35,7 +28,6 @@ async function activate(hostApi) {
   }
 
   async function fetchSampleLectures() {
-    // 真实插件中可在此用 fetch(state.feedUrl) 拉取学院公告 HTML/RSS/JSON
     const sample = {
       id: "gbu-cs-2026-12-09-systems",
       publishedDate: "2026-12-02",
@@ -119,7 +111,6 @@ async function activate(hostApi) {
       return { ok: false, error: `未知操作：${action}` };
     },
     async deactivate() {
-      // 清理定时器/连接
     },
   };
 }

@@ -40,10 +40,6 @@ export const DEFAULT_FILTER_CONFIG: LocalHeaderFilterConfig = {
   cloudAiAllowedSources: [],
 };
 
-/**
- * Local header-level pre-filter executed BEFORE fetching any message body.
- * Prevents downloading irrelevant personal/promotional email bodies.
- */
 export function matchesLocalHeaderFilter(
   header: Pick<MailHeaderSummary, "from" | "subject">,
   config: LocalHeaderFilterConfig
@@ -76,11 +72,6 @@ export function matchesLocalHeaderFilter(
   return { matched: false, reason: "主题未命中筛选规则" };
 }
 
-/**
- * Explicit consent check determining whether a matched email's body is permitted
- * to be sent to the user's configured cloud AI provider.
- * Defaults to false when `cloudAiAllowedSources` is empty.
- */
 export function isSourceAllowedForCloudAi(
   fromHeader: string,
   folderDisplayName: string,

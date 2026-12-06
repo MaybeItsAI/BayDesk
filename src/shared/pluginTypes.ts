@@ -216,7 +216,6 @@ export interface PluginSummary {
   previousVersion?: string | null;
 }
 
-/** Narrow read-only projection supplied to the builtin Workload dashboard plugin. */
 export interface WorkloadTaskSummary {
   id: string;
   title: string;
