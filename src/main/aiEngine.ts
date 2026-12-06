@@ -615,18 +615,43 @@ export function postValidateNotice(
     return warnings;
   }
 
+  if (typeof parsed.due_datetime === "string" && !parsed.due_datetime.trim()) {
+    parsed.due_datetime = null;
+  }
+  if (typeof parsed.start_datetime === "string" && !parsed.start_datetime.trim()) {
+    parsed.start_datetime = null;
+  }
+  if (typeof parsed.end_datetime === "string" && !parsed.end_datetime.trim()) {
+    parsed.end_datetime = null;
+  }
+  if (!parsed.due_datetime && parsed.start_datetime) {
+    parsed.due_datetime = parsed.start_datetime;
+  }
+
   if (parsed.due_datetime && originalText.trim()) {
+    const normalizeForTimeCheck = (raw: string): string =>
+      raw
+        .replace(/[\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/g, (ch) =>
+          String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+        )
+        .replace(/[：]/g, ":")
+        .replace(/[．·]/g, ".")
+        .replace(/[—–－~～]/g, "-")
+        .replace(/\s+/g, "");
+
     const quote = (parsed.time_quote ?? "").trim();
-    const normalizedText = originalText.replace(/\s+/g, "");
-    const normalizedQuote = quote.replace(/\s+/g, "");
+    const normalizedText = normalizeForTimeCheck(originalText);
+    const normalizedQuote = normalizeForTimeCheck(quote);
 
     if (!quote || (normalizedQuote.length >= 2 && !normalizedText.includes(normalizedQuote))) {
       const hasAnyTimeCue =
-        /(?:今天|明天|后天|本周|这周|下周|下下周|周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}月\d{1,2}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}:\d{2}|[早中晚上下]午?\d{1,2}点|月底|周末|Tonight|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i.test(
-          originalText
+        /(?:今天|今日|今晚|今早|明天|明日|明晚|明早|后天|后晚|后早|本周|这周|下周|下下周|周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}月\d{1,2}|\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}|(?:^|[^0-9A-Za-z])(?:0?[1-9]|1[0-2])[/.](?:0?[1-9]|[12]\d|3[01])(?:周|星期|日|号|$|[^0-9A-Za-z])|\d{1,2}[:.]\d{2}|[早中晚上下]午?\d{1,2}点|月底|周末|Tonight|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i.test(
+          normalizedText
         );
       if (!hasAnyTimeCue) {
         parsed.due_datetime = null;
+        parsed.start_datetime = null;
+        parsed.end_datetime = null;
         if (!parsed.missing_fields.includes("due_datetime")) {
           parsed.missing_fields.push("due_datetime");
         }
@@ -698,9 +723,9 @@ ${tagLines}
    - "event"（日程类型）：只能在规定时间段到点进行，过时间自动结束（如讲座、课程、考试、组会、校园活动）。
 2. intent 只能是 "ddl"（作业/实验/报名截止）、"event"（讲座/活动/会议/课程）、"admin"（行政/问卷/填报通知）、"ignore"（日常闲聊噪音）。
 3. tags 必须严格从上方「可选事件标签列表」中按示例语境精确匹配；绝不允许自创标签。
-4. 若通知说“原定X推迟/改到Y”，只取最终生效的新时间 Y，忽略旧时间与顺带提到的无关日期。
-5. time_quote 必须摘抄原文里表示生效时间的原词片段（如 "下周二晚23:59"），如果原文压根没有时间（例如只说“尽快”），time_quote 和 due_datetime 必须都填 null，绝对禁止编造日期！
-6. due_datetime 格式严格为 "YYYY-MM-DD HH:mm" 或 "YYYY-MM-DD" 或 null；若明确包含起止时间段（如 14:00-16:00），同时填写 start_datetime 与 end_datetime（格式同上），否则均为 null。
+4. 若通知说“原定X推迟/改到Y”，只取最终生效的新时间 Y；忽略通知末尾的落款/发布日期（如“宣传部 2026年12月1日”）、周年宣传标语区间（如“2025.12.06-2026.12.06”）以及嘉宾简介里的历史年份与“发表论文数十篇”等无关信息。
+5. time_quote 必须摘抄原文里表示生效时间的原词片段（如 "下周二晚23:59"），如果原文压根没有明确时间（例如仅常驻招募/宣传海报或只说“尽快”），time_quote、due_datetime、start_datetime、end_datetime 必须都填 null，绝对禁止编造日期！
+6. due_datetime 格式严格为 "YYYY-MM-DD HH:mm" 或 "YYYY-MM-DD" 或 null；若明确包含起止时间段（如“开始时间/结束时间”或“14:00-16:00”），必须同时填写 start_datetime、end_datetime，并将 due_datetime 填为开始时间（不可留空）。
 7. 缺少时间或信息模糊时，把缺失字段名放进 missing_fields，并将 needs_review 设为 true。
 8. 如果一条通知包含多个独立 DDL/考试/活动（如期末安排、多份作业），请全部拆出并放入 items 数组（最多 10 条）；只有 1 条事项时直接放进 items 数组（长度 1）或单对象均可。${
     withImage
