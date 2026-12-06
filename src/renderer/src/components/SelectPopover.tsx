@@ -163,7 +163,7 @@ export const SelectPopover: React.FC<SelectPopoverProps> = ({
         }}
         className={`ui-input flex w-full items-center justify-between gap-2 text-left cursor-pointer ${
           compact
-            ? "!h-8.5 !rounded-[12px] !px-3 !text-[12.5px]"
+            ? "!h-8.5 !rounded-[var(--radius-sm)] !px-3 !text-[12.5px]"
             : "w-full"
         }`}
       >
@@ -208,7 +208,7 @@ export const SelectPopover: React.FC<SelectPopoverProps> = ({
                 ? { bottom: window.innerHeight - coords.top }
                 : { top: coords.top }),
             }}
-            className="ui-dialog ui-popover-enter z-[120] overflow-y-auto rounded-[20px] p-1.5"
+            className="ui-dialog ui-popover-enter z-[120] overflow-y-auto rounded-[var(--radius-lg)] p-1.5"
           >
             {options.map((opt, idx) => {
               const isSelected = opt.value === value;
@@ -225,7 +225,7 @@ export const SelectPopover: React.FC<SelectPopoverProps> = ({
                     setOpen(false);
                     triggerRef.current?.focus();
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
                     isSelected
                       ? "bg-[var(--surface-primary-container)] font-semibold text-[var(--surface-primary-on-container)]"
                       : isHighlighted

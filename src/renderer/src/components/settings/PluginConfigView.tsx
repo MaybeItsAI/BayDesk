@@ -225,7 +225,7 @@ export const PluginConfigView: React.FC<PluginConfigViewProps> = ({
           <span>载入中…</span>
         </div>
       ) : loadError ? (
-        <div className="flex items-start gap-2 rounded-[16px] bg-[var(--tone-danger-bg)] p-4 text-[13px] text-[var(--tone-danger-ink)]">
+        <div className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--tone-danger-bg)] p-4 text-[13px] text-[var(--tone-danger-ink)]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{loadError}</span>
         </div>
@@ -235,7 +235,7 @@ export const PluginConfigView: React.FC<PluginConfigViewProps> = ({
             {(panel.statusBanner?.tone === "error" || panel.statusBanner?.tone === "warn") &&
               panel.statusBanner.detail && (
                 <div
-                  className={`flex items-start gap-2 rounded-[16px] px-4 py-3 text-[12.5px] ${
+                  className={`flex items-start gap-2 rounded-[var(--radius-md)] px-4 py-3 text-[12.5px] ${
                     panel.statusBanner.tone === "error"
                       ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
                       : "bg-[var(--tone-amber-bg)] text-[var(--tone-amber-ink)]"
@@ -247,7 +247,7 @@ export const PluginConfigView: React.FC<PluginConfigViewProps> = ({
               )}
 
             {(barActions.length > 0 || (panel.stats && panel.stats.length > 0)) && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-[var(--surface-subtle)] px-4 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] px-4 py-3.5">
                 <div className="flex flex-wrap items-center gap-5">
                   {(panel.stats ?? []).map((st, idx) => (
                     <div key={`${st.label}-${idx}`}>
@@ -283,7 +283,7 @@ export const PluginConfigView: React.FC<PluginConfigViewProps> = ({
             )}
 
             {primaryFields.length > 0 && (
-              <div className="space-y-3.5 rounded-[20px] bg-[var(--surface-subtle)] p-4.5">
+              <div className="space-y-3.5 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-4.5">
                 {primaryFields.map(renderField)}
               </div>
             )}
@@ -294,7 +294,7 @@ export const PluginConfigView: React.FC<PluginConfigViewProps> = ({
               return (
                 <div
                   key={sectionTitle}
-                  className="overflow-hidden rounded-[20px] bg-[var(--surface-subtle)]"
+                  className="overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface-subtle)]"
                 >
                   <button
                     type="button"

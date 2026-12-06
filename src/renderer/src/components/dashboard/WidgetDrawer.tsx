@@ -359,7 +359,7 @@ export const WidgetDrawer: React.FC<WidgetDrawerProps> = ({
       role="dialog"
       aria-label="添加小组件"
       data-visible={presence.visible ? "true" : "false"}
-      className="ui-sheet-drawer fixed top-3 right-3 bottom-3 z-40 flex w-[328px] flex-col overflow-hidden rounded-[28px] select-none"
+      className="ui-sheet-drawer fixed top-3 right-3 bottom-3 z-40 flex w-[328px] flex-col overflow-hidden rounded-[var(--radius-xl)] select-none"
     >
       {/* Minimal Header */}
       <div className="flex h-[62px] shrink-0 items-center justify-between px-6">
@@ -404,7 +404,7 @@ export const WidgetDrawer: React.FC<WidgetDrawerProps> = ({
                       handleCardPointerDown("course", { course }, false, e)
                     }
                     style={{ backgroundColor: tonal.bg }}
-                    className="flex h-[58px] cursor-grab flex-col justify-between rounded-[16px] p-3 transition-transform active:scale-95"
+                    className="flex h-[58px] cursor-grab flex-col justify-between rounded-[var(--radius-md)] p-3 transition-transform active:scale-95"
                   >
                     <span
                       className="truncate text-[12.5px] font-semibold"
@@ -438,7 +438,7 @@ export const WidgetDrawer: React.FC<WidgetDrawerProps> = ({
                   onPointerDown={(e) =>
                     handleCardPointerDown(spec.type, undefined, added, e)
                   }
-                  className={`flex flex-col gap-1.5 rounded-[18px] bg-[var(--surface-app)] p-2 transition-all ${
+                  className={`flex flex-col gap-1.5 rounded-[var(--radius-lg)] bg-[var(--surface-app)] p-2 transition-all ${
                     added
                       ? "opacity-45"
                       : "cursor-grab hover:bg-[var(--surface-tonal)] active:scale-95"

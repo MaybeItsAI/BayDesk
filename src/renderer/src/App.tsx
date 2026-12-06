@@ -435,7 +435,7 @@ export default function App() {
       }}
       className={`no-drag relative flex h-[38px] items-center overflow-hidden rounded-full ${
         searchExpanded
-          ? "w-[248px] bg-[var(--surface-card)] shadow-[var(--shadow-sm)] ring-2 ring-[var(--accent-soft-strong)]"
+          ? "w-[248px] bg-[var(--surface-card)] shadow-[var(--shadow-sm)] ring-2 ring-[var(--accent-soft-strong)] focus-within:ring-[var(--accent)]"
           : "w-[38px] bg-transparent hover:bg-[var(--surface-hover)]"
       }`}
     >

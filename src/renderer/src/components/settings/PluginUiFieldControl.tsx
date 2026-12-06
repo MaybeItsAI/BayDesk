@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Lock, Plus, RefreshCw, ShieldAlert, Trash2, X } from "lucide-react";
 import type { PluginSecretStorageMode, PluginUiField } from "../../../../shared/types";
+import { M3FilterChip, M3Switch } from "../M3Controls";
 
 interface PluginUiFieldControlProps {
   field: PluginUiField;
@@ -36,23 +37,14 @@ export const PluginUiFieldControl: React.FC<PluginUiFieldControlProps> = ({
   if (field.type === "toggle") {
     const checked = Boolean(value);
     return (
-      <div className="flex items-center justify-between gap-4 rounded-[14px] bg-[var(--surface-card)] px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-4 rounded-[var(--radius-md)] bg-[var(--surface-card)] px-3.5 py-2.5">
         <span className="text-[13px] font-semibold text-[var(--ink-primary)]">{field.label}</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={checked}
-          onClick={() => onChangeValue(field.key, !checked)}
-          className={`relative inline-flex h-[24px] w-[42px] shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-            checked ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]"
-          }`}
-        >
-          <span
-            className={`inline-block h-[16px] w-[16px] rounded-full bg-white shadow-xs transition-transform ${
-              checked ? "translate-x-[21px]" : "translate-x-[4px]"
-            }`}
-          />
-        </button>
+        <M3Switch
+          checked={checked}
+          disabled={busy}
+          ariaLabel={field.label}
+          onChange={(next) => onChangeValue(field.key, next)}
+        />
       </div>
     );
   }
@@ -120,18 +112,14 @@ export const PluginUiFieldControl: React.FC<PluginUiFieldControlProps> = ({
           {(field.options ?? []).map((opt) => {
             const active = current === opt.value;
             return (
-              <button
+              <M3FilterChip
                 key={opt.value}
-                type="button"
+                selected={active}
+                surface="card"
                 onClick={() => onChangeValue(field.key, opt.value)}
-                className={`m3-press h-8 rounded-full px-3.5 text-[12.5px] font-semibold cursor-pointer ${
-                  active
-                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
-                    : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                }`}
               >
                 {opt.label}
-              </button>
+              </M3FilterChip>
             );
           })}
         </div>
@@ -164,23 +152,20 @@ export const PluginUiFieldControl: React.FC<PluginUiFieldControlProps> = ({
           {(field.options ?? []).map((opt) => {
             const active = selected.includes(opt.value);
             return (
-              <button
+              <M3FilterChip
                 key={opt.value}
-                type="button"
+                selected={active}
+                showCheck
+                surface="card"
                 onClick={() => {
                   const next = active
                     ? selected.filter((s) => s !== opt.value)
                     : [...selected, opt.value];
                   onChangeValue(field.key, next);
                 }}
-                className={`m3-press inline-flex h-8.5 items-center rounded-full px-3.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
-                    : "bg-[var(--surface-card)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                }`}
               >
                 {opt.label}
-              </button>
+              </M3FilterChip>
             );
           })}
         </div>

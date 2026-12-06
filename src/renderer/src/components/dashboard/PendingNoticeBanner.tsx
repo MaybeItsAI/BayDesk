@@ -135,7 +135,7 @@ export const PendingNoticeBanner: React.FC<PendingNoticeBannerProps> = ({
             <div
               key={c.id}
               data-testid="pending-notice-item"
-              className="flex flex-col justify-between gap-2.5 rounded-[18px] bg-[var(--surface-subtle)] p-3.5"
+              className="flex flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-3.5"
             >
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -172,7 +172,7 @@ export const PendingNoticeBanner: React.FC<PendingNoticeBannerProps> = ({
                 </div>
 
                 {matched && (
-                  <div className="flex items-center gap-1.5 rounded-[12px] bg-[var(--tone-amber-bg)] px-2.5 py-1.5 text-[12px] text-[var(--tone-amber-ink)]">
+                  <div className="flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--tone-amber-bg)] px-2.5 py-1.5 text-[12px] text-[var(--tone-amber-ink)]">
                     <GitMerge className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                     <span className="truncate">{matched.reason}</span>
                   </div>

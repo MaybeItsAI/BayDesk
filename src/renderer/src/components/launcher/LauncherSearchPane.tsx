@@ -136,7 +136,7 @@ export const LauncherSearchPane: React.FC<LauncherSearchPaneProps> = ({
                 type="button"
                 onMouseEnter={() => setActiveIdx(idx)}
                 onClick={() => openHit(hit)}
-                className={`flex w-full items-center justify-between gap-3 rounded-[16px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                className={`m3-list-row flex w-full items-center justify-between gap-3 rounded-[var(--radius-md)] px-3.5 text-left transition-colors cursor-pointer ${
                   active
                     ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
                     : "hover:bg-[var(--surface-subtle)]"

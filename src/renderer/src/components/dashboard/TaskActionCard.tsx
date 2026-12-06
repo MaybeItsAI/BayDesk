@@ -142,7 +142,7 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
               onSelect(task.id);
             }
           }}
-          className={`group relative flex items-center gap-3 rounded-[16px] px-3.5 py-2.5 transition-all cursor-pointer ${
+          className={`m3-list-row group relative flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 transition-all cursor-pointer ${
             statusBarClass ? "pl-4" : ""
           } ${postponeOpen ? "z-20" : ""} ${
             selected
@@ -164,9 +164,9 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
               type="button"
               onClick={handleCheckClick}
               aria-label={visuallyChecked ? "标为未完成" : "标为已完成"}
-              className={`apple-press flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full border-[1.75px] transition-colors cursor-pointer ${
+              className={`m3-press flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full border-[1.75px] transition-colors cursor-pointer ${
                 visuallyChecked
-                  ? "todo-check-pop border-[var(--accent)] bg-[var(--accent)] text-white"
+                  ? "todo-check-pop border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
                   : "border-[var(--border-strong)] bg-[var(--surface-card)] hover:border-[var(--accent)]"
               }`}
             >
@@ -213,7 +213,7 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
                 return (
                   <span
                     key={tagName}
-                    className={`shrink-0 rounded-full px-2 py-[1.5px] text-[10.5px] leading-tight font-[540] ${
+                    className={`shrink-0 rounded-full px-2 py-[1.5px] text-[11px] leading-tight font-medium ${
                       visuallyChecked ? "opacity-55" : ""
                     }`}
                     style={{
@@ -305,7 +305,7 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
                 onClick={() => onSelect(task.id)}
                 title="编辑"
                 aria-label="编辑"
-                className="apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
+                className="m3-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)] cursor-pointer"
               >
                 <Pencil className="h-3.5 w-3.5" strokeWidth={1.85} />
               </button>
@@ -318,7 +318,7 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
                     title="延期"
                     aria-label="延期"
                     aria-expanded={postponeOpen}
-                    className={`apple-press flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                    className={`m3-press flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
                       postponeOpen
                         ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                         : "text-[var(--ink-muted)] hover:bg-[var(--surface-tonal)] hover:text-[var(--ink-primary)]"
@@ -328,7 +328,7 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
                   </button>
 
                   {postponeOpen && (
-                    <div className="ui-popover-enter absolute top-full right-0 z-30 mt-1.5 w-[118px] rounded-[16px] border border-[var(--widget-edge)] bg-[var(--surface-card)] p-1.5 shadow-[var(--shadow-dialog)]">
+                    <div className="ui-popover-enter absolute top-full right-0 z-30 mt-1.5 w-[118px] rounded-[var(--radius-md)] border border-[var(--widget-edge)] bg-[var(--surface-card)] p-1.5 shadow-[var(--shadow-dialog)]">
                       {POSTPONE_OPTIONS.map((opt) => (
                         <button
                           key={opt.preset}
@@ -337,7 +337,7 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
                             setPostponeOpen(false);
                             onPostpone(task, opt.preset);
                           }}
-                          className="apple-press flex w-full items-center rounded-[10px] px-2.5 py-1.5 text-left text-[12px] font-[500] text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] hover:text-[var(--accent-ink)] cursor-pointer"
+                          className="m3-press flex w-full items-center rounded-[var(--radius-sm)] px-2.5 py-1.5 text-left text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-tonal)] hover:text-[var(--accent-ink)] cursor-pointer"
                         >
                           {opt.label}
                         </button>
@@ -352,7 +352,7 @@ export const TaskActionCard: React.FC<TaskActionCardProps> = ({
                 onClick={() => onDelete(task)}
                 title="删除"
                 aria-label="删除"
-                className="apple-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                className="m3-press flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
               </button>

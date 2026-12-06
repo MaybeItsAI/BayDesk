@@ -127,7 +127,7 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
           return (
             <div
               key={c.tempId}
-              className={`rounded-[18px] p-3.5 transition-colors ${
+              className={`rounded-[var(--radius-lg)] p-3.5 transition-colors ${
                 included
                   ? "bg-[var(--surface-subtle)]"
                   : "bg-[var(--surface-subtle)]/50 opacity-55"
@@ -174,7 +174,7 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
                     }
                     className={`m3-press flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full border-[1.75px] transition-colors cursor-pointer ${
                       included
-                        ? "border-[var(--accent)] bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
                         : "border-[var(--border-strong)] bg-[var(--surface-card)]"
                     }`}
                     aria-label={included ? "取消勾选" : "勾选加入"}
@@ -185,7 +185,7 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
               </div>
 
               {hasSuggested && kind === "task" && (
-                <div className="mt-2.5 space-y-2 rounded-[14px] bg-[var(--surface-primary-container)]/70 p-2.5 text-[var(--surface-primary-on-container)]">
+                <div className="mt-2.5 space-y-2 rounded-[var(--radius-md)] bg-[var(--surface-primary-container)]/70 p-2.5 text-[var(--surface-primary-on-container)]">
                   <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold">
                     <span className="inline-flex items-center gap-1.5">
                       <BookOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
@@ -223,14 +223,14 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
               )}
 
               {c.draft.validationWarnings.length > 0 && (
-                <div className="mt-2 flex items-start gap-1.5 rounded-[12px] bg-[var(--tone-amber-bg)] px-3 py-1.5 text-[11.5px] text-[var(--tone-amber-ink)]">
+                <div className="mt-2 flex items-start gap-1.5 rounded-[var(--radius-sm)] bg-[var(--tone-amber-bg)] px-3 py-1.5 text-[11.5px] text-[var(--tone-amber-ink)]">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                   <span>{c.draft.validationWarnings[0]}</span>
                 </div>
               )}
 
               {matched && (
-                <div className="mt-2.5 space-y-2 rounded-[14px] bg-[var(--tone-amber-bg)]/85 p-2.5">
+                <div className="mt-2.5 space-y-2 rounded-[var(--radius-md)] bg-[var(--tone-amber-bg)]/85 p-2.5">
                   <div className="flex items-start gap-1.5 text-[12px] text-[var(--tone-amber-ink)]">
                     <GitMerge className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                     <span>{matched.reason}</span>
@@ -251,7 +251,7 @@ export const NoticeCandidatesPanel: React.FC<NoticeCandidatesPanelProps> = ({
                         }
                         className={`m3-press h-7 rounded-full px-3 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                           action === opt.value
-                            ? "bg-[var(--accent)] text-white dark:text-[#0b1830]"
+                            ? "bg-[var(--accent)] text-[var(--on-accent)]"
                             : "bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                         }`}
                       >

@@ -84,7 +84,7 @@ export const WorkloadPluginGridCard: React.FC<WorkloadGridCardProps> = ({
                 {spanDays <= 7 && (
                   <span
                     style={{ color: "var(--surface-tertiary-muted)" }}
-                    className={`tabular-nums h-3.5 text-[10.5px] leading-none font-bold transition-opacity ${
+                    className={`tabular-nums h-3.5 text-[11px] leading-none font-bold transition-opacity ${
                       cell.count > 0
                         ? "opacity-90"
                         : "opacity-0 group-hover:opacity-65"
@@ -128,7 +128,7 @@ export const WorkloadPluginGridCard: React.FC<WorkloadGridCardProps> = ({
               <span
                 className={`tabular-nums flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold transition-colors ${
                   cell.isToday
-                    ? "bg-[var(--surface-tertiary-accent)] text-white dark:text-[#0c261b]"
+                    ? "bg-[var(--surface-tertiary-accent)] text-[var(--on-tertiary-accent)]"
                     : "opacity-70 hover:opacity-100"
                 }`}
               >
@@ -180,7 +180,7 @@ export const WorkloadPluginWorkspaceView: React.FC<WorkloadWorkspaceViewProps> =
 
   return (
     <div key="workload" className={`${enterClassName} flex min-h-0 flex-1 flex-col gap-4`}>
-      <div className="m3-card-tertiary shrink-0 rounded-[22px] p-4.5">
+      <div className="m3-card-tertiary shrink-0 rounded-[var(--radius-lg)] p-4.5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2">
             <span className="tabular-nums text-[28px] leading-none font-bold tracking-[-0.04em]">
@@ -230,7 +230,7 @@ export const WorkloadPluginWorkspaceView: React.FC<WorkloadWorkspaceViewProps> =
                 onClick={() => setPickedDayKey(day.dateKey)}
                 onDoubleClick={() => actions.openScheduleDay(day.dateKey)}
                 title={`${day.dateKey}（周${day.weekdayLabel}）：${day.count} 项`}
-                className={`m3-press flex flex-col items-center justify-end gap-1.5 rounded-[14px] px-1 py-2 cursor-pointer ${
+                className={`m3-press flex flex-col items-center justify-end gap-1.5 rounded-[var(--radius-md)] px-1 py-2 cursor-pointer ${
                   selected
                     ? "bg-white/65 ring-1.5 ring-[var(--surface-tertiary-accent)] dark:bg-black/30"
                     : "hover:bg-white/35 dark:hover:bg-black/20"
@@ -258,7 +258,7 @@ export const WorkloadPluginWorkspaceView: React.FC<WorkloadWorkspaceViewProps> =
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col rounded-[20px] bg-[var(--surface-subtle)] p-4">
+      <div className="flex min-h-0 flex-1 flex-col rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-4">
         <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
           <span className="tabular-nums text-[13px] font-semibold text-[var(--ink-primary)]">
             {pickedDayKey ?? workloadDays[0]?.dateKey} 截止事项（{pickedDayTasks.length}）
@@ -286,7 +286,7 @@ export const WorkloadPluginWorkspaceView: React.FC<WorkloadWorkspaceViewProps> =
                 key={t.id}
                 type="button"
                 onClick={() => actions.openTask(t.id)}
-                className="flex w-full items-center justify-between gap-2 rounded-[14px] bg-[var(--surface-card)] px-3.5 py-2.5 text-left shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)] cursor-pointer"
+                className="m3-list-row flex w-full items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--surface-card)] px-3.5 text-left shadow-[var(--shadow-xs)] hover:bg-[var(--surface-tonal)] cursor-pointer"
               >
                 <span className="truncate text-[13px] font-medium text-[var(--ink-primary)]">
                   {t.title}

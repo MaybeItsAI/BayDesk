@@ -414,7 +414,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                             transition:
                               "transform 280ms var(--motion-spring-crisp)",
                           }}
-                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] group-hover:scale-[1.08]"
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-md)] group-hover:scale-[1.08]"
                         >
                           <CourseIconGlyph
                             iconKey={item.iconKey}
@@ -483,7 +483,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                     )}
 
                     {!manageMode && item.nextTask && nextCountdown && (
-                      <div className="mt-3.5 rounded-[16px] bg-[var(--surface-tonal)]/75 px-3.5 py-2.5">
+                      <div className="mt-3.5 rounded-[var(--radius-md)] bg-[var(--surface-tonal)]/75 px-3.5 py-2.5">
                         <div className="flex items-center justify-between gap-2 text-[11px]">
                           <span className="text-[var(--ink-muted)]">近期</span>
                           <span
@@ -644,7 +644,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
               <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
             </button>
 
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-white/65 text-current dark:bg-black/25">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-white/65 text-current dark:bg-black/25">
               <CourseIconGlyph iconKey={activeIconKey} className="h-5 w-5" strokeWidth={2} />
             </span>
 
@@ -736,11 +736,11 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
           </div>
 
           {courseTasks.length === 0 ? (
-            <div className="rounded-[18px] bg-[var(--surface-tonal)]/55 py-12 text-center text-[13px] text-[var(--ink-muted)]">
+            <div className="rounded-[var(--radius-lg)] bg-[var(--surface-tonal)]/55 py-12 text-center text-[13px] text-[var(--ink-muted)]">
               暂无待办
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="m3-list-stack">
               {courseTasks.map((task) => {
                 const done = task.status === "completed";
                 const phase = exitingIds[task.id];
@@ -764,7 +764,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                             onSelectTask(task.id);
                           }
                         }}
-                        className={`flex items-center justify-between gap-3 rounded-[16px] px-3.5 py-2.5 transition-all cursor-pointer ${
+                        className={`m3-list-row flex items-center justify-between gap-3 rounded-[var(--radius-md)] px-3.5 transition-all cursor-pointer ${
                           selected
                             ? "bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/40"
                             : "bg-[var(--surface-tonal)]/75 hover:bg-[var(--surface-tonal)]"
@@ -777,7 +777,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                             aria-label={visuallyChecked ? "标为未完成" : "标为已完成"}
                             className={`m3-press flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full border-[1.75px] transition-colors cursor-pointer ${
                               visuallyChecked
-                                ? "todo-check-pop border-[var(--accent)] bg-[var(--accent)] text-white"
+                                ? "todo-check-pop border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
                                 : "border-[var(--border-strong)] bg-[var(--surface-card)] hover:border-[var(--accent)]"
                             }`}
                           >
@@ -803,7 +803,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                                 return (
                                   <span
                                     key={tagName}
-                                    className="rounded-full px-2 py-[0.5px] text-[10.5px] font-[540]"
+                                    className="rounded-full px-2 py-[0.5px] text-[11px] font-medium"
                                     style={{ backgroundColor: tagTone.bg, color: tagTone.ink }}
                                   >
                                     {tagName}
@@ -853,15 +853,15 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
           </div>
 
           {courseFiles.length === 0 ? (
-            <div className="rounded-[18px] bg-[var(--surface-tonal)]/55 py-12 text-center text-[12.5px] text-[var(--ink-muted)]">
+            <div className="rounded-[var(--radius-lg)] bg-[var(--surface-tonal)]/55 py-12 text-center text-[12.5px] text-[var(--ink-muted)]">
               拖入文件
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="m3-list-stack">
               {courseFiles.map((file) => (
                 <div
                   key={file.id}
-                  className="tonal-tile group flex items-center justify-between gap-2 px-3 py-2"
+                  className="tonal-tile m3-list-row-sm group flex items-center justify-between gap-2 px-3"
                 >
                   <button
                     type="button"
@@ -870,17 +870,17 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
                   >
                     <span
                       style={{ backgroundColor: tonal.bg, color: tonal.ink }}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px]"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
                     >
                       <FileText className="h-3.5 w-3.5" strokeWidth={1.9} />
                     </span>
-                    <span className="truncate text-[13px] font-[520] text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
+                    <span className="truncate text-[13px] font-medium text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
                       {file.suggestedName}
                     </span>
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1">
-                    <span className="rounded-full bg-[var(--surface-card)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--ink-muted)]">
+                    <span className="rounded-full bg-[var(--surface-card)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
                       {FILE_TYPE_LABELS[file.fileType]}
                     </span>
                     {file.targetPath && (
@@ -903,7 +903,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
 
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-slate-950/20 backdrop-blur-[3px]">
-          <div className="ui-sheet-dialog flex flex-col items-center rounded-[28px] px-10 py-8" data-visible="true">
+          <div className="ui-sheet-dialog flex flex-col items-center rounded-[var(--radius-xl)] px-10 py-8" data-visible="true">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]">
               <FileUp className="h-6 w-6" strokeWidth={1.9} />
             </div>

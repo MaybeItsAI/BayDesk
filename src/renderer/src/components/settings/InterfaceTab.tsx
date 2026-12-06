@@ -5,6 +5,7 @@ import type {
   DensityPreference,
   UiPreferences,
 } from "../../lib/preferences";
+import { M3FilterChip, M3Switch } from "../M3Controls";
 import type { ToastFn } from "./shared";
 
 interface InterfaceTabProps {
@@ -70,11 +71,13 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
         <div className="text-[13.5px] font-[520] text-[var(--ink-primary)]">
           启动默认页
         </div>
-        <div className="ui-segmented">
+        <div className="ui-segmented" role="tablist" aria-label="启动默认页">
           {DEFAULT_NAV_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               type="button"
+              role="tab"
+              aria-selected={prefs.defaultNav === opt.value}
               onClick={() => onChangePrefs({ defaultNav: opt.value })}
               className={`h-[28px] rounded-full px-3 text-[12px] font-semibold transition-all cursor-pointer ${
                 prefs.defaultNav === opt.value
@@ -93,11 +96,13 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
         <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           列表密度
         </div>
-        <div className="ui-segmented">
+        <div className="ui-segmented" role="tablist" aria-label="列表密度">
           {DENSITY_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               type="button"
+              role="tab"
+              aria-selected={prefs.density === opt.value}
               onClick={() => onChangePrefs({ density: opt.value })}
               className={`h-[28px] rounded-full px-3.5 text-[12px] font-semibold transition-all cursor-pointer ${
                 prefs.density === opt.value
@@ -117,21 +122,11 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
           <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
             DDL 系统提醒
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={remindersEnabled}
-            onClick={toggleReminders}
-            className={`relative inline-flex h-[26px] w-[44px] shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-              remindersEnabled ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]"
-            }`}
-          >
-            <span
-              className={`inline-block h-[18px] w-[18px] rounded-full bg-white shadow-xs transition-transform ${
-                remindersEnabled ? "translate-x-[22px]" : "translate-x-[4px]"
-              }`}
-            />
-          </button>
+          <M3Switch
+            checked={remindersEnabled}
+            onChange={() => void toggleReminders()}
+            ariaLabel="切换 DDL 系统提醒"
+          />
         </div>
 
         {remindersEnabled && (
@@ -139,18 +134,15 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
             {REMIND_PRESETS.map((opt) => {
               const active = defaultRemindMinutes.includes(opt.minutes);
               return (
-                <button
+                <M3FilterChip
                   key={opt.minutes}
-                  type="button"
-                  onClick={() => toggleDefaultRemindMinute(opt.minutes)}
-                  className={`m3-press h-8 rounded-full px-3 text-[12px] font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
-                      : "bg-[var(--surface-tonal)] text-[var(--ink-muted)] hover:bg-[var(--surface-tonal-hover)] hover:text-[var(--ink-primary)]"
-                  }`}
+                  selected={active}
+                  showCheck
+                  size="sm"
+                  onClick={() => void toggleDefaultRemindMinute(opt.minutes)}
                 >
                   {opt.label}
-                </button>
+                </M3FilterChip>
               );
             })}
           </div>
@@ -162,21 +154,11 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
         <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           开机自动启动
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={openAtLogin}
-          onClick={toggleOpenAtLogin}
-          className={`relative inline-flex h-[26px] w-[44px] shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-            openAtLogin ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]"
-          }`}
-        >
-          <span
-            className={`inline-block h-[18px] w-[18px] rounded-full bg-white shadow-xs transition-transform ${
-              openAtLogin ? "translate-x-[22px]" : "translate-x-[4px]"
-            }`}
-          />
-        </button>
+        <M3Switch
+          checked={openAtLogin}
+          onChange={() => void toggleOpenAtLogin()}
+          ariaLabel="切换开机自动启动"
+        />
       </div>
     </div>
   );

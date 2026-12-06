@@ -160,9 +160,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       className="ui-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/25 p-5"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="设置"
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog flex h-[576px] max-h-[88vh] w-full max-w-[800px] overflow-hidden rounded-[28px]"
+        className="ui-sheet-dialog flex h-[576px] max-h-[88vh] w-full max-w-[800px] overflow-hidden rounded-[var(--radius-xl)]"
       >
         {/* Left Settings Navigation Rail */}
         <aside className="flex w-[184px] shrink-0 flex-col bg-[var(--sidebar-bg)] p-3.5 select-none">

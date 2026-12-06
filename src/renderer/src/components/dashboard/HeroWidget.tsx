@@ -427,7 +427,7 @@ export const HeroWidget: React.FC<HeroWidgetProps> = ({
             onClick={handleSubmit}
             aria-label="AI 解析"
             title="AI 解析 (Enter)"
-            className="m3-press flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:bg-[var(--surface-tonal)] disabled:text-[var(--ink-faint)] dark:text-[#0b1830] dark:disabled:text-[var(--ink-faint)] cursor-pointer disabled:cursor-default"
+            className="m3-press flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] disabled:bg-[var(--surface-tonal)] disabled:text-[var(--ink-faint)] cursor-pointer disabled:cursor-default"
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
@@ -483,8 +483,9 @@ export const CandidatesDialog: React.FC<{
     >
       <div
         role="dialog"
+        aria-modal="true"
         aria-label="AI 识别结果"
-        className="ui-dialog flex max-h-[82vh] w-full max-w-[500px] flex-col rounded-[28px] p-6"
+        className="ui-dialog flex max-h-[82vh] w-full max-w-[500px] flex-col rounded-[var(--radius-xl)] p-6"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">

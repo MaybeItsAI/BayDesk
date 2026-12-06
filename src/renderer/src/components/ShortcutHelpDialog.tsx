@@ -57,7 +57,7 @@ export const ShortcutHelpDialog: React.FC<ShortcutHelpDialogProps> = ({
         aria-label="键盘快捷键"
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog flex max-h-[80vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[28px]"
+        className="ui-sheet-dialog flex max-h-[80vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[var(--radius-xl)]"
       >
         <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-6 select-none">
           <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
@@ -77,7 +77,7 @@ export const ShortcutHelpDialog: React.FC<ShortcutHelpDialogProps> = ({
           {rows.map((row) => (
             <div
               key={row.label}
-              className="flex items-center justify-between gap-4 rounded-[12px] px-3 py-2"
+              className="flex items-center justify-between gap-4 rounded-[var(--radius-sm)] px-3 py-2"
             >
               <span className="truncate text-[13px] font-medium text-[var(--ink-secondary)]">
                 {row.label}

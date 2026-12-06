@@ -90,8 +90,8 @@ interface PendingPressState {
   liftTimer: ReturnType<typeof setTimeout> | null;
 }
 
-const CHARGE_START_MS = 45;
-const LONG_PRESS_MS = 220;
+const CHARGE_START_MS = 65;
+const LONG_PRESS_MS = 320;
 const MOVE_CANCEL_PX = 6;
 const EDIT_DRAG_THRESHOLD_PX = 5;
 const NEIGHBOR_DWELL_MS = 175;
@@ -739,7 +739,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
             backgroundSize: `${activeMetrics.stepX}px ${activeMetrics.stepY}px`,
             backgroundPosition: `${activeMetrics.colWidth / 2}px ${activeMetrics.rowHeight / 2}px`,
           }}
-          className={`pointer-events-none absolute inset-0 rounded-[28px] transition-opacity duration-300 ${
+          className={`pointer-events-none absolute inset-0 rounded-[var(--radius-xl)] transition-opacity duration-300 ${
             editMode || isInteracting ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -753,7 +753,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
               height: `${dropGhostPx.height}px`,
               transform: `translate3d(${dropGhostPx.left}px, ${dropGhostPx.top}px, 0)`,
             }}
-            className="freeform-ghost pointer-events-none absolute top-0 left-0 z-10 rounded-[28px] border-2 border-dashed border-[var(--accent)]/45 bg-[var(--accent-soft)]/50"
+            className="freeform-ghost pointer-events-none absolute top-0 left-0 z-10 rounded-[var(--radius-xl)] border-2 border-dashed border-[var(--accent)]/45 bg-[var(--accent-soft)]/50"
           />
         )}
 
@@ -810,7 +810,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
             >
               <div
                 style={{ "--stagger-i": staggerIndex } as React.CSSProperties}
-                className={`ui-stagger-item h-full w-full overflow-hidden rounded-[28px] transition-shadow duration-200 ${
+                className={`ui-stagger-item h-full w-full overflow-hidden rounded-[var(--radius-xl)] transition-shadow duration-200 ${
                   isLifted ? "native-widget-lifted" : ""
                 }`}
               >
@@ -822,7 +822,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
                 <>
                   <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute -inset-[3px] rounded-[31px] transition-opacity duration-200 ${
+                    className={`pointer-events-none absolute -inset-[3px] rounded-[calc(var(--radius-xl)_+_3px)] transition-opacity duration-200 ${
                       isSelected || isResizing
                         ? "border-2 border-[var(--accent)] opacity-100"
                         : "border border-dashed border-[var(--border-strong)]/65 opacity-80"
@@ -838,7 +838,7 @@ export const FreeformGrid = React.forwardRef<FreeformGridHandle, FreeformGridPro
                         onRemoveItem(item.instanceId);
                       }}
                       aria-label="移除组件"
-                      className="apple-press absolute -top-2.5 -right-2.5 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-sm)] ring-1 ring-[var(--border-default)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
+                      className="m3-press absolute -top-2.5 -right-2.5 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--ink-secondary)] shadow-[var(--shadow-sm)] ring-1 ring-[var(--border-default)] transition-colors hover:bg-[var(--tone-danger-bg)] hover:text-[var(--tone-danger-ink)] cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" strokeWidth={2.2} />
                     </button>

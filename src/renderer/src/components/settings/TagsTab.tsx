@@ -82,7 +82,7 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
       {/* Existing Tags List */}
       <div className="space-y-2">
         {tagDrafts.length === 0 ? (
-          <div className="rounded-[18px] bg-[var(--surface-subtle)] py-7 text-center text-[13px] text-[var(--ink-muted)]">
+          <div className="rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] py-7 text-center text-[13px] text-[var(--ink-muted)]">
             暂无标签，请在下方添加
           </div>
         ) : (
@@ -91,7 +91,7 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
             return (
               <div
                 key={tag.id}
-                className="flex items-center gap-2.5 rounded-[16px] bg-[var(--surface-subtle)] p-2.5"
+                className="flex items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--surface-subtle)] p-2.5"
               >
                 <button
                   type="button"
@@ -140,7 +140,7 @@ export const TagsTab: React.FC<TagsTabProps> = ({ eventTags, onToast }) => {
       </div>
 
       {/* Add New Tag Form */}
-      <div className="space-y-3 rounded-[20px] bg-[var(--surface-subtle)] p-4">
+      <div className="space-y-3 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[12px] font-[540] text-[var(--ink-secondary)]">
             新增标签

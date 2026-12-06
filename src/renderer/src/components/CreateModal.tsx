@@ -208,13 +208,16 @@ export const CreateModal: React.FC<CreateModalProps> = ({
       className="ui-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/25 p-5"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="新建"
         onClick={(e) => e.stopPropagation()}
         data-visible={presence.visible ? "true" : "false"}
-        className="ui-sheet-dialog flex h-[548px] max-h-[88vh] w-full max-w-[540px] flex-col overflow-hidden rounded-[28px]"
+        className="ui-sheet-dialog flex h-[548px] max-h-[88vh] w-full max-w-[540px] flex-col overflow-hidden rounded-[var(--radius-xl)]"
       >
         {/* Fixed Top Row — Locked Position Across All Tabs */}
         <div className="flex shrink-0 items-center justify-between gap-4 px-6 pt-6 pb-4">
-          <div className="ui-segmented relative grid grid-cols-3">
+          <div className="ui-segmented relative grid grid-cols-3" role="tablist" aria-label="新建方式">
             <span
               aria-hidden="true"
               style={{
@@ -227,6 +230,8 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               <button
                 key={item.key}
                 type="button"
+                role="tab"
+                aria-selected={tab === item.key}
                 onClick={() => handleSelectTab(item.key)}
                 className={`relative z-10 h-[30px] rounded-full px-4 text-[13px] font-semibold transition-colors duration-160 cursor-pointer ${
                   tab === item.key
@@ -254,7 +259,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
           <div key={tab} className={`${tabMotionClass} flex min-h-0 flex-1 flex-col`}>
           {/* Missing API Key Banner (only on AI tabs) */}
           {!hasApiKey && tab !== "manual" && (
-            <div className="mb-3.5 flex shrink-0 items-center justify-between gap-2 rounded-[16px] bg-[var(--tone-amber-bg)] px-4 py-2.5 text-[13px] text-[var(--tone-amber-ink)]">
+            <div className="mb-3.5 flex shrink-0 items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--tone-amber-bg)] px-4 py-2.5 text-[13px] text-[var(--tone-amber-ink)]">
               <span className="font-medium">未配置 API Key</span>
               <button
                 type="button"
@@ -317,7 +322,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                       }
                     }}
                     placeholder="粘贴通知文本、Ctrl+V 截图，或拖入图片"
-                    className={`min-h-[200px] w-full flex-1 resize-none rounded-[20px] border p-4 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none ${
+                    className={`min-h-[200px] w-full flex-1 resize-none rounded-[var(--radius-lg)] border p-4 text-[13.5px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:bg-[var(--surface-canvas)] focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none ${
                       dragging
                         ? "border-[var(--accent)] bg-[var(--accent-soft)]/50"
                         : "border-transparent bg-[var(--surface-tonal)]/75"
@@ -326,7 +331,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
                   {feedback && (
                     <div
-                      className={`flex shrink-0 items-center gap-2 rounded-[16px] px-4 py-2.5 text-[13px] ${
+                      className={`flex shrink-0 items-center gap-2 rounded-[var(--radius-md)] px-4 py-2.5 text-[13px] ${
                         feedback.tone === "err"
                           ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
                           : feedback.tone === "warn"
@@ -404,7 +409,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   }
                 }}
                 onDrop={handleFileDrop}
-                className={`flex flex-1 flex-col items-center justify-center rounded-[22px] border border-dashed px-6 py-10 text-center ${
+                className={`flex flex-1 flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed px-6 py-10 text-center ${
                   dragging
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                     : "border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
@@ -427,7 +432,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               </div>
 
               {feedback && (
-                <div className="flex shrink-0 items-center gap-2 rounded-[16px] bg-[var(--tone-danger-bg)] px-4 py-2.5 text-[13px] text-[var(--tone-danger-ink)]">
+                <div className="flex shrink-0 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--tone-danger-bg)] px-4 py-2.5 text-[13px] text-[var(--tone-danger-ink)]">
                   <ShieldAlert className="h-4 w-4 shrink-0" strokeWidth={1.9} />
                   <span>{feedback.message}</span>
                 </div>

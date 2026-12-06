@@ -247,7 +247,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
     return (
       <div
         key={entry.id}
-        className={`group flex items-center justify-between gap-2 rounded-[14px] px-2.5 py-2 transition-colors ${
+        className={`m3-list-row-sm group flex items-center justify-between gap-2 rounded-[var(--radius-md)] px-2.5 transition-colors ${
           selected
             ? "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
             : "bg-[var(--surface-card)] shadow-[var(--shadow-xs)] hover:bg-[var(--surface-card)]/85"
@@ -295,7 +295,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
               onClick={() => onToggleInProgress(entry.task!, true)}
               title="开始专注"
               aria-label={`开始 ${entry.title}`}
-              className="m3-press hidden h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] hover:bg-[var(--accent)] hover:text-white group-hover:flex cursor-pointer"
+              className="m3-press hidden h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)] group-hover:flex group-focus-within:flex cursor-pointer"
             >
               <Play className="h-2.5 w-2.5 fill-current" />
             </button>
@@ -321,7 +321,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
     return (
       <div
         key={entry.id}
-        className={`group rounded-[14px] px-3 py-2 transition-colors ${
+        className={`m3-list-row-sm group rounded-[var(--radius-md)] px-3 transition-colors ${
           selected
             ? "bg-[var(--accent-soft-strong)] ring-1.5 ring-[var(--accent)]"
             : "bg-[var(--surface-primary-container)] text-[var(--surface-primary-on-container)]"
@@ -334,7 +334,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
                 type="button"
                 onClick={() => onToggleComplete(entry.task!)}
                 aria-label={`完成 ${entry.title}`}
-                className="m3-press flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.75px] border-[var(--accent)] bg-[var(--surface-card)]/70 text-transparent hover:bg-[var(--accent)] hover:text-white cursor-pointer"
+                className="m3-press flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.75px] border-[var(--accent)] bg-[var(--surface-card)]/70 text-transparent hover:bg-[var(--accent)] hover:text-[var(--on-accent)] cursor-pointer"
               >
                 <Check className="h-3 w-3" strokeWidth={2.8} />
               </button>
@@ -362,7 +362,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
                 onClick={() => onToggleInProgress(entry.task!, false)}
                 title="暂停"
                 aria-label="暂停"
-                className="m3-press hidden h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-card)]/75 text-[var(--surface-primary-on-container)] hover:bg-[var(--surface-card)] group-hover:flex cursor-pointer"
+                className="m3-press hidden h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-card)]/75 text-[var(--surface-primary-on-container)] hover:bg-[var(--surface-card)] group-hover:flex group-focus-within:flex cursor-pointer"
               >
                 <Pause className="h-2.5 w-2.5" strokeWidth={2.4} />
               </button>
@@ -395,7 +395,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
     return (
       <div
         key={entry.id}
-        className={`flex items-center justify-between gap-2 rounded-[14px] px-2.5 py-2 transition-colors ${
+        className={`m3-list-row-sm flex items-center justify-between gap-2 rounded-[var(--radius-md)] px-2.5 transition-colors ${
           isOverdue
             ? "bg-[var(--tone-danger-bg)] text-[var(--tone-danger-ink)]"
             : "hover:bg-[var(--surface-tonal)]/60"
@@ -512,6 +512,8 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
       {isNarrow && (
         <div
           data-widget-control="true"
+          role="tablist"
+          aria-label="看板列"
           className="ui-segmented relative mb-3 grid w-full shrink-0 grid-cols-3"
         >
           <span
@@ -526,6 +528,8 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
             <button
               key={lane.key}
               type="button"
+              role="tab"
+              aria-selected={narrowLane === lane.key}
               onClick={() => setNarrowLane(lane.key)}
               className={`relative z-10 flex h-[28px] items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
                 narrowLane === lane.key
@@ -553,7 +557,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
       {isNarrow ? (
         <div
           data-no-drag="true"
-          className="flex min-h-0 flex-1 flex-col rounded-[20px] bg-[var(--surface-subtle)] p-2.5"
+          className="flex min-h-0 flex-1 flex-col rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-2.5"
         >
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
             {currentNarrowLane.items.map(currentNarrowLane.render)}
@@ -564,7 +568,7 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
           {lanes.map((lane) => (
             <div
               key={lane.key}
-              className="flex min-h-0 flex-col rounded-[20px] bg-[var(--surface-subtle)] p-2.5"
+              className="flex min-h-0 flex-col rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-2.5"
             >
               <div className="mb-2 flex shrink-0 items-center justify-between px-1">
                 <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-secondary)]">
