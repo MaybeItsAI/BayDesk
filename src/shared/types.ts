@@ -108,21 +108,6 @@ export interface ArchiveRecord {
   undoneAt?: string;
 }
 
-export interface ProfileField {
-  id: string;
-  key: string;
-  label: string;
-  value: string;
-  sensitive?: boolean;
-}
-
-export interface LocalTemplate {
-  id: string;
-  name: string;
-  category: string;
-  body: string;
-}
-
 export interface CourseScheduleItem {
   id: string;
   course: string;
@@ -232,14 +217,13 @@ export interface AppSettings {
   remindersEnabled?: boolean;
   defaultRemindMinutes?: number[];
   openAtLogin?: boolean;
+  autoCheckUpdates?: boolean;
   inboxWatch?: InboxWatchSettings;
 }
 
 export interface AppStateSnapshot {
   tasks: TaskItem[];
   archives: ArchiveRecord[];
-  profileFields: ProfileField[];
-  templates: LocalTemplate[];
   timetable?: CourseScheduleItem[];
   notes?: ScratchpadNote[];
   inboxItems?: InboxCandidate[];
@@ -365,12 +349,40 @@ export interface BackupResult {
   error?: string;
 }
 
+export interface UpdateAssetInfo {
+  name: string;
+  downloadUrl: string;
+  sizeBytes: number;
+}
+
 export interface UpdateCheckResult {
   ok: boolean;
   currentVersion: string;
   latestVersion?: string;
   hasUpdate?: boolean;
   releaseUrl?: string;
+  releaseNotes?: string;
   publishedAt?: string;
+  asset?: UpdateAssetInfo | null;
+  canAutoInstall?: boolean;
   message: string;
+}
+
+export type UpdateDownloadPhase =
+  | "idle"
+  | "downloading"
+  | "downloaded"
+  | "installing"
+  | "error";
+
+export interface UpdateDownloadStatus {
+  phase: UpdateDownloadPhase;
+  version?: string;
+  fileName?: string;
+  filePath?: string;
+  receivedBytes?: number;
+  totalBytes?: number;
+  percent?: number;
+  canAutoInstall?: boolean;
+  error?: string;
 }

@@ -1,7 +1,7 @@
 {
   "name": "baydesk",
-  "version": "0.1.0",
-  "description": "BayDesk — 跨平台大学生桌面智能效率看板（DDL 看板 + 文件自动归档 + 本地隐私资料卡片）",
+  "version": "1.0.0",
+  "description": "BayDesk — 面向 GBUer 的 Agentic 校园看板（通知识别 + DDL 日程 + 文件自动归档）",
   "main": "./out/main/index.js",
   "author": "BayDesk Team (GBU)",
   "license": "MIT",

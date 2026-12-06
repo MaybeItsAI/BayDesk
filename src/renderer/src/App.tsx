@@ -16,7 +16,12 @@ import {
   X,
 } from "lucide-react";
 import { isLocalAiEndpoint } from "../../shared/aiEndpoint";
-import type { AppStateSnapshot, TaskItem } from "../../shared/types";
+import type {
+  AppStateSnapshot,
+  TaskItem,
+  UpdateCheckResult,
+  UpdateDownloadStatus,
+} from "../../shared/types";
 import { CreateModal, type CreateModalTab } from "./components/CreateModal";
 import { QuickLauncher } from "./components/QuickLauncher";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
@@ -122,6 +127,12 @@ export default function App() {
   const [theme, setTheme] = useState<ThemePreference>(() => loadThemePreference());
   const [isMaximized, setIsMaximized] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const [updateDownload, setUpdateDownload] = useState<UpdateDownloadStatus>({
+    phase: "idle",
+  });
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const autoCheckedUpdateRef = useRef(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -212,6 +223,7 @@ export default function App() {
     window.baydesk.isWindowMaximized().then(setIsMaximized);
     const unsubState = window.baydesk.onStateChanged(setState);
     const unsubMax = window.baydesk.onWindowMaximizedChanged(setIsMaximized);
+    const unsubUpdate = window.baydesk.onUpdateStatus(setUpdateDownload);
     const unsubFocusTask = window.baydesk.onFocusTask((taskId) => {
       setNav((cur) => (cur === "schedule" || cur === "courses" ? cur : "overview"));
       setSelectedTaskId(taskId);
@@ -233,10 +245,79 @@ export default function App() {
     return () => {
       unsubState();
       unsubMax();
+      unsubUpdate();
       unsubFocusTask();
       unsubFocusNav();
     };
   }, [isLauncher]);
+
+  async function handleCheckUpdate(silent = false): Promise<UpdateCheckResult | null> {
+    if (checkingUpdate) return null;
+    setCheckingUpdate(true);
+    try {
+      const res = await window.baydesk.checkUpdate();
+      setUpdateInfo(res);
+      if (res.ok && res.hasUpdate && res.latestVersion) {
+        showToast(`发现新版本 v${res.latestVersion}`, "success", {
+          label: "查看更新",
+          onClick: () => openSettings("interface"),
+        });
+      } else if (!silent) {
+        showToast(res.message, res.ok ? "success" : "warn");
+      }
+      return res;
+    } catch {
+      if (!silent) {
+        showToast("检查更新失败，请稍后重试", "error");
+      }
+      return null;
+    } finally {
+      setCheckingUpdate(false);
+    }
+  }
+
+  async function handleDownloadUpdate() {
+    if (!updateInfo?.hasUpdate || !updateInfo.latestVersion) return;
+    if (!updateInfo.asset) {
+      await window.baydesk.openExternalUrl(
+        updateInfo.releaseUrl || "https://github.com/MaybeItsAI/BayDesk/releases"
+      );
+      return;
+    }
+    const status = await window.baydesk.downloadUpdate({
+      version: updateInfo.latestVersion,
+      asset: updateInfo.asset,
+      canAutoInstall: updateInfo.canAutoInstall,
+    });
+    setUpdateDownload(status);
+    if (status.phase === "downloaded") {
+      showToast(`v${updateInfo.latestVersion} 已下载完成`, "success", {
+        label: status.canAutoInstall ? "安装并重启" : "打开安装包",
+        onClick: () => void handleInstallUpdate(),
+      });
+    } else if (status.phase === "error" && status.error) {
+      showToast(status.error, "warn");
+    }
+  }
+
+  async function handleInstallUpdate() {
+    const res = await window.baydesk.installUpdate();
+    if (!res.ok) {
+      showToast(res.error ?? "启动安装包失败", "error");
+    } else if (!res.launchedInstaller) {
+      showToast("已打开安装包", "success");
+    }
+  }
+
+  useEffect(() => {
+    if (isLauncher || !state || autoCheckedUpdateRef.current) return;
+    if (state.settings.autoCheckUpdates === false) return;
+    autoCheckedUpdateRef.current = true;
+    const timer = setTimeout(() => {
+      void handleCheckUpdate(true);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [isLauncher, state?.settings.autoCheckUpdates]);
 
   function openCreateModal(tab: CreateModalTab = "notice", dateYmd: string | null = null) {
     setCreateModalTab(tab);
@@ -286,18 +367,6 @@ export default function App() {
     if (!state || !selectedTaskId) return null;
     return state.tasks.find((t) => t.id === selectedTaskId) ?? null;
   }, [state, selectedTaskId]);
-
-  const userDisplayName = useMemo(() => {
-    if (!state) return undefined;
-    const f =
-      state.profileFields.find(
-        (x) => x.key === "STUDENT_NAME" && x.value.trim().length > 0
-      ) ??
-      state.profileFields.find(
-        (x) => !x.sensitive && x.label.includes("姓名") && x.value.trim().length > 0
-      );
-    return f?.value.trim();
-  }, [state]);
 
   if (isLauncher) {
     return <QuickLauncher />;
@@ -617,12 +686,15 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => openSettings("appearance")}
-                title="设置"
+                onClick={() => openSettings(updateInfo?.hasUpdate ? "interface" : "appearance")}
+                title={updateInfo?.hasUpdate ? `设置（发现新版本 v${updateInfo.latestVersion}）` : "设置"}
                 aria-label="设置"
-                className="m3-icon-btn h-[38px] w-[38px]"
+                className="m3-icon-btn relative h-[38px] w-[38px]"
               >
                 <Settings className="h-[17px] w-[17px]" strokeWidth={1.9} />
+                {updateInfo?.hasUpdate && (
+                  <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[var(--tone-amber-dot)]" />
+                )}
               </button>
             </div>
 
@@ -687,7 +759,6 @@ export default function App() {
                   state.settings.ai.hasApiKey ||
                   isLocalAiEndpoint(state.settings.ai.baseUrl)
                 }
-                userName={userDisplayName}
                 searchQuery={searchQuery}
                 selectedTaskId={selectedTaskId}
                 gridLayout={uiPrefs.gridLayout}
@@ -801,6 +872,12 @@ export default function App() {
         theme={theme}
         prefs={uiPrefs}
         isMac={isMac}
+        updateInfo={updateInfo}
+        updateDownload={updateDownload}
+        checkingUpdate={checkingUpdate}
+        onCheckUpdate={() => void handleCheckUpdate(false)}
+        onDownloadUpdate={() => void handleDownloadUpdate()}
+        onInstallUpdate={() => void handleInstallUpdate()}
         onClose={() => {
           setSettingsOpen(false);
           setSettingsInitialPluginId(null);

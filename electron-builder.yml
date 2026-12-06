@@ -1,6 +1,10 @@
 appId: edu.gbu.baydesk
 productName: BayDesk
 copyright: Copyright © 2026 BayDesk Team (GBU)
+publish:
+  provider: github
+  owner: MaybeItsAI
+  repo: BayDesk
 directories:
   buildResources: build
   output: dist
@@ -16,10 +20,8 @@ win:
   target:
     - target: nsis
       arch: [x64]
-    - target: portable
-      arch: [x64]
-  artifactName: "${productName}-${version}-win-${arch}-${target}.${ext}"
 nsis:
+  artifactName: "${productName}-${version}-win-${arch}-nsis.${ext}"
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true

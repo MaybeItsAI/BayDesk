@@ -12,7 +12,7 @@
 - **既有大文件（如 `src/main/index.ts`、`SettingsModal.tsx`）**：禁止再往里堆新功能的业务逻辑，改到哪顺手拆哪。
 - **三条物理边界**：
   1. `src/renderer/` 只能通过 `window.baydesk` 调用主进程，严禁引入 `node:*` / `electron` 或 `src/main/*`。
-  2. 隐私资料模块（Chain C）严禁引入 AI 或网络模块；API Key 与插件凭据明文只留在主进程，永不传给渲染进程。
+  2. API Key 与插件凭据明文只留在主进程（经系统 `safeStorage` 加密存储），永不传给渲染进程或导出备份。
   3. 跨功能模块之间不直接改对方内部状态，统一通过 `store` 暴露的方法交互。
 
 ### 2. 零原生编译，按场景务实选依赖

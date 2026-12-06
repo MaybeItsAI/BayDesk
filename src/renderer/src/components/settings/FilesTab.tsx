@@ -10,7 +10,6 @@ interface FilesTabProps {
 
 export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
   const [confirmClear, setConfirmClear] = useState(false);
-  const [includeSensitiveBackup, setIncludeSensitiveBackup] = useState(false);
 
   async function pickArchiveRoot() {
     const res = await window.baydesk.pickArchiveRoot();
@@ -20,9 +19,7 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
   }
 
   async function handleExportBackup() {
-    const res = await window.baydesk.exportBackup({
-      includeSensitiveProfile: includeSensitiveBackup,
-    });
+    const res = await window.baydesk.exportBackup();
     if (res.canceled) return;
     if (res.ok) onToast(res.summary ?? "备份导出成功", "success");
     else onToast(res.error ?? "备份导出失败", "error");
@@ -64,39 +61,28 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
         </button>
       </div>
 
-      <div className="space-y-2.5 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[13.5px] font-[520] text-[var(--ink-primary)]">
-            数据备份与恢复
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportBackup}
-              className="btn-secondary btn-sm"
-            >
-              <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
-              <span>导出备份</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleImportBackup}
-              className="btn-secondary btn-sm"
-            >
-              <Upload className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
-              <span>恢复备份</span>
-            </button>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div className="text-[13.5px] font-[520] text-[var(--ink-primary)]">
+          数据备份与恢复
         </div>
-        <label className="inline-flex items-center gap-2 text-[12px] text-[var(--ink-secondary)] cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={includeSensitiveBackup}
-            onChange={(e) => setIncludeSensitiveBackup(e.target.checked)}
-            className="rounded accent-[var(--accent)]"
-          />
-          <span>包含敏感字段</span>
-        </label>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportBackup}
+            className="btn-secondary btn-sm"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
+            <span>导出备份</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleImportBackup}
+            className="btn-secondary btn-sm"
+          >
+            <Upload className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />
+            <span>恢复备份</span>
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-4">

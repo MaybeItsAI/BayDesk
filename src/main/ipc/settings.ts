@@ -184,6 +184,12 @@ export function registerSettingsIpcHandlers(ctx: IpcContext): void {
     }
   });
 
+  ipcMain.handle("settings:setAutoCheckUpdates", (_e, enabled: boolean) => {
+    ctx.store.setAutoCheckUpdates(Boolean(enabled));
+    ctx.windows.broadcastState();
+    return ctx.store.getSnapshot().settings;
+  });
+
   ipcMain.handle(
     "settings:updateInboxWatch",
     (_e, patch: Partial<InboxWatchSettings>) => {

@@ -16,7 +16,12 @@ import {
 import { parseIcsContent, parseTextSchedule } from "../src/main/scheduleParser.ts";
 import { BayDeskStore, type SecretCipher } from "../src/main/store.ts";
 import { matchExistingTask } from "../src/main/taskMatcher.ts";
-import { compareSemver } from "../src/main/updateChecker.ts";
+import {
+  checkLatestGithubRelease,
+  compareSemver,
+  isTrustedReleaseDownloadUrl,
+  selectReleaseAsset,
+} from "../src/main/updateChecker.ts";
 import {
   buildDailyWorkload,
   buildTimelineBuckets,
@@ -247,35 +252,21 @@ test("ICS exporter respects explicit startDatetime/endDatetime range", () => {
   assert.match(ics, /DTEND;TZID=Asia\/Shanghai:20261210T163000/);
 });
 
-test("backup redacts sensitive profile fields by default, never exports API key, and round-trips", () => {
+test("backup never exports API key and round-trips user tasks and courses", () => {
   const dir = mkdtempSync(join(tmpdir(), "baydesk-backup-"));
   try {
-    const store = new BayDeskStore(dir, NOOP_CIPHER, "0.4.0");
+    const store = new BayDeskStore(dir, NOOP_CIPHER, "1.0.0");
     store.updateAiSettings({ apiKey: "sk-secret-do-not-export-1234567890" });
     store.updateCourses(["线性代数"]);
-    store.saveProfileFields([
-      { id: "pf-name", key: "STUDENT_NAME", label: "姓名", value: "张同学" },
-      { id: "pf-phone", key: "PHONE", label: "电话", value: "13800138000", sensitive: true },
-    ]);
     store.addTask(makeTask("t-b1"));
 
     const backupDefault = createBackupPayload(store.getSnapshot());
     const jsonStr = JSON.stringify(backupDefault);
     assert.equal(jsonStr.includes("sk-secret-do-not-export"), false);
-    assert.equal(jsonStr.includes("13800138000"), false);
-    assert.equal(jsonStr.includes("张同学"), true);
 
     const restoredData = parseBackupPayload(jsonStr);
     assert.equal(restoredData.tasks.length, 1);
     assert.deepEqual(restoredData.courses, ["线性代数"]);
-
-    const backupWithSensitive = createBackupPayload(store.getSnapshot(), {
-      includeSensitiveProfile: true,
-    });
-    assert.equal(
-      backupWithSensitive.data.profileFields.find((f) => f.id === "pf-phone")?.value,
-      "13800138000"
-    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -314,10 +305,102 @@ test("compareSemver accurately compares semantic version strings", () => {
   assert.equal(compareSemver("0.2.1", "0.2.10"), -1);
 });
 
-test("Chain C autofill launcher pane strictly excludes AI and network calls", () => {
-  const source = readFileSync(
-    join(process.cwd(), "src/renderer/src/components/launcher/LauncherAutofillPane.tsx"),
-    "utf-8"
+test("updateChecker selects platform assets accurately and validates trusted GitHub URLs", async () => {
+  const assets = [
+    {
+      name: "BayDesk-1.1.0-win-x64-nsis.exe",
+      browser_download_url:
+        "https://github.com/MaybeItsAI/BayDesk/releases/download/v1.1.0/BayDesk-1.1.0-win-x64-nsis.exe",
+      size: 85_000_000,
+    },
+    {
+      name: "BayDesk-1.1.0-win-x64-portable.exe",
+      browser_download_url:
+        "https://github.com/MaybeItsAI/BayDesk/releases/download/v1.1.0/BayDesk-1.1.0-win-x64-portable.exe",
+      size: 84_000_000,
+    },
+    {
+      name: "BayDesk-1.1.0-mac-arm64.dmg",
+      browser_download_url:
+        "https://github.com/MaybeItsAI/BayDesk/releases/download/v1.1.0/BayDesk-1.1.0-mac-arm64.dmg",
+      size: 92_000_000,
+    },
+    {
+      name: "BayDesk-1.1.0-linux-x64.AppImage",
+      browser_download_url:
+        "https://github.com/MaybeItsAI/BayDesk/releases/download/v1.1.0/BayDesk-1.1.0-linux-x64.AppImage",
+      size: 95_000_000,
+    },
+  ];
+
+  const winNsis = selectReleaseAsset(assets, "win32", "x64", false);
+  assert.equal(winNsis.asset?.name, "BayDesk-1.1.0-win-x64-nsis.exe");
+  assert.equal(winNsis.canAutoInstall, true);
+
+  const winPortable = selectReleaseAsset(assets, "win32", "x64", true);
+  assert.equal(winPortable.asset?.name, "BayDesk-1.1.0-win-x64-portable.exe");
+  assert.equal(winPortable.canAutoInstall, false);
+
+  const macArm = selectReleaseAsset(assets, "darwin", "arm64", false);
+  assert.equal(macArm.asset?.name, "BayDesk-1.1.0-mac-arm64.dmg");
+  assert.equal(macArm.canAutoInstall, false);
+
+  const linuxPkg = selectReleaseAsset(assets, "linux", "x64", false);
+  assert.equal(linuxPkg.asset?.name, "BayDesk-1.1.0-linux-x64.AppImage");
+  assert.equal(linuxPkg.canAutoInstall, false);
+
+  assert.equal(
+    isTrustedReleaseDownloadUrl(
+      "https://github.com/MaybeItsAI/BayDesk/releases/download/v1.1.0/BayDesk-1.1.0-win-x64-nsis.exe"
+    ),
+    true
   );
-  assert.doesNotMatch(source, /analyzeNotice|fetch\(|https?:\/\//);
+  assert.equal(
+    isTrustedReleaseDownloadUrl("https://evil.example.com/BayDesk-1.1.0.exe"),
+    false
+  );
+
+  const mockFetch = (async () =>
+    new Response(
+      JSON.stringify({
+        tag_name: "v1.1.0",
+        html_url: "https://github.com/MaybeItsAI/BayDesk/releases/tag/v1.1.0",
+        published_at: "2026-12-10T08:00:00Z",
+        body: "修复若干问题",
+        assets,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    )) as unknown as typeof fetch;
+
+  const res = await checkLatestGithubRelease("1.0.0", "MaybeItsAI/BayDesk", {
+    platform: "win32",
+    arch: "x64",
+    isPortable: false,
+    fetchFn: mockFetch,
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.hasUpdate, true);
+  assert.equal(res.latestVersion, "1.1.0");
+  assert.equal(res.asset?.name, "BayDesk-1.1.0-win-x64-nsis.exe");
+  assert.equal(res.canAutoInstall, true);
+});
+
+test("BayDeskStore defaults autoCheckUpdates to true and persists updates", () => {
+  const dir = mkdtempSync(join(tmpdir(), "baydesk-update-pref-"));
+  const cipher: SecretCipher = {
+    isAvailable: () => false,
+    encrypt: (v) => v,
+    decrypt: (v) => v,
+  };
+  try {
+    const store = new BayDeskStore(dir, cipher, "1.0.0");
+    assert.equal(store.getSnapshot().settings.autoCheckUpdates, true);
+    store.setAutoCheckUpdates(false);
+    assert.equal(store.getSnapshot().settings.autoCheckUpdates, false);
+
+    const reloaded = new BayDeskStore(dir, cipher, "1.0.0");
+    assert.equal(reloaded.getSnapshot().settings.autoCheckUpdates, false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -4,8 +4,6 @@ import type {
   CourseMeta,
   CourseScheduleItem,
   EventTag,
-  LocalTemplate,
-  ProfileField,
   ScratchpadNote,
   TaskItem,
 } from "../shared/types";
@@ -14,46 +12,30 @@ export interface BayDeskBackupPayload {
   format: "baydesk-backup";
   version: 1;
   exportedAt: string;
-  includeSensitiveProfile: boolean;
   data: {
     tasks: TaskItem[];
     archives: ArchiveRecord[];
     courses: string[];
     courseMetas?: Record<string, CourseMeta>;
     eventTags: EventTag[];
-    templates: LocalTemplate[];
     timetable: CourseScheduleItem[];
     notes?: ScratchpadNote[];
-    profileFields: ProfileField[];
   };
 }
 
-export function createBackupPayload(
-  snapshot: AppStateSnapshot,
-  options: { includeSensitiveProfile?: boolean } = {}
-): BayDeskBackupPayload {
-  const includeSensitive = Boolean(options.includeSensitiveProfile);
-  const profileFields: ProfileField[] = snapshot.profileFields.map((field) =>
-    field.sensitive && !includeSensitive
-      ? { ...field, value: "" }
-      : { ...field }
-  );
-
+export function createBackupPayload(snapshot: AppStateSnapshot): BayDeskBackupPayload {
   return {
     format: "baydesk-backup",
     version: 1,
     exportedAt: new Date().toISOString(),
-    includeSensitiveProfile: includeSensitive,
     data: {
       tasks: snapshot.tasks,
       archives: snapshot.archives,
       courses: snapshot.settings.courses,
       courseMetas: snapshot.settings.courseMetas ?? {},
       eventTags: snapshot.settings.eventTags,
-      templates: snapshot.templates,
       timetable: snapshot.timetable ?? [],
       notes: snapshot.notes ?? [],
-      profileFields,
     },
   };
 }
@@ -87,9 +69,7 @@ export function parseBackupPayload(rawJson: string): BayDeskBackupPayload["data"
         ? (d.courseMetas as Record<string, CourseMeta>)
         : {},
     eventTags: Array.isArray(d.eventTags) ? d.eventTags : [],
-    templates: Array.isArray(d.templates) ? d.templates : [],
     timetable: Array.isArray(d.timetable) ? d.timetable : [],
     notes: Array.isArray(d.notes) ? d.notes : [],
-    profileFields: Array.isArray(d.profileFields) ? d.profileFields : [],
   };
 }

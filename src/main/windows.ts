@@ -8,7 +8,7 @@ import {
   screen,
   type WebContents,
 } from "electron";
-import type { ThemeMode } from "../shared/types";
+import type { ThemeMode, UpdateDownloadStatus } from "../shared/types";
 import type { BayDeskStore } from "./store";
 import {
   getInitialWindowBackground,
@@ -94,6 +94,7 @@ export interface WindowManager {
   closeMainWindow: () => void;
   applyTheme: (theme: ThemeMode) => void;
   broadcastState: () => void;
+  broadcastUpdateStatus: (status: UpdateDownloadStatus) => void;
   withLauncherPickerGuard: <T>(
     sender: WebContents,
     fn: () => Promise<T>
@@ -352,6 +353,12 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
     }
   }
 
+  function broadcastUpdateStatus(status: UpdateDownloadStatus): void {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("baydesk:update-status", status);
+    }
+  }
+
   return {
     initWindows: () => {
       mainWindow = createMainWindow();
@@ -390,6 +397,7 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
     },
     applyTheme,
     broadcastState,
+    broadcastUpdateStatus,
     withLauncherPickerGuard: async <T>(
       sender: WebContents,
       fn: () => Promise<T>

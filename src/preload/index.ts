@@ -17,7 +17,6 @@ import type {
   FileCategory,
   FileIngestResult,
   InboxWatchSettings,
-  LocalTemplate,
   NoticeAttachmentPickResult,
   NoticeImageInput,
   NoticeIngestResult,
@@ -26,13 +25,14 @@ import type {
   PluginOperationResult,
   PluginPanelState,
   PluginSummary,
-  ProfileField,
   ScheduleImportResult,
   ScratchpadNote,
   TaskItem,
   ThemeMode,
   UndoArchiveResult,
+  UpdateAssetInfo,
   UpdateCheckResult,
+  UpdateDownloadStatus,
   UpsertNotePayload,
 } from "../shared/types";
 
@@ -99,19 +99,27 @@ export interface BayDeskApi {
   dismissInboxItem: (id: string) => Promise<{ ok: boolean }>;
   clearInboxItems: () => Promise<{ ok: boolean }>;
 
-  saveProfileFields: (fields: ProfileField[]) => Promise<{ ok: boolean }>;
-  saveTemplates: (templates: LocalTemplate[]) => Promise<{ ok: boolean }>;
-  loadPresetTemplates: () => Promise<{ ok: boolean; added: number }>;
-
   upsertNote: (payload: UpsertNotePayload) => Promise<ScratchpadNote>;
   deleteNote: (id: string) => Promise<{ ok: boolean }>;
 
   importIcsSchedule: (options?: { importTasks?: boolean }) => Promise<ScheduleImportResult>;
   importTextSchedule: (rawText: string) => Promise<ScheduleImportResult>;
   saveTimetable: (items: CourseScheduleItem[]) => Promise<{ ok: boolean }>;
-  exportBackup: (opts?: { includeSensitiveProfile?: boolean }) => Promise<BackupResult>;
+  exportBackup: () => Promise<BackupResult>;
   importBackup: () => Promise<BackupResult>;
   checkUpdate: () => Promise<UpdateCheckResult>;
+  downloadUpdate: (payload: {
+    version: string;
+    asset: UpdateAssetInfo;
+    canAutoInstall?: boolean;
+  }) => Promise<UpdateDownloadStatus>;
+  installUpdate: () => Promise<{
+    ok: boolean;
+    launchedInstaller?: boolean;
+    error?: string;
+  }>;
+  onUpdateStatus: (cb: (status: UpdateDownloadStatus) => void) => () => void;
+  setAutoCheckUpdates: (enabled: boolean) => Promise<AppSettings>;
 
   updateAiSettings: (patch: AiSettingsUpdatePatch) => Promise<AppSettings>;
   testAiConnection: (draft?: AiConfigDraft) => Promise<ConnectionTestResult>;
@@ -237,19 +245,25 @@ const api: BayDeskApi = {
   dismissInboxItem: (id) => ipcRenderer.invoke("inbox:dismiss", id),
   clearInboxItems: () => ipcRenderer.invoke("inbox:clear"),
 
-  saveProfileFields: (fields) => ipcRenderer.invoke("profile:saveFields", fields),
-  saveTemplates: (templates) => ipcRenderer.invoke("profile:saveTemplates", templates),
-  loadPresetTemplates: () => ipcRenderer.invoke("profile:loadPresetTemplates"),
-
   upsertNote: (payload) => ipcRenderer.invoke("notes:upsert", payload),
   deleteNote: (id) => ipcRenderer.invoke("notes:delete", id),
 
   importIcsSchedule: (options) => ipcRenderer.invoke("schedule:importIcs", options),
   importTextSchedule: (rawText) => ipcRenderer.invoke("schedule:importText", rawText),
   saveTimetable: (items) => ipcRenderer.invoke("schedule:saveTimetable", items),
-  exportBackup: (opts) => ipcRenderer.invoke("data:exportBackup", opts),
+  exportBackup: () => ipcRenderer.invoke("data:exportBackup"),
   importBackup: () => ipcRenderer.invoke("data:importBackup"),
   checkUpdate: () => ipcRenderer.invoke("app:checkUpdate"),
+  downloadUpdate: (payload) => ipcRenderer.invoke("app:downloadUpdate", payload),
+  installUpdate: () => ipcRenderer.invoke("app:installUpdate"),
+  onUpdateStatus: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, status: UpdateDownloadStatus) =>
+      cb(status);
+    ipcRenderer.on("baydesk:update-status", handler);
+    return () => ipcRenderer.removeListener("baydesk:update-status", handler);
+  },
+  setAutoCheckUpdates: (enabled) =>
+    ipcRenderer.invoke("settings:setAutoCheckUpdates", enabled),
 
   updateAiSettings: (patch) => ipcRenderer.invoke("settings:updateAi", patch),
   testAiConnection: (draft) => ipcRenderer.invoke("settings:testAi", draft),
