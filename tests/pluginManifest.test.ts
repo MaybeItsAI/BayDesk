@@ -60,7 +60,6 @@ test("validatePluginManifest rejects builtin spoofing, reserved IDs, reserved ca
   });
   assert.equal(okRes.ok, true);
 
-  // Builtin spoofing
   const spoof1 = validatePluginManifest(
     makeValidExternalManifest({ source: "builtin" }),
     { isExternal: true }
@@ -74,7 +73,6 @@ test("validatePluginManifest rejects builtin spoofing, reserved IDs, reserved ca
   );
   assert.equal(spoof2.ok, false);
 
-  // Reserved builtin plugin IDs
   const claimWorkload = validatePluginManifest(
     makeValidExternalManifest({ id: "baydesk.workload" }),
     { isExternal: true }
@@ -88,7 +86,6 @@ test("validatePluginManifest rejects builtin spoofing, reserved IDs, reserved ca
   );
   assert.equal(claimPrefix.ok, false);
 
-  // Reserved dashboard card ID
   const claimCard = validatePluginManifest(
     makeValidExternalManifest({
       contributions: {
@@ -110,7 +107,6 @@ test("validatePluginManifest rejects builtin spoofing, reserved IDs, reserved ca
   assert.equal(claimCard.ok, false);
   assert.match(claimCard.error ?? "", /系统保留卡片 ID/);
 
-  // Incompatible hostApiVersion
   const incompatible = validatePluginManifest(
     makeValidExternalManifest({ hostApiVersion: "^2.0.0" }),
     { isExternal: true, hostApiVersion: "1.0.0" }
@@ -118,7 +114,6 @@ test("validatePluginManifest rejects builtin spoofing, reserved IDs, reserved ca
   assert.equal(incompatible.ok, false);
   assert.match(incompatible.error ?? "", /不兼容/);
 
-  // Duplicate install rejected
   const dup = validatePluginManifest(makeValidExternalManifest(), {
     isExternal: true,
     existingPluginIds: new Set(["edu.gbu.sample-source"]),
@@ -126,7 +121,6 @@ test("validatePluginManifest rejects builtin spoofing, reserved IDs, reserved ca
   assert.equal(dup.ok, false);
   assert.match(dup.error ?? "", /已安装/);
 
-  // Card ID collision with another installed plugin rejected
   const cardConflict = validatePluginManifest(makeValidExternalManifest(), {
     isExternal: true,
     existingCardOwners: new Map([["sample-card", "edu.gbu.other-plugin"]]),
@@ -152,7 +146,6 @@ test("installer rejects Zip Slip path traversal and unsafe entry paths before ex
       Buffer.from(JSON.stringify(makeValidExternalManifest()), "utf-8")
     );
     zip.addFile("worker.cjs", Buffer.from("module.exports = { activate() {} };", "utf-8"));
-    // Construct a genuine Zip Slip archive entry (AdmZip.addFile normalizes .. by default)
     zip.addFile("placeholder.txt", Buffer.from("pwned", "utf-8"));
     const evilEntry = zip.getEntry("placeholder.txt");
     assert.ok(evilEntry);
@@ -165,7 +158,6 @@ test("installer rejects Zip Slip path traversal and unsafe entry paths before ex
     assert.equal(staged.ok, false);
     assert.match(staged.error ?? "", /路径穿越|非法路径/);
 
-    // Missing main file inside otherwise valid package
     const missingMainZip = join(sandbox, "missing-main.bdpkg");
     const zip2 = new AdmZip();
     zip2.addFile(
@@ -180,12 +172,11 @@ test("installer rejects Zip Slip path traversal and unsafe entry paths before ex
     assert.equal(staged2.ok, false);
     assert.match(staged2.error ?? "", /入口文件不存在/);
 
-    // Valid directory package succeeds cleanly
     const validDir = join(sandbox, "valid-dir");
     const stagedValid = stageAndValidatePluginPackage(validDir, join(sandbox, "staging"), {
       hostApiVersion: "1.0.0",
     });
-    assert.equal(stagedValid.ok, false); // non-existent dir rejected cleanly
+    assert.equal(stagedValid.ok, false);
     writeFileSync(join(sandbox, "not-a-zip.bdpkg"), "not zip bytes", "utf-8");
     const badZip = stageAndValidatePluginPackage(
       join(sandbox, "not-a-zip.bdpkg"),

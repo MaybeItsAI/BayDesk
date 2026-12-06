@@ -43,7 +43,6 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
 
   return (
     <div className="divide-y divide-[var(--border-subtle)]">
-      {/* Archive Root */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
         <div className="min-w-0 flex-1">
           <div className="text-[13.5px] font-[520] text-[var(--ink-primary)]">
@@ -65,7 +64,6 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
         </button>
       </div>
 
-      {/* Backup & Restore */}
       <div className="space-y-2.5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-[13.5px] font-[520] text-[var(--ink-primary)]">
@@ -101,7 +99,6 @@ export const FilesTab: React.FC<FilesTabProps> = ({ settings, onToast }) => {
         </label>
       </div>
 
-      {/* Clear Data with Two-Step Confirmation */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
         <div className="text-[13.5px] font-[520] text-[var(--ink-primary)]">
           清空数据

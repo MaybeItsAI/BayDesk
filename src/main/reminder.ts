@@ -21,7 +21,6 @@ export function createReminderService(params: {
       timer = null;
     }
     if (stopped) return;
-    // Also refresh tooltip at least every 15 minutes even when no reminder is pending
     const waitMs = delayMs === null ? 15 * 60_000 : Math.min(delayMs, 15 * 60_000);
     timer = setTimeout(() => {
       timer = null;
@@ -49,7 +48,6 @@ export function createReminderService(params: {
           notif.show();
           params.store.markTaskReminded(item.task.id, [item.reminderKey]);
         } catch {
-          // 系统通知权限受限或桌面环境不支持时静默跳过，避免影响主流程
         }
       }
     }

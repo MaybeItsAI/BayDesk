@@ -14,11 +14,6 @@ export interface WorkloadGridCardProps {
   actions: WorkloadCardActions;
 }
 
-/**
- * Builtin plugin "baydesk.workload" — FreeformGrid card surface.
- * Consumes ONLY the narrow WorkloadCardData projection (task id, title, dueDatetime, status)
- * and explicit WorkloadCardActions; never accesses BayDeskStore or AppStateSnapshot.
- */
 export const WorkloadPluginGridCard: React.FC<WorkloadGridCardProps> = ({
   widthCols,
   data,
@@ -148,10 +143,6 @@ export interface WorkloadWorkspaceViewProps {
   enterClassName?: string;
 }
 
-/**
- * Builtin plugin "baydesk.workload" — WorkspacePanel detail surface.
- * Preserves the exact visual design and interactive behavior of the original Module 4.
- */
 export const WorkloadPluginWorkspaceView: React.FC<WorkloadWorkspaceViewProps> = ({
   data,
   actions,

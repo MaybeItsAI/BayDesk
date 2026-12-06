@@ -33,7 +33,6 @@ export function createBackupPayload(
   options: { includeSensitiveProfile?: boolean } = {}
 ): BayDeskBackupPayload {
   const includeSensitive = Boolean(options.includeSensitiveProfile);
-  // API Key is NEVER exported in backups for security
   const profileFields: ProfileField[] = snapshot.profileFields.map((field) =>
     field.sensitive && !includeSensitive
       ? { ...field, value: "" }

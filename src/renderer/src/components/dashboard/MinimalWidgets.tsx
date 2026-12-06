@@ -63,10 +63,6 @@ function pad2(n: number): string {
 
 const WEEKDAY_SHORT = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 
-/* -------------------------------------------------------------------------- */
-/* Minimalist SVG Hairline Progress Ring (for Course Tiles)                   */
-/* -------------------------------------------------------------------------- */
-
 const ProgressRing: React.FC<{
   percent: number;
   strokeColor: string;
@@ -110,10 +106,6 @@ const ProgressRing: React.FC<{
     </svg>
   );
 };
-
-/* -------------------------------------------------------------------------- */
-/* 1. CourseTileWidget (Sculptural Numeral + SVG Ring + Morandi Tonal Matte)  */
-/* -------------------------------------------------------------------------- */
 
 interface CourseTileProps {
   item: GridWidgetItem;
@@ -255,10 +247,6 @@ export const CourseTileWidget: React.FC<CourseTileProps> = ({
   );
 };
 
-/* -------------------------------------------------------------------------- */
-/* 2. TodayWidget (Calm white card + vertical day rail + live "now" marker)   */
-/* -------------------------------------------------------------------------- */
-
 interface TodayWidgetProps {
   item: GridWidgetItem;
   tasks: TaskItem[];
@@ -336,7 +324,6 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
     </WidgetIconButton>
   );
 
-  /* ---------- Compact (h <= 2): a single "up next" glance ---------- */
   if (item.h <= 2) {
     const tone = nextBlock ? blockTone(nextBlock, courses) : null;
     return (
@@ -370,12 +357,10 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
     );
   }
 
-  /* ---------- Full: vertical rail with live "now" marker ---------- */
   const timed = blocks.filter((b) => !b.allDay);
   const allDay = blocks.filter((b) => b.allDay);
   const currentId =
     timed.find((b) => !b.done && nowMin >= b.startMinutes && nowMin <= b.endMinutes)?.id ?? null;
-  // Where to drop the "now" line: before the first timed block that hasn't started yet.
   const nowInsertIdx = currentId ? -1 : timed.findIndex((b) => b.startMinutes > nowMin);
   const showNowAtEnd = !currentId && timed.length > 0 && nowInsertIdx === -1;
 
@@ -492,10 +477,6 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
   );
 };
 
-/* -------------------------------------------------------------------------- */
-/* 3. TodoWidget (Grouped DDL Action List + Smooth 240ms Check-Pop)           */
-/* -------------------------------------------------------------------------- */
-
 interface TodoWidgetProps {
   item: GridWidgetItem;
   activeTasks: TaskItem[];
@@ -577,15 +558,12 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
     }
     if (completingIds.has(task.id)) return;
 
-    // Phase 1 (0ms -> 240ms): Check circle pops & title fades/strikes
     setCompletingIds((prev) => new Set(prev).add(task.id));
 
-    // Phase 2 (240ms -> 450ms): Row height glides smoothly to 0fr
     const t1 = setTimeout(() => {
       setCollapsingIds((prev) => new Set(prev).add(task.id));
     }, 240);
 
-    // Phase 3 (450ms): Commit state update & clear animation keys
     const t2 = setTimeout(() => {
       onToggleComplete(task);
       setCompletingIds((prev) => {
@@ -772,7 +750,6 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
         </div>
       )}
 
-      {/* Body */}
       <div data-no-drag="true" className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         {filtered.length === 0 ? (
           hasFilterActive ? (
@@ -898,10 +875,6 @@ export const TodoWidget: React.FC<TodoWidgetProps> = ({
     </div>
   );
 };
-
-/* -------------------------------------------------------------------------- */
-/* 4. NoteWidget (Warm Cream Paper Material Surface — Multi-Instance)         */
-/* -------------------------------------------------------------------------- */
 
 interface NoteWidgetProps {
   item: GridWidgetItem;
@@ -1140,10 +1113,6 @@ export const NoteWidget: React.FC<NoteWidgetProps> = ({
   );
 };
 
-/* -------------------------------------------------------------------------- */
-/* 5. ReviewWidget (Minimal Pending Confirmations)                            */
-/* -------------------------------------------------------------------------- */
-
 interface ReviewWidgetProps {
   reviewTasks: TaskItem[];
   reviewFiles: ArchiveRecord[];
@@ -1223,10 +1192,6 @@ export const ReviewWidget: React.FC<ReviewWidgetProps> = ({
     </div>
   );
 };
-
-/* -------------------------------------------------------------------------- */
-/* 6. FilesWidget (Duotone Emblem + Tonal Drop Zone + Recent Files)           */
-/* -------------------------------------------------------------------------- */
 
 interface FilesWidgetProps {
   item: GridWidgetItem;
@@ -1391,10 +1356,6 @@ export const FilesWidget: React.FC<FilesWidgetProps> = ({
   );
 };
 
-/* -------------------------------------------------------------------------- */
-/* 7. WorkloadWidget (Calm 7/14-Day DDL Rhythm Pulse)                         */
-/* -------------------------------------------------------------------------- */
-
 interface WorkloadWidgetProps {
   item: GridWidgetItem;
   tasks: TaskItem[];
@@ -1525,10 +1486,6 @@ export const WorkloadWidget: React.FC<WorkloadWidgetProps> = ({
     </div>
   );
 };
-
-/* -------------------------------------------------------------------------- */
-/* 9. IntakeWidget (Minimal Single-Row AI Capture Capsule)                    */
-/* -------------------------------------------------------------------------- */
 
 interface IntakeWidgetProps {
   hasApiKey: boolean;

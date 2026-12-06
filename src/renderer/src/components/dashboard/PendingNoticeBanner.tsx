@@ -15,10 +15,6 @@ interface PendingNoticeBannerProps {
   className?: string;
 }
 
-/**
- * Displays persisted background notice candidates on the homepage.
- * Clean header + actionable cards, zero redundant helper text.
- */
 export const PendingNoticeBanner: React.FC<PendingNoticeBannerProps> = ({
   candidates,
   onToast,

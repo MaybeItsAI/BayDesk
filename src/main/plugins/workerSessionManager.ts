@@ -36,10 +36,6 @@ export interface WorkerSessionManagerOptions {
   onLog?: (entry: { pluginId: string; level: string; message: string }) => void;
 }
 
-/**
- * Owns live plugin worker processes, generation tokens for commit gating,
- * crash isolation reporting, graceful shutdown, and host->worker invoke RPCs.
- */
 export class WorkerSessionManager {
   private readonly opts: WorkerSessionManagerOptions;
   private readonly sessions = new Map<string, ActiveWorkerSession>();
@@ -179,7 +175,6 @@ export class WorkerSessionManager {
         }
 
         if (msg.type === "plugin:shutdown-ack" && msg.generation === generation) {
-          // 等待真实操作系统进程退出事件，确保 Windows 下目录句柄释放干净
           return;
         }
       });
@@ -201,7 +196,6 @@ export class WorkerSessionManager {
           return;
         }
 
-        // Unexpected crash: host and sibling plugins keep running unaffected
         const stderr = secretStore.redactSecrets(worker.getRecentStderr());
         const detail = stderr
           ? stderr.split(/\r?\n/).filter(Boolean).slice(-2).join(" | ").slice(0, 260)
@@ -233,7 +227,6 @@ export class WorkerSessionManager {
 
   async stopWorker(pluginId: string, reason: string, broadcastAfter = true): Promise<void> {
     const session = this.sessions.get(pluginId);
-    // Synchronously revoke commit eligibility BEFORE shutdown IPC
     if (session) {
       session.stopping = true;
       this.sessions.delete(pluginId);

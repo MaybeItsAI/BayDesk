@@ -155,7 +155,6 @@ test("fetchAiModels supports standard relays, keyless localhost, HTML errors, an
     ["deepseek-chat", "gpt-4.1-mini"]
   );
 
-  // Localhost works without Authorization header
   const localRes = await fetchAiModels(
     { baseUrl: "http://localhost:8080", apiKey: "" },
     okFetch
@@ -164,7 +163,6 @@ test("fetchAiModels supports standard relays, keyless localhost, HTML errors, an
   assert.equal(lastUrl, "http://localhost:8080/v1/models");
   assert.equal(lastAuth, null);
 
-  // HTML page detection
   const htmlFetch: typeof fetch = async () =>
     new Response("<!DOCTYPE html><html><body>Relay Dashboard</body></html>", {
       status: 200,
@@ -177,7 +175,6 @@ test("fetchAiModels supports standard relays, keyless localhost, HTML errors, an
   assert.equal(htmlRes.ok, false);
   assert.match(htmlRes.message ?? "", /HTML/);
 
-  // HTTP 200 with error envelope
   const envelopeErrFetch: typeof fetch = async () =>
     makeJsonResponse({ error: { message: "令牌已失效" } }, 200);
   const envRes = await fetchAiModels(
@@ -187,7 +184,6 @@ test("fetchAiModels supports standard relays, keyless localhost, HTML errors, an
   assert.equal(envRes.ok, false);
   assert.match(envRes.message ?? "", /令牌已失效/);
 
-  // HTTP 404 friendly guidance
   const notFoundFetch: typeof fetch = async () =>
     new Response("not found", { status: 404 });
   const nfRes = await fetchAiModels(
@@ -237,7 +233,6 @@ test("callLlm retries without response_format/temperature on 400 and skips them 
   assert.equal("temperature" in bodies[1], false);
   assert.equal(retried.content, '{"status":"ok"}');
 
-  // Reasoning model omits response_format and temperature on first attempt
   const reasoningBodies: Array<Record<string, unknown>> = [];
   const reasoningFetch: typeof fetch = async (_input, init) => {
     reasoningBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
@@ -259,7 +254,6 @@ test("callLlm retries without response_format/temperature on 400 and skips them 
   assert.equal("response_format" in reasoningBodies[0], false);
   assert.equal("temperature" in reasoningBodies[0], false);
 
-  // model_not_found 400 must NOT trigger useless retry
   let calls = 0;
   const missingModelFetch: typeof fetch = async () => {
     calls += 1;
@@ -301,7 +295,6 @@ test("BayDeskStore persists cached availableModels and clears them when switchin
       "deepseek-chat",
     ]);
 
-    // Switching to another endpoint without passing availableModels clears stale cache
     reloaded.updateAiSettings({ baseUrl: "https://relay-b.example.com/v1" });
     assert.deepEqual(reloaded.getSnapshot().settings.ai.availableModels, []);
   } finally {
@@ -319,7 +312,6 @@ test("BayDeskStore preserves independent OpenAI and DeepSeek API keys across pro
   try {
     const store = new BayDeskStore(dir, mockCipher);
 
-    // 1. Configure DeepSeek
     store.updateAiSettings({
       providerId: "deepseek",
       baseUrl: "https://api.deepseek.com/v1",
@@ -330,7 +322,6 @@ test("BayDeskStore preserves independent OpenAI and DeepSeek API keys across pro
     assert.equal(store.getAiRuntimeConfig().apiKey, "sk-deepseek-key-1111");
     assert.equal(store.getSnapshot().settings.ai.activeProvider, "deepseek");
 
-    // 2. Switch to OpenAI (custom relay) and save its own key
     store.updateAiSettings({
       providerId: "openai",
       baseUrl: "https://relay.example.com/v1",
@@ -341,7 +332,6 @@ test("BayDeskStore preserves independent OpenAI and DeepSeek API keys across pro
     assert.equal(store.getAiRuntimeConfig().apiKey, "sk-openai-relay-2222");
     assert.equal(store.getAiRuntimeConfig("deepseek").apiKey, "sk-deepseek-key-1111");
 
-    // 3. Switch back to DeepSeek WITHOUT re-entering apiKey -> DeepSeek key stays intact
     store.updateAiSettings({
       providerId: "deepseek",
       baseUrl: "https://api.deepseek.com/v1",
@@ -357,18 +347,15 @@ test("BayDeskStore preserves independent OpenAI and DeepSeek API keys across pro
     assert.equal(reloaded.getSnapshot().settings.ai.profiles?.openai?.hasApiKey, true);
     assert.equal(reloaded.getSnapshot().settings.ai.profiles?.deepseek?.hasApiKey, true);
 
-    // 4. Clearing OpenAI key only clears OpenAI, never DeepSeek
     reloaded.updateAiSettings({ providerId: "openai", apiKey: "", activate: false });
     assert.equal(reloaded.getAiRuntimeConfig("openai").apiKey, "");
     assert.equal(reloaded.getAiRuntimeConfig("deepseek").apiKey, "sk-deepseek-key-1111");
     assert.equal(reloaded.getSnapshot().settings.ai.activeProvider, "deepseek");
 
-    // Ensure raw disk file never contains plaintext keys
     const rawDisk = readFileSync(join(dir, "baydesk-data.json"), "utf-8");
     assert.equal(rawDisk.includes("sk-deepseek-key-1111"), false);
     assert.equal(rawDisk.includes("sk-openai-relay-2222"), false);
 
-    // 5. Legacy single-slot file without profiles migrates cleanly
     const legacyDir = mkdtempSync(join(tmpdir(), "baydesk-ai-legacy-"));
     try {
       writeFileSync(

@@ -35,11 +35,6 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-/**
- * Extracts a crisp Circular Reveal epicenter from a click or keyboard event.
- * Compact controls (icon buttons / color circles) snap to their exact geometric
- * center; wider cards use the pointer coordinate (or center when keyboard-fired).
- */
 export function getTransitionOriginFromEvent(e?: {
   clientX?: number;
   clientY?: number;
@@ -85,7 +80,6 @@ export function loadThemePreference(): ThemePreference {
       return saved;
     }
   } catch {
-    // ignore storage errors
   }
   return "light";
 }
@@ -94,7 +88,6 @@ export function saveThemePreference(pref: ThemePreference): void {
   try {
     localStorage.setItem(STORAGE_KEY, pref);
   } catch {
-    // ignore storage errors
   }
 }
 
@@ -107,10 +100,6 @@ export function resolveDarkState(pref: ThemePreference): boolean {
   );
 }
 
-/**
- * Suppresses individual CSS transitions (without touching keyframe animations)
- * so every surface flips atomically in the exact same frame with zero stagger.
- */
 export function runWithAtomicThemeUpdate(mutate: () => void): void {
   if (typeof document === "undefined") {
     mutate();
@@ -121,7 +110,6 @@ export function runWithAtomicThemeUpdate(mutate: () => void): void {
   clearScheduledCleanup();
   root.classList.add("theme-switching");
   mutate();
-  // Force synchronous style recalculation while transitions are disabled
   void window.getComputedStyle(root).backgroundColor;
   void root.offsetHeight;
 
@@ -131,12 +119,6 @@ export function runWithAtomicThemeUpdate(mutate: () => void): void {
   }, 110);
 }
 
-/**
- * Runs a whole-window GPU-composited View Transition for Light <-> Dark and
- * Material You palette switches. When an `origin` is provided, expands a smooth
- * circular reveal from the clicked control; otherwise cross-fades cleanly.
- * Individual CSS transitions stay disabled during the flip so zero boxes flicker.
- */
 export function runWithSmoothThemeTransition(
   mutate: () => void,
   origin?: ThemeTransitionOrigin
@@ -160,7 +142,6 @@ export function runWithSmoothThemeTransition(
     try {
       activeTransition.skipTransition();
     } catch {
-      // ignore if already finished
     }
     activeTransition = null;
   }
@@ -210,7 +191,6 @@ export function runWithSmoothThemeTransition(
         );
       })
       .catch(() => {
-        // ignore aborted transition
       });
   }
 
@@ -223,7 +203,6 @@ export function runWithSmoothThemeTransition(
     delete root.dataset.themeTransition;
   };
 
-  // Safety timeout in case a transition promise is interrupted
   cleanupTimer = setTimeout(finishCleanup, 620);
   void transition.finished.then(finishCleanup, finishCleanup);
 }

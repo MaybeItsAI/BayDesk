@@ -40,7 +40,6 @@ function matchSingleRange(expr: string, host: ParsedSemver): boolean {
   if (!clean) return false;
   if (clean === "*") return true;
 
-  // Wildcard forms like 1.x or 1.0.x
   const wild = clean.match(/^v?(\d+)(?:\.(\d+|x|\*))?(?:\.(x|\*))?$/i);
   if (wild && (clean.includes("x") || clean.includes("*") || wild[2] === undefined)) {
     const reqMajor = Number(wild[1]);
@@ -51,7 +50,6 @@ function matchSingleRange(expr: string, host: ParsedSemver): boolean {
     return true;
   }
 
-  // Caret range ^X.Y.Z
   if (clean.startsWith("^")) {
     const base = parseSemver(clean.slice(1));
     if (!base) return false;
@@ -61,7 +59,6 @@ function matchSingleRange(expr: string, host: ParsedSemver): boolean {
     return host.major === 0 && host.minor === 0 && host.patch === base.patch;
   }
 
-  // Tilde range ~X.Y.Z
   if (clean.startsWith("~")) {
     const base = parseSemver(clean.slice(1));
     if (!base) return false;
@@ -69,7 +66,6 @@ function matchSingleRange(expr: string, host: ParsedSemver): boolean {
     return host.major === base.major && host.minor === base.minor;
   }
 
-  // Comparator ranges (>=, <=, >, <, =)
   const compMatch = clean.match(/^(>=|<=|>|<|=)\s*(.+)$/);
   if (compMatch) {
     const op = compMatch[1];
@@ -83,17 +79,11 @@ function matchSingleRange(expr: string, host: ParsedSemver): boolean {
     return cmp === 0;
   }
 
-  // Exact match
   const exact = parseSemver(clean);
   if (!exact) return false;
   return compareParsedSemver(host, exact) === 0;
 }
 
-/**
- * Checks whether a plugin's declared `hostApiVersion` semver range is compatible
- * with the current BayDesk host API version. Supports exact, ^, ~, comparators,
- * space-separated AND clauses, and || OR clauses.
- */
 export function isHostApiCompatible(
   rangeExpr: string,
   hostVersion = HOST_PLUGIN_API_VERSION

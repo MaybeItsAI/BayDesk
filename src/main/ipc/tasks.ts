@@ -164,7 +164,6 @@ async function handleNoticeIngest(
     };
   });
 
-  // Multi-item OR duplicate/rescheduled match -> let user confirm batch or merge
   if (candidates.length > 1 || candidates.some((c) => Boolean(c.matchedExisting))) {
     return {
       ok: true,
@@ -175,7 +174,6 @@ async function handleNoticeIngest(
     };
   }
 
-  // Fast path: single fresh task -> persist directly
   const nowIso = new Date().toISOString();
   const task: TaskItem = {
     id: randomUUID(),

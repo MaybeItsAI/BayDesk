@@ -10,7 +10,6 @@ import "./index.css";
 import { applyUiPreferencesToDocument, loadUiPreferences } from "./lib/preferences";
 import { applyThemeToDocument, loadThemePreference } from "./lib/theme";
 
-// Apply persisted theme and UI palette synchronously before first paint
 applyThemeToDocument(loadThemePreference());
 applyUiPreferencesToDocument(loadUiPreferences());
 

@@ -42,11 +42,6 @@ export interface PluginManagerOptions {
   onLog?: (entry: { pluginId: string; level: string; message: string }) => void;
 }
 
-/**
- * Main-process plugin lifecycle orchestrator.
- * Serializes install/enable/disable/update/uninstall per `pluginId` via an internal mutex
- * so concurrent operations on the same plugin never interleave state or worker processes.
- */
 export class PluginManager {
   private readonly pluginsRoot: string;
   private readonly packagesRoot: string;
@@ -98,7 +93,6 @@ export class PluginManager {
     const prev = this.pluginLocks.get(pluginId) ?? Promise.resolve();
     const next = prev
       .catch(() => {
-        // 前序操作异常不应阻塞同一插件后续排队操作
       })
       .then(task);
     const tail = next.finally(() => {
@@ -158,7 +152,6 @@ export class PluginManager {
     const stagedDir = staged.stagedDir;
 
     return this.withPluginLock(manifest.id, async () => {
-      // Re-check uniqueness inside the per-plugin lock in case a concurrent install won
       if (this.registry.records.has(manifest.id)) {
         removeDirSafe(stagedDir);
         return {
@@ -320,7 +313,6 @@ export class PluginManager {
       this.registry.cardStates.delete(pluginId);
       this.registry.saveRegistry();
 
-      // Remove plugin package, state, credentials & unconfirmed drafts; confirmed user tasks stay intact
       this.secretStore.clearPluginSecrets(pluginId);
       removeDirSafe(join(this.packagesRoot, pluginId));
       removeDirSafe(join(this.dataRoot, pluginId));

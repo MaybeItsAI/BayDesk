@@ -54,7 +54,6 @@ export function getProviderPreset(id: AiProviderId): AiProviderPreset {
   return id === "deepseek" ? DEEPSEEK_PRESET : OPENAI_PRESET;
 }
 
-/** Official OpenAI Blossom mark (monochrome, adapts to light & dark theme) */
 export const OpenAiLogo: React.FC<{ className?: string }> = ({
   className = "h-5 w-5",
 }) => (
@@ -69,7 +68,6 @@ export const OpenAiLogo: React.FC<{ className?: string }> = ({
   </svg>
 );
 
-/** Official DeepSeek Whale mark (#4D6BFE) */
 export const DeepSeekLogo: React.FC<{ className?: string }> = ({
   className = "h-5 w-5",
 }) => (

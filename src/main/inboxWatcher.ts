@@ -52,7 +52,6 @@ export function createInboxWatcher(params: {
       try {
         w.close();
       } catch {
-        // 关闭文件系统监听器异常时安全忽略
       }
     }
     watchers.clear();
@@ -68,7 +67,6 @@ export function createInboxWatcher(params: {
     try {
       stat = statSync(fullPath);
     } catch {
-      // 文件被临时移走或无权限读取时安全跳过
       return;
     }
     if (!stat.isFile() || stat.size === 0) return;
@@ -76,7 +74,6 @@ export function createInboxWatcher(params: {
     const current = params.store.getInboxItems();
     if (current.some((item) => item.filePath === fullPath)) return;
 
-    // Never silently move — only enqueue into inbox for user confirmation
     const candidate: InboxCandidate = {
       id: randomUUID(),
       filePath: fullPath,
@@ -97,7 +94,6 @@ export function createInboxWatcher(params: {
         notif.on("click", params.onOpenFilesView);
         notif.show();
       } catch {
-        // 通知权限受限时不影响收件箱入队
       }
     }
   }
@@ -125,12 +121,10 @@ export function createInboxWatcher(params: {
           pendingTimers.set(fullPath, timer);
         });
         watcher.on("error", () => {
-          // 目录被删除或权限变更时静默移除该监听，避免主进程未捕获异常
           watchers.delete(dir);
         });
         watchers.set(dir, watcher);
       } catch {
-        // 无权限或系统不支持监听该路径时跳过
       }
     }
   }

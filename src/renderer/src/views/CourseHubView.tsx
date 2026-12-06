@@ -277,7 +277,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
     />
   );
 
-  // ---- Mode 1: All Courses Overview Grid ----
   if (!activeCourse) {
     return (
       <div
@@ -574,7 +573,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
     );
   }
 
-  // ---- Mode 2: Single Course Panoramic Workspace ----
   const tonal = getTonalSurface(activeCourse, courses);
   const activeIconKey = resolveCourseIconKey(activeCourse, courseMetas);
   const activeSemester = courseMetas?.[activeCourse]?.semester;
@@ -624,7 +622,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
       onDrop={handleDropFiles}
       className="ui-drill-in relative mx-auto flex min-h-full max-w-[1260px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7"
     >
-      {/* Tonal Course Header Banner */}
       <div
         style={{ backgroundColor: tonal.bg, color: tonal.ink }}
         className="native-widget-tonal p-5"
@@ -720,9 +717,7 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
         </div>
       </div>
 
-      {/* Two-Column Course Hub: Tasks & Files */}
       <div className="grid flex-1 grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        {/* Left: Course Tasks */}
         <section className="native-widget p-5 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -836,7 +831,6 @@ export const CourseHubView: React.FC<CourseHubViewProps> = ({
           )}
         </section>
 
-        {/* Right: Course Files */}
         <section className="native-widget p-5 lg:col-span-5">
           <div className="mb-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">

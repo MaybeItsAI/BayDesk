@@ -15,7 +15,6 @@
 :root {
   color-scheme: light;
 
-  /* Google / Material 3 Expressive Typography Stack */
   --ui-font-family:
     "Plus Jakarta Sans Variable",
     "Inter Variable",
@@ -26,12 +25,10 @@
     -apple-system,
     sans-serif;
 
-  /* Material 3 Expressive Spring & Emphasized Motion Curves */
   --motion-spatial: linear(
     0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 14.9%,
     0.938 21.1%, 1.017 28%, 1.031 35%, 1.014 48%, 1.002 68%, 1
   );
-  /* Crisp M3 Spatial Spring (~1.6% overshoot — tactile, refined, zero wobble) */
   --motion-spring-crisp: linear(
     0, 0.012, 0.048 2.4%, 0.19 6%, 0.49 12.2%, 0.785 20.5%,
     0.942 29.5%, 1.008 39%, 1.016 47%, 1.007 60%, 1.001 76%, 1
@@ -39,7 +36,6 @@
   --motion-effects: cubic-bezier(0.2, 0, 0, 1);
   --motion-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
 
-  /* Material 3 Shape Tokens */
   --radius-xl: 28px;
   --radius-lg: 20px;
   --radius-md: 14px;
@@ -47,22 +43,18 @@
   --radius-xs: 6px;
   --radius-pill: 9999px;
 
-  /* ===================================================================== */
-  /* Theme: Pixel Sky Blue (Default Light) — 5-Tier M3 Surface Ladder      */
-  /* ===================================================================== */
   --surface-dim: #dde4f2;
-  --surface-app: #eef3fb;           /* M3 Surface Container */
-  --surface-card: #ffffff;          /* M3 Surface Container Lowest */
+  --surface-app: #eef3fb;
+  --surface-card: #ffffff;
   --surface-canvas: #ffffff;
-  --surface-subtle: #f5f8fe;        /* M3 Surface Container Low */
-  --surface-tonal: #e6ecf7;         /* M3 Surface Container High */
-  --surface-tonal-hover: #dce4f3;   /* M3 Surface Container Highest */
+  --surface-subtle: #f5f8fe;
+  --surface-tonal: #e6ecf7;
+  --surface-tonal-hover: #dce4f3;
   --surface-muted: #dfe6f4;
   --surface-muted-hover: #d1dcf0;
   --surface-hover: rgba(24, 38, 72, 0.055);
   --surface-active: rgba(24, 38, 72, 0.1);
 
-  /* Material You Tri-Color Semantic Containers (Primary / Secondary / Tertiary) */
   --surface-primary-container: #d8e6ff;
   --surface-primary-on-container: #0c2c66;
   --surface-primary-muted: #3d5f9e;
@@ -76,13 +68,11 @@
   --surface-tertiary-accent: #1d7a55;
   --on-tertiary-accent: #ffffff;
 
-  /* Google Keep Warm Paper Surface */
   --surface-note-bg: #fcf6e8;
   --surface-note-tonal: #f1e7cf;
   --surface-note-ink: #3a301e;
   --surface-note-muted: #7d6e54;
 
-  /* M3 Navigation Rail (Surface Container Low — borderless tonal transition) */
   --sidebar-bg: #f5f8fe;
   --sidebar-border: transparent;
   --sidebar-divider: rgba(24, 38, 72, 0.075);
@@ -103,7 +93,6 @@
   --sidebar-badge-active-bg: #1a56db;
   --sidebar-badge-active-ink: #ffffff;
 
-  /* Scroll-Aware Top Bar & Whisper-Light Hairlines */
   --header-frosted-bg: rgba(238, 243, 251, 0.86);
   --border-subtle: rgba(24, 38, 72, 0.065);
   --border-card: rgba(24, 38, 72, 0.045);
@@ -111,13 +100,11 @@
   --border-strong: rgba(24, 38, 72, 0.22);
   --switch-outline: #636e83;
 
-  /* Pure Matte M3 Edges (no Apple white specular rim) */
   --widget-edge: rgba(24, 38, 72, 0.042);
   --widget-specular: transparent;
   --widget-tonal-edge: rgba(24, 38, 72, 0.025);
   --widget-tonal-specular: transparent;
 
-  /* Primary Accent */
   --accent: #1a56db;
   --accent-hover: #1446b8;
   --on-accent: #ffffff;
@@ -125,13 +112,11 @@
   --accent-soft-strong: #c2d8ff;
   --accent-ink: #113d9e;
 
-  /* High-Clarity M3 Typography Inks (WCAG AA Verified) */
   --ink-primary: #181c26;
   --ink-secondary: #434c60;
   --ink-muted: #566075;
   --ink-faint: #677185;
 
-  /* Clean Semantic Status Tones */
   --tone-amber-bg: #fbeed7;
   --tone-amber-border: #edd3a8;
   --tone-amber-ink: #7a480d;
@@ -151,7 +136,6 @@
   --tone-success-border: #b6e0ca;
   --tone-success-ink: #185c3a;
 
-  /* Clear, Airy Material You Pastel Course Families (5 Harmonious Families) */
   --tonal-mist-bg: #dceaff;
   --tonal-mist-ink: #153975;
   --tonal-mist-muted: #4668a4;
@@ -177,7 +161,6 @@
   --tonal-clay-muted: #a35262;
   --tonal-clay-bar: #cf4c65;
 
-  /* Legacy Course & Tag Aliases */
   --course-blue-bg: var(--tonal-mist-bg);
   --course-blue-border: transparent;
   --course-blue-ink: var(--tonal-mist-ink);
@@ -200,7 +183,6 @@
   --course-rose-border: transparent;
   --course-rose-ink: var(--tonal-clay-ink);
 
-  /* Pure M3 Tonal Elevation Shadows (subtle ambient lift, zero glare) */
   --shadow-xs: 0 1px 2px rgba(18, 28, 52, 0.045);
   --shadow-sm: 0 2px 6px rgba(18, 28, 52, 0.05);
   --shadow-md:
@@ -233,7 +215,6 @@
   --grid-dot-color: rgba(24, 38, 72, 0.14);
   --schedule-today-tint: rgba(26, 86, 219, 0.04);
 
-  /* Layout Density */
   --row-py: 10px;
   --row-py-sm: 8px;
   --row-gap: 8px;
@@ -273,10 +254,6 @@
     system-ui,
     sans-serif;
 }
-
-/* ========================================================================= */
-/* Dynamic Color Themes (Light)                                              */
-/* ========================================================================= */
 
 :root[data-accent="teal"] {
   --surface-dim: #d6e4df;
@@ -474,7 +451,6 @@
   --schedule-today-tint: rgba(59, 68, 84, 0.04);
 }
 
-/* Legacy Indigo fallback */
 :root[data-accent="indigo"] {
   --surface-dim: #dfe1f2;
   --surface-app: #f0f1fa;
@@ -509,20 +485,16 @@
   --sidebar-badge-active-ink: #ffffff;
 }
 
-/* ========================================================================= */
-/* Material 3 Dark Theme — True Tonal Elevation (higher = subtly lighter)    */
-/* ========================================================================= */
-
 .dark {
   color-scheme: dark;
 
   --surface-dim: #0c0f15;
-  --surface-app: #11151e;           /* Base Dark Surface */
-  --surface-card: #1b202d;          /* Elevated Card Surface */
+  --surface-app: #11151e;
+  --surface-card: #1b202d;
   --surface-canvas: #1b202d;
-  --surface-subtle: #222838;        /* Nested Lane */
-  --surface-tonal: #272e40;         /* High Container */
-  --surface-tonal-hover: #31394f;   /* Highest Container */
+  --surface-subtle: #222838;
+  --surface-tonal: #272e40;
+  --surface-tonal-hover: #31394f;
   --surface-muted: #293042;
   --surface-muted-hover: #343d54;
   --surface-hover: rgba(220, 232, 255, 0.06);
@@ -609,7 +581,6 @@
   --tone-success-border: rgba(143, 217, 179, 0.22);
   --tone-success-ink: #94dfb8;
 
-  /* Low-Glare Dark Tonal Course Families */
   --tonal-mist-bg: #1e2e4a;
   --tonal-mist-ink: #b6d0ff;
   --tonal-mist-muted: #7f9fd4;
@@ -928,7 +899,6 @@
     color: var(--accent-ink);
   }
 
-  /* Material 3 Accessible Keyboard Focus Indicator (Keyboard-Only via :focus-visible) */
   :where(
     button,
     a[href],
@@ -960,7 +930,6 @@
     -webkit-app-region: no-drag;
   }
 
-  /* Scroll-Aware Top App Bar */
   .app-header-frosted {
     border-bottom: 1px solid transparent;
     transition:
@@ -980,7 +949,6 @@
     backdrop-filter: saturate(160%) blur(16px);
   }
 
-  /* Material 3 Card Surfaces */
   .ui-card {
     background-color: var(--surface-card);
     border: 1px solid var(--widget-edge);
@@ -1005,7 +973,6 @@
       opacity 180ms ease;
   }
 
-  /* Density-Aware Material 3 List Primitives */
   .m3-list-stack {
     display: flex;
     flex-direction: column;
@@ -1026,7 +993,6 @@
     box-shadow: var(--shadow-widget-lifted) !important;
   }
 
-  /* Primary Container Focal Surface (Pixel At-a-Glance / Gemini Bar) */
   .hero-widget {
     background: linear-gradient(
       135deg,
@@ -1035,7 +1001,6 @@
     );
   }
 
-  /* Tertiary Container Accent Surface (Workload Pulse / Supporting Rhythm) */
   .m3-card-tertiary {
     background-color: var(--surface-tertiary-container);
     color: var(--surface-tertiary-on-container);
@@ -1049,7 +1014,6 @@
     );
   }
 
-  /* Today timeline rail */
   .today-rail {
     background-image: linear-gradient(var(--border-default), var(--border-default));
     background-size: 1.5px 100%;
@@ -1073,7 +1037,6 @@
     transform: scale(0.985);
   }
 
-  /* Material 3 Expressive Press & State Layer */
   .m3-press {
     transition:
       transform 240ms var(--motion-spatial),
@@ -1088,7 +1051,6 @@
     transform: scale(0.965);
   }
 
-  /* Material 3 Standard Icon Button (borderless until hover state layer) */
   .m3-icon-btn {
     display: inline-flex;
     align-items: center;
@@ -1113,7 +1075,6 @@
     transform: scale(0.95);
   }
 
-  /* Material 3 Switch (Outlined off-track + morphing handle + check icon on) */
   .m3-switch {
     position: relative;
     display: inline-flex;
@@ -1177,7 +1138,6 @@
     transform: translate3d(19px, 0, 0);
   }
 
-  /* Material 3 FAB (Squircle 16px with Expressive lift) */
   .m3-fab {
     display: inline-flex;
     align-items: center;
@@ -1206,7 +1166,6 @@
     transform: scale(0.95);
   }
 
-  /* Smooth Check-Off Collapse Animation for Todo Rows */
   .todo-collapse-wrap {
     display: grid;
     grid-template-rows: 1fr;
@@ -1260,7 +1219,6 @@
       opacity 180ms ease;
   }
 
-  /* Material 3 Presence Surfaces (Backdrop, Dialog, Floating Side Sheet, Toast) */
   .ui-backdrop {
     transition:
       opacity 220ms var(--motion-effects),
@@ -1298,7 +1256,6 @@
     transform: translate3d(0, 0, 0) scale(1);
   }
 
-  /* Floating M3 Side Sheet (rounded-[28px] with inset margin) */
   .ui-sheet-drawer {
     background-color: var(--surface-canvas);
     border: 1px solid var(--widget-edge);
@@ -1350,7 +1307,6 @@
     transform-origin: center top;
   }
 
-  /* Material 3 Shared-Axis Directional Content Transitions */
   .ui-axis-next {
     animation: m3AxisNext 250ms var(--motion-effects);
   }
@@ -1367,7 +1323,6 @@
     animation: m3AxisUp 220ms var(--motion-effects);
   }
 
-  /* Material 3 Hierarchical Depth Drill-In / Drill-Out */
   .ui-drill-in {
     animation: m3DrillIn 270ms var(--motion-effects);
     transform-origin: center top;
@@ -1378,13 +1333,11 @@
     transform-origin: center top;
   }
 
-  /* Crisp Staggered Card Entrance */
   .ui-stagger-item {
     animation: m3CardStagger 350ms var(--motion-spring-crisp) both;
     animation-delay: calc(var(--stagger-i, 0) * 26ms);
   }
 
-  /* Tactile Icon / Chip Expressive Micro-Pop */
   .m3-nav-icon-pop {
     animation: m3NavIconPop 320ms var(--motion-effects);
   }
@@ -1397,7 +1350,6 @@
     animation: m3ChipPop 260ms var(--motion-effects);
   }
 
-  /* Expressive Interactive Tile / Card with Hover Lift + Press Shape Morphing */
   .m3-tile-card {
     border-radius: 24px;
     transition:
@@ -1439,7 +1391,6 @@
     animation: m3PopoverEnter 180ms var(--motion-effects) both;
   }
 
-  /* M3 Filled Button */
   .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -1476,7 +1427,6 @@
     cursor: not-allowed;
   }
 
-  /* M3 Tonal Button */
   .btn-secondary {
     display: inline-flex;
     align-items: center;
@@ -1517,7 +1467,6 @@
     font-size: 12.5px;
   }
 
-  /* M3 Filled Tonal Input */
   .ui-input {
     height: 40px;
     padding: 0 14px;
@@ -1543,7 +1492,6 @@
     box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
-  /* M3 Connected Pill Segmented Control */
   .ui-segmented {
     display: inline-flex;
     align-items: center;
@@ -1770,7 +1718,6 @@
   }
 }
 
-/* Whole-window GPU-composited View Transitions (Fallback Cross-Fade + Circular Reveal) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 260ms;
@@ -1806,7 +1753,6 @@ html[data-theme-transition="ripple"]::view-transition-new(root) {
   }
 }
 
-/* Atomic Light <-> Dark theme & palette flip: suppresses CSS transitions without resetting entry animations */
 html.theme-switching,
 html.theme-switching *,
 html.theme-switching *::before,

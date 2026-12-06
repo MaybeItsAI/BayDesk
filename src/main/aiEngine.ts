@@ -113,9 +113,6 @@ export function buildCalendarLookupTable(referenceDateStr: string): string {
   return lines.join("\n");
 }
 
-/**
- * Local privacy guardrail — runs strictly on device BEFORE any external API call.
- */
 export function detectSensitiveContent(text: string): {
   sensitive: boolean;
   reason?: string;
@@ -192,7 +189,6 @@ function extractApiErrorDetail(rawText: string): string {
       if (typeof val === "string" && val.trim()) return val.trim().slice(0, 260);
     }
   } catch {
-    // plain text or HTML
   }
   if (/^<(?:!doctype|html|head|body)\b/i.test(trimmed)) {
     return "服务端返回了 HTML 页面而非 API JSON";
@@ -572,9 +568,6 @@ export async function callLlm(
   }
 }
 
-/**
- * Local deterministic validation + anti-hallucination + strict tag whitelist guardrail.
- */
 export function postValidateNotice(
   parsed: RawNoticeModelOutput,
   originalText: string,
@@ -586,7 +579,6 @@ export function postValidateNotice(
     parsed.missing_fields = [];
   }
 
-  // Strict Tag Whitelist Guardrail: AI can NEVER attach any tag outside user's configured list
   const rawTags = Array.isArray(parsed.tags)
     ? parsed.tags.map((t) => String(t).trim()).filter(Boolean)
     : [];
@@ -623,7 +615,6 @@ export function postValidateNotice(
     return warnings;
   }
 
-  // Anti-hallucination grounding check: if model produced a date, verify it cited real text
   if (parsed.due_datetime && originalText.trim()) {
     const quote = (parsed.time_quote ?? "").trim();
     const normalizedText = originalText.replace(/\s+/g, "");
@@ -936,7 +927,6 @@ export async function analyzeFileSnippet(
     : "";
   const trimmed = extractedSnippet.trim();
 
-  // Local guardrail: never ask LLM to guess on empty/scanned PDFs
   if (trimmed.length < 15) {
     return {
       blockedByPrivacy: false,
@@ -995,7 +985,6 @@ ${courses.length > 0 ? courses.map((c) => `- ${c}`).join("\n") : "（暂未预�
       warnings.push(`分类置信度偏低 (${Math.round((parsed.confidence ?? 0) * 100)}%)，请人工确认`);
     }
 
-    // Ensure safe standardized filename
     const safeTopic = sanitizeFilenameSegment(parsed.topic_slug || "Material");
     if (parsed.course && courses.includes(parsed.course)) {
       parsed.suggested_filename = `${sanitizeFilenameSegment(parsed.course)}_${parsed.file_type}_${safeTopic}${ext}`;

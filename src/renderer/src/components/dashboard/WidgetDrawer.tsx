@@ -361,7 +361,6 @@ export const WidgetDrawer: React.FC<WidgetDrawerProps> = ({
       data-visible={presence.visible ? "true" : "false"}
       className="ui-sheet-drawer fixed top-3 right-3 bottom-3 z-40 flex w-[328px] flex-col overflow-hidden rounded-[var(--radius-xl)] select-none"
     >
-      {/* Minimal Header */}
       <div className="flex h-[62px] shrink-0 items-center justify-between px-6">
         <span className="text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
           小组件库
@@ -387,7 +386,6 @@ export const WidgetDrawer: React.FC<WidgetDrawerProps> = ({
         </div>
       </div>
 
-      {/* Miniature Visual Gallery (Zero Descriptions) */}
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-6">
         {courses.length > 0 && (
           <div className="space-y-2">

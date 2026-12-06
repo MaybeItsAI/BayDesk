@@ -66,7 +66,6 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
 
   return (
     <div className="divide-y divide-[var(--border-subtle)]">
-      {/* Default Startup View */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
         <div className="text-[13.5px] font-[520] text-[var(--ink-primary)]">
           启动默认页
@@ -91,7 +90,6 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
         </div>
       </div>
 
-      {/* List Density */}
       <div className="flex flex-wrap items-center justify-between gap-4 py-4">
         <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           列表密度
@@ -116,7 +114,6 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
         </div>
       </div>
 
-      {/* Native DDL Reminders */}
       <div className="space-y-2.5 py-4">
         <div className="flex items-center justify-between gap-4">
           <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
@@ -149,7 +146,6 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
         )}
       </div>
 
-      {/* Open At Login */}
       <div className="flex items-center justify-between gap-4 pt-4">
         <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
           开机自动启动

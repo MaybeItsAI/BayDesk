@@ -115,7 +115,6 @@ class UnifiedDashboardRegistry {
   private cachedSnapshot: DashboardRegistrySnapshot | null = null;
 
   constructor() {
-    // Register builtin Workload plugin synchronously on init via the same plugin protocol
     this.registerPluginCard(
       contributionToRegisteredCard(
         BUILTIN_WORKLOAD_PLUGIN_ID,

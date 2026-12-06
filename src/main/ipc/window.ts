@@ -10,7 +10,6 @@ export function parseSafeExternalUrl(rawUrl: string): string | null {
     }
     return null;
   } catch {
-    // 非法 URL 格式时拒绝打开外部浏览器
     return null;
   }
 }
@@ -24,7 +23,6 @@ export function registerWindowIpcHandlers(
     try {
       return await clipboard.readText();
     } catch {
-      // 剪贴板不可用或无文本内容时安全返回空字符串
       return "";
     }
   });
@@ -45,7 +43,6 @@ export function registerWindowIpcHandlers(
         };
       }
     } catch {
-      // 剪贴板为空或不含支持的图片格式时安全忽略
     }
     return null;
   });

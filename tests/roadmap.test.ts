@@ -51,11 +51,11 @@ function makeTask(id: string, patch: Partial<TaskItem> = {}): TaskItem {
 }
 
 test("reminderCalc triggers due reminders within grace window, avoids duplicates, and computes tray tooltip", () => {
-  const nowMs = new Date(2026, 11, 5, 22, 0).getTime(); // 2026-12-05 22:00
+  const nowMs = new Date(2026, 11, 5, 22, 0).getTime();
   const tasks: TaskItem[] = [
     makeTask("due-in-2h", {
       title: "Lab3 提交",
-      dueDatetime: "2026-12-05 23:55", // 115 min left -> 120m reminder triggered 5 min ago (within 15m grace)
+      dueDatetime: "2026-12-05 23:55",
       remindBeforeMinutes: [120, 30],
     }),
     makeTask("already-reminded", {
@@ -282,7 +282,7 @@ test("backup redacts sensitive profile fields by default, never exports API key,
 });
 
 test("timeline helpers partition buckets and compute 14-day workload intensity", () => {
-  const nowMs = new Date(2026, 11, 2, 10, 0).getTime(); // Wed 2026-12-02 10:00
+  const nowMs = new Date(2026, 11, 2, 10, 0).getTime();
   const tasks = [
     makeTask("overdue", { dueDatetime: "2026-12-01 23:59" }),
     makeTask("today1", { dueDatetime: "2026-12-02 18:00" }),

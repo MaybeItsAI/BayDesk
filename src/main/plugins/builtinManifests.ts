@@ -54,10 +54,6 @@ export const BUILTIN_PLUGIN_IDS = new Set<string>(
   BUILTIN_PLUGIN_MANIFESTS.map((m) => m.id)
 );
 
-/**
- * Core dashboard & workspace card IDs owned by the BayDesk host or builtin plugins.
- * External packages are strictly prohibited from claiming any of these IDs.
- */
 export const RESERVED_CARD_IDS = new Set<string>([
   "board",
   "workspace",

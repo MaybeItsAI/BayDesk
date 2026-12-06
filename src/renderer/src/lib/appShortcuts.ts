@@ -6,7 +6,6 @@ import {
   type ShortcutSpec,
 } from "./shortcut.ts";
 
-// 应用级快捷键单一数据源：UI 提示、帮助弹窗、设置页与键盘注册表共用此定义。
 export const APP_SHORTCUT_SPECS = {
   createNew: { key: "n", mod: true } satisfies ShortcutSpec,
   openSettings: { key: ",", mod: true } satisfies ShortcutSpec,
@@ -41,7 +40,6 @@ export const APP_SHORTCUT_DEFS: readonly AppShortcutDefinition[] = [
     label: "打开设置",
     spec: APP_SHORTCUT_SPECS.openSettings,
     inEditable: true,
-    // 允许在设置弹窗自身打开时再按一次收起；其他弹窗打开时由 handler 拦截
     whenOverlay: true,
   },
   {
@@ -71,7 +69,6 @@ export const APP_SHORTCUT_DEFS: readonly AppShortcutDefinition[] = [
     id: "showShortcuts",
     label: "快捷键列表",
     spec: APP_SHORTCUT_SPECS.showShortcuts,
-    // 允许在列表自身打开时再按一次收起；其他弹窗打开时由 handler 拦截
     whenOverlay: true,
   },
 ];
@@ -87,7 +84,6 @@ export function resolveAppShortcutDefs(
     return {
       ...def,
       spec: { ...custom },
-      // Single-key shortcuts without Ctrl/Cmd/Alt should not fire inside text inputs
       inEditable: hasModifier ? def.inEditable ?? true : false,
     };
   });
@@ -107,12 +103,6 @@ export type ShortcutConflictResult =
   | { ok: true }
   | { ok: false; reason: string; conflictWith?: string };
 
-/**
- * Checks whether assigning `candidate` to `targetId` conflicts with:
- * 1. Reserved OS / text-editing keys
- * 2. Any other configured in-app shortcut
- * 3. The global Quick Launcher accelerator
- */
 export function detectAppShortcutConflict(
   targetId: AppShortcutId | "globalLauncher",
   candidate: ShortcutSpec,

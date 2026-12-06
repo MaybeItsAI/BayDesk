@@ -102,7 +102,6 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
     const ongoing: BoardEntry[] = [];
     const done: BoardEntry[] = [];
 
-    // 1. Today's timetable classes ("event": auto-starts, auto-ends)
     for (const cls of timetable) {
       if (cls.weekday !== isoWeekday) continue;
       const sMin = parseClockMinutes(cls.startTime);
@@ -151,7 +150,6 @@ export const ThreeColumnBoard: React.FC<ThreeColumnBoardProps> = ({
       }
     }
 
-    // 2. Tasks & Scheduled Events
     for (const task of tasks) {
       if (task.status === "needs_review") continue;
       const kind = resolveEventKind(task);

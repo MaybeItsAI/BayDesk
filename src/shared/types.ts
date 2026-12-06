@@ -67,14 +67,12 @@ export interface EventTag {
 export interface TaskItem {
   id: string;
   intent: NoticeIntent;
-  /** Primary classification: "task" (deadline, completable early) vs "event" (time-bound schedule, auto-ends). */
   kind?: EventKind;
   tags: string[];
   title: string;
   courseOrOrg: string | null;
-  /** AI-detected course name for a homework task whose course is not yet configured by the user. */
   suggestedCourse?: string | null;
-  dueDatetime: string | null; // "YYYY-MM-DD HH:mm" or "YYYY-MM-DD"
+  dueDatetime: string | null;
   startDatetime?: string | null;
   endDatetime?: string | null;
   locationOrLink: string | null;
@@ -84,9 +82,9 @@ export interface TaskItem {
   validationWarnings: string[];
   reason: string;
   rawSourceText: string;
-  sourceLabel?: string; // e.g. "课程大纲.pdf", "通知截图.png"
-  remindBeforeMinutes?: number[]; // e.g. [1440, 120, 30]
-  remindedAt?: string[]; // keys like "2026-12-05 23:59#120"
+  sourceLabel?: string;
+  remindBeforeMinutes?: number[];
+  remindedAt?: string[];
   meta?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -112,8 +110,8 @@ export interface ArchiveRecord {
 
 export interface ProfileField {
   id: string;
-  key: string; // e.g. "STUDENT_NAME"
-  label: string; // e.g. "姓名"
+  key: string;
+  label: string;
   value: string;
   sensitive?: boolean;
 }
@@ -122,17 +120,17 @@ export interface LocalTemplate {
   id: string;
   name: string;
   category: string;
-  body: string; // uses {{STUDENT_NAME}}, {{STUDENT_ID}}, etc.
+  body: string;
 }
 
 export interface CourseScheduleItem {
   id: string;
   course: string;
-  weekday: 1 | 2 | 3 | 4 | 5 | 6 | 7; // 1 = Mon .. 7 = Sun
-  startTime: string; // "HH:mm"
-  endTime: string; // "HH:mm"
+  weekday: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  startTime: string;
+  endTime: string;
   location?: string;
-  weeks?: string; // e.g. "1-16周"
+  weeks?: string;
 }
 
 export interface ScratchpadNote {
@@ -169,7 +167,7 @@ export interface InboxWatchSettings {
 export interface AiProviderProfileSnapshot {
   baseUrl: string;
   model: string;
-  hasApiKey: boolean; // renderer never receives plaintext key back
+  hasApiKey: boolean;
   apiKeyMasked: string;
   availableModels?: string[];
 }
@@ -178,7 +176,7 @@ export interface AiSettings {
   activeProvider?: AiProviderId;
   baseUrl: string;
   model: string;
-  hasApiKey: boolean; // renderer never receives plaintext key back
+  hasApiKey: boolean;
   apiKeyMasked: string;
   storageEncrypted: boolean;
   availableModels?: string[];
@@ -253,7 +251,7 @@ export interface AppStateSnapshot {
 }
 
 export interface NoticeImageInput {
-  dataUrl: string; // data:image/png;base64,...
+  dataUrl: string;
   name?: string;
 }
 

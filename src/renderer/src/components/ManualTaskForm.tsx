@@ -304,7 +304,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col justify-between gap-3.5">
       <div className="space-y-3.5">
-      {/* Clean Title Input */}
       <input
         ref={titleRef}
         value={title}
@@ -313,7 +312,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         className="ui-input w-full !h-10 !rounded-[var(--radius-md)] !px-3.5 !text-[14px] font-[540]"
       />
 
-      {/* Primary Event Type Toggle: Task vs Schedule Event */}
       <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
@@ -339,7 +337,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         </button>
       </div>
 
-      {/* Kind-Specific Category Pills */}
       <div key={kind} className="ui-tab-enter flex flex-wrap items-center gap-1.5">
         {visibleCategories.map((cat) => {
           const active = category === cat.name;
@@ -366,7 +363,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         })}
       </div>
 
-      {/* Course Selector */}
       {schema.showCourse && (
         <div className="space-y-1.5">
           <div className="text-[11.5px] font-medium text-[var(--ink-muted)]">
@@ -447,7 +443,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         </div>
       )}
 
-      {/* Material 3 Date & Time Block */}
       <div className="space-y-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-3.5">
         {schema.timeMode === "deadline" ? (
           <>
@@ -524,7 +519,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
           </>
         ) : (
           <>
-            {/* Start Row */}
             <div className="flex items-center gap-2">
               <span className="w-9 shrink-0 text-[12px] font-semibold text-[var(--ink-muted)]">
                 开始
@@ -573,7 +567,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
               />
             )}
 
-            {/* End Row */}
             <div className="flex items-center gap-2">
               <span className="w-9 shrink-0 text-[12px] font-semibold text-[var(--ink-muted)]">
                 结束
@@ -622,7 +615,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
               />
             )}
 
-            {/* Quick Duration Pills */}
             <div className="flex flex-wrap items-center gap-1.5 pl-11">
               {DURATION_PRESETS.map((dur) => {
                 const target = addMinutesToParts(startParts, dur.minutes);
@@ -651,7 +643,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
         )}
       </div>
 
-      {/* Location / Link */}
       <div className="flex items-center gap-2">
         <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.9} />
         <input
@@ -663,7 +654,6 @@ export const ManualTaskForm: React.FC<ManualTaskFormProps> = ({
       </div>
       </div>
 
-      {/* Footer: Reminders + Submit */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pt-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <Bell className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.9} />

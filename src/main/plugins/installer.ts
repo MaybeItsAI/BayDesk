@@ -39,7 +39,6 @@ export function removeDirSafe(targetPath: string): void {
       });
     }
   } catch {
-    // Best-effort cleanup of temp/old plugin directories
   }
 }
 
@@ -83,7 +82,6 @@ function extractSafeZipArchive(zipPath: string, destDir: string): string | null 
     return "插件压缩包为空。";
   }
 
-  // First pass: validate EVERY entry path before extracting any byte (Zip Slip guard)
   const normalizedNames: string[] = [];
   for (const entry of entries) {
     const rawName = entry.entryName.replace(/\\/g, "/").replace(/\/+$/, "");
@@ -94,7 +92,6 @@ function extractSafeZipArchive(zipPath: string, destDir: string): string | null 
     normalizedNames.push(rawName);
   }
 
-  // Support packages whose files sit either at zip root or inside a single top-level folder
   let stripPrefix = "";
   const hasRootManifest = normalizedNames.includes("manifest.json");
   if (!hasRootManifest) {
@@ -136,11 +133,6 @@ function extractSafeZipArchive(zipPath: string, destDir: string): string | null 
   return null;
 }
 
-/**
- * Unpacks or copies a local plugin package (.bdpkg / .zip / folder) into a clean
- * staging directory, validates every path, manifest field, API compatibility,
- * identity uniqueness, and entry file existence.
- */
 export function stageAndValidatePluginPackage(
   sourcePath: string,
   stagingRoot: string,

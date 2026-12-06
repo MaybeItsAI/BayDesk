@@ -123,7 +123,6 @@ export function saveUiPreferences(prefs: UiPreferences): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
   } catch {
-    // ignore storage errors
   }
 }
 

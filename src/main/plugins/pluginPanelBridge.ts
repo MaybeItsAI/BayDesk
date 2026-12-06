@@ -105,7 +105,6 @@ export async function clearPluginSecretViaBridge(
       await deps.sessions
         .invokeWorker(pluginId, "invokeAction", { action: "secretCleared", payload: { key } })
         .catch(() => {
-          // secretCleared 为可选钩子，未实现的插件可安全忽略
         });
     }
     const panelState = (await readPluginPanelState(deps, pluginId)) ?? undefined;

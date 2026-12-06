@@ -1,8 +1,3 @@
-/**
- * Pure MIME, RFC 2047 header, and IMAP Modified UTF-7 decoding utilities
- * with zero external runtime dependencies (uses Node built-in TextDecoder).
- */
-
 export function decodeCharsetBuffer(buf: Buffer, rawCharset?: string): string {
   const cs = (rawCharset || "utf-8").trim().toLowerCase().replace(/^["']|["']$/g, "");
   const normalized =
@@ -20,10 +15,6 @@ export function decodeCharsetBuffer(buf: Buffer, rawCharset?: string): string {
   }
 }
 
-/**
- * Decodes IMAP Modified UTF-7 folder names (RFC 3501 Section 5.1.3),
- * e.g. `&V4NXPpCuTvY-` -> `垃圾邮件`.
- */
 export function decodeModifiedUtf7(input: string): string {
   let out = "";
   let i = 0;
@@ -47,7 +38,6 @@ export function decodeModifiedUtf7(input: string): string {
     const b64 = input.slice(i + 1, dash).replace(/,/g, "/");
     const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
     const bytes = Buffer.from(padded, "base64");
-    // UTF-16BE decoding
     const codeUnits: number[] = [];
     for (let j = 0; j + 1 < bytes.length; j += 2) {
       codeUnits.push((bytes[j] << 8) | bytes[j + 1]);
@@ -75,12 +65,8 @@ export function decodeQuotedPrintableToBuffer(input: string, isHeaderQ = false):
   return Buffer.from(bytes);
 }
 
-/**
- * Decodes RFC 2047 encoded-word header values like `=?UTF-8?B?...?=` or `=?GB18030?Q?...?=`.
- */
 export function decodeRfc2047Header(raw: string): string {
   if (!raw) return "";
-  // Unfold multiline headers and remove whitespace strictly between adjacent encoded words
   const unfolded = raw
     .replace(/\r?\n[ \t]+/g, " ")
     .replace(/\?=\s+=\?/g, "?==?");

@@ -40,11 +40,6 @@ export function quoteImapString(val: string): string {
   return `"${val.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
-/**
- * Merges Node's default CA bundle with OS system root certificates when supported
- * so TLS verification succeeds behind campus proxies or antivirus root CAs (e.g. Kaspersky)
- * while keeping `rejectUnauthorized: true`.
- */
 export function getMergedTlsCaCertificates(): string[] | undefined {
   const getter = (tls as TlsWithCaGetter).getCACertificates;
   if (typeof getter !== "function") return undefined;
@@ -52,7 +47,6 @@ export function getMergedTlsCaCertificates(): string[] | undefined {
     const merged = new Set<string>([...getter("default"), ...getter("system")]);
     return merged.size > 0 ? Array.from(merged) : undefined;
   } catch {
-    // 某些运行环境不支持枚举系统证书库，回退默认 CA 信任根
     return undefined;
   }
 }
@@ -138,9 +132,6 @@ export function parseHeaderSummariesFromFetch(lines: readonly ParsedImapLine[]):
   return summaries.sort((a, b) => a.uid - b.uid);
 }
 
-/**
- * Byte-accurate IMAP line & `{len}\r\n` literal stream framer.
- */
 export class ImapLineFramer {
   private rxBuf = Buffer.alloc(0);
   private pendingLiteralBytes = 0;

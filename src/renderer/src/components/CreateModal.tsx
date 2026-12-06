@@ -215,7 +215,6 @@ export const CreateModal: React.FC<CreateModalProps> = ({
         data-visible={presence.visible ? "true" : "false"}
         className="ui-sheet-dialog flex h-[548px] max-h-[88vh] w-full max-w-[540px] flex-col overflow-hidden rounded-[var(--radius-xl)]"
       >
-        {/* Fixed Top Row — Locked Position Across All Tabs */}
         <div className="flex shrink-0 items-center justify-between gap-4 px-6 pt-6 pb-4">
           <div className="ui-segmented relative grid grid-cols-3" role="tablist" aria-label="新建方式">
             <span
@@ -254,10 +253,8 @@ export const CreateModal: React.FC<CreateModalProps> = ({
           </button>
         </div>
 
-        {/* Scrollable Fixed-Height Body */}
         <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-6">
           <div key={tab} className={`${tabMotionClass} flex min-h-0 flex-1 flex-col`}>
-          {/* Missing API Key Banner (only on AI tabs) */}
           {!hasApiKey && tab !== "manual" && (
             <div className="mb-3.5 flex shrink-0 items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--tone-amber-bg)] px-4 py-2.5 text-[13px] text-[var(--tone-amber-ink)]">
               <span className="font-medium">未配置 API Key</span>
@@ -274,7 +271,6 @@ export const CreateModal: React.FC<CreateModalProps> = ({
             </div>
           )}
 
-          {/* Body */}
           {tab === "notice" && (
             <div
               onDragOver={(e) => {

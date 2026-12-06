@@ -28,15 +28,10 @@ const VALID_SURFACES = new Set<PluginCardSurface>(["grid", "workspace"]);
 const VALID_PERMISSIONS = new Set<string>(ALL_PLUGIN_PERMISSIONS);
 
 export interface ManifestValidationOptions {
-  /** Whether the manifest comes from an external package rather than host builtins. */
   isExternal: boolean;
-  /** Current BayDesk host plugin API version (defaults to HOST_PLUGIN_API_VERSION). */
   hostApiVersion?: string;
-  /** Currently installed plugin IDs (for duplicate-install checks). */
   existingPluginIds?: ReadonlySet<string>;
-  /** Expected plugin ID when validating an in-place update package. */
   expectedPluginId?: string;
-  /** Card IDs already owned by other installed plugins. */
   existingCardOwners?: ReadonlyMap<string, string>;
 }
 
@@ -64,9 +59,6 @@ export function isSafeRelativePackagePath(rawPath: string): boolean {
   return !isAbsolute(trimmed);
 }
 
-/**
- * Validates that a relative path stays strictly inside `rootDir` after full path resolution.
- */
 export function resolveSafeInsideRoot(rootDir: string, relativeEntry: string): string | null {
   if (!isSafeRelativePackagePath(relativeEntry)) return null;
   const resolvedRoot = resolve(rootDir);
@@ -235,7 +227,6 @@ export function validatePluginManifest(
   const obj = raw as Record<string, unknown>;
   const hostVersion = options.hostApiVersion ?? HOST_PLUGIN_API_VERSION;
 
-  // Reject explicit builtin spoofing attempts in external packages
   if (
     options.isExternal &&
     (obj.source === "builtin" || obj.builtin === true || obj.systemBuiltin === true)

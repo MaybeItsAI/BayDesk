@@ -69,7 +69,6 @@ function formatIcsDateTime(
   if (!hh || !mm) {
     return formatAllDayRange(Number(y), Number(mo), Number(d));
   }
-  // Use UTC calendar math so wall-clock arithmetic for Asia/Shanghai is deterministic across host/CI timezones
   const startDt = new Date(
     Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(hh), Number(mm))
   );

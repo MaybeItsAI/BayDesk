@@ -10,9 +10,6 @@ interface PluginDeclarativeCardProps {
   onToast: (msg: string, tone?: "success" | "warn" | "error") => void;
 }
 
-/**
- * Host-generic renderer for dashboard cards contributed by external plugins.
- */
 export const PluginDeclarativeCard: React.FC<PluginDeclarativeCardProps> = ({
   card,
   compact = false,

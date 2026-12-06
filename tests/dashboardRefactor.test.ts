@@ -36,7 +36,7 @@ function makeTask(id: string, patch: Partial<TaskItem> = {}): TaskItem {
 }
 
 test("groupTasksByTimeSection partitions overdue, today, next3days, and later accurately", () => {
-  const nowMs = new Date(2026, 11, 2, 12, 0).getTime(); // 2026-12-02 12:00 (Wed)
+  const nowMs = new Date(2026, 11, 2, 12, 0).getTime();
   const tasks: TaskItem[] = [
     makeTask("later", { dueDatetime: "2026-12-10 23:59" }),
     makeTask("overdue", { dueDatetime: "2026-12-01 23:59" }),
@@ -70,7 +70,7 @@ test("groupTasksByTimeSection partitions overdue, today, next3days, and later ac
 });
 
 test("formatTaskTimeDisplay formats time ranges, single times, all-day, and unscheduled cleanly", () => {
-  const nowMs = new Date(2026, 11, 2, 10, 0).getTime(); // 2026-12-02
+  const nowMs = new Date(2026, 11, 2, 10, 0).getTime();
 
   assert.deepEqual(
     formatTaskTimeDisplay(
@@ -138,9 +138,8 @@ test("getTaskSourceLabel resolves file source, ics import, and omits generic tex
 });
 
 test("postponeTaskDatetime shifts overdue tasks to tomorrow preserving clock time and ranges", () => {
-  const nowMs = new Date(2026, 11, 2, 12, 0).getTime(); // 2026-12-02
+  const nowMs = new Date(2026, 11, 2, 12, 0).getTime();
 
-  // Overdue task shifted +1d moves to tomorrow (12-03) keeping 14:00-15:00
   const shiftedOverdue = postponeTaskDatetime(
     {
       dueDatetime: "2026-11-30 14:00",
@@ -156,7 +155,6 @@ test("postponeTaskDatetime shifts overdue tasks to tomorrow preserving clock tim
     endDatetime: "2026-12-03 15:00",
   });
 
-  // Future task shifted +7d preserves original day delta
   const shiftedFuture = postponeTaskDatetime(
     { dueDatetime: "2026-12-04 20:00" },
     "plus7d",
@@ -164,7 +162,6 @@ test("postponeTaskDatetime shifts overdue tasks to tomorrow preserving clock tim
   );
   assert.equal(shiftedFuture.dueDatetime, "2026-12-11 20:00");
 
-  // Tomorrow night preset
   const tomorrowNight = postponeTaskDatetime(
     { dueDatetime: "2026-12-02 18:00" },
     "tomorrow_night",
@@ -174,12 +171,12 @@ test("postponeTaskDatetime shifts overdue tasks to tomorrow preserving clock tim
 });
 
 test("buildDayTimeBlocks merges weekly timetable classes and day tasks in chronological order", () => {
-  const nowMs = new Date(2026, 11, 2, 11, 0).getTime(); // Wed 2026-12-02 11:00
+  const nowMs = new Date(2026, 11, 2, 11, 0).getTime();
   const timetable: CourseScheduleItem[] = [
     {
       id: "cs-1",
       course: "高等数学",
-      weekday: 3, // Wed
+      weekday: 3,
       startTime: "08:00",
       endTime: "09:40",
       location: "教一 201",
@@ -187,7 +184,7 @@ test("buildDayTimeBlocks merges weekly timetable classes and day tasks in chrono
     {
       id: "cs-2",
       course: "大学物理",
-      weekday: 4, // Thu -> excluded for Wed
+      weekday: 4,
       startTime: "10:00",
       endTime: "11:40",
     },

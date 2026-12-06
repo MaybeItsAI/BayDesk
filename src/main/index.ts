@@ -25,7 +25,6 @@ function createSafeStorageCipher(): SecretCipher {
       try {
         return safeStorage.isEncryptionAvailable();
       } catch {
-        // 系统密钥环不可用时安全回退，由 BayDeskStore 走降级策略
         return false;
       }
     },
@@ -64,7 +63,6 @@ if (!gotSingleInstanceLock) {
     try {
       store.setOpenAtLoginStatus(app.getLoginItemSettings().openAtLogin);
     } catch {
-      // 部分 Linux 桌面环境不支持读取登录启动项状态
     }
 
     const winManager = createWindowManager(store);
@@ -141,7 +139,6 @@ if (!gotSingleInstanceLock) {
     const pm = pluginManager;
     void Promise.race([
       pm.stopAllPlugins().catch(() => {
-        // 退出阶段忽略单个插件关闭异常，避免阻塞主程序退出
       }),
       new Promise<void>((resolve) => setTimeout(resolve, 2500)),
     ]).finally(() => {

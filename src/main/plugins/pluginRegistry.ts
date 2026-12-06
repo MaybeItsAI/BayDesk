@@ -27,10 +27,6 @@ interface PersistedPluginRegistry {
   plugins: InstalledExternalPluginRecord[];
 }
 
-/**
- * Manages persisted plugin metadata (`registry.json`), per-plugin state (`state.json`),
- * runtime status, declarative card view models, and summary projections.
- */
 export class PluginRegistryStore {
   private readonly pluginsRoot: string;
   private readonly dataRoot: string;
@@ -60,7 +56,6 @@ export class PluginRegistryStore {
         this.runtimeStatus.set(rec.id, "disabled");
       }
     } catch {
-      // 注册表损坏时回退为空外部列表，确保主程序仍可正常启动
     }
   }
 
@@ -84,7 +79,6 @@ export class PluginRegistryStore {
         ? (parsed as Record<string, unknown>)
         : {};
     } catch {
-      // 插件状态文件损坏时返回空对象以便重新初始化
       return {};
     }
   }

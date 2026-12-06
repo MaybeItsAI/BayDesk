@@ -43,11 +43,6 @@ interface DemoPluginPackages {
 let tempPackDir: string | null = null;
 let cachedDemoPackages: DemoPluginPackages | null = null;
 
-/**
- * Ensures demo `.bdpkg` fixtures exist for lifecycle tests.
- * Uses `dist/plugins` when already built; otherwise auto-packs into an isolated
- * temp directory so a fresh clone can run `npm test` cleanly with zero manual steps.
- */
 function ensureDemoPluginPackages(): DemoPluginPackages {
   if (cachedDemoPackages) return cachedDemoPackages;
 
@@ -269,14 +264,12 @@ test("Campus Mail real-IMAP package starts disconnected without mock seeding, ho
     assert.equal(existsSync(v2Pkg), true);
     assert.equal(existsSync(brokenPkg), true);
 
-    // 1. Install v1.0.0 -> starts cleanly in disconnected real-IMAP state with ZERO demo seeding
     const inst = await pm.installPluginFromPath(v1Pkg);
     assert.equal(inst.ok, true);
     assert.equal(inst.plugin?.version, "1.0.0");
     assert.equal(inst.plugin?.cardStates?.["campus-mail-status"]?.badge, "未连接");
     assert.equal(store.getPendingNoticeCandidates().length, 0);
 
-    // Panel has NO mock mode selector, NO server/port technical fields, and NO triggerMockReschedule action
     const panel = await pm.getPluginPanelState("edu.gbu.campus-mail");
     assert.ok(panel);
     assert.equal(panel.fields.some((f) => f.key === "mode"), false);
@@ -284,7 +277,6 @@ test("Campus Mail real-IMAP package starts disconnected without mock seeding, ho
     assert.equal(panel.fields.some((f) => f.key === "imapPort"), false);
     assert.equal(panel.actions.some((a) => a.id === "triggerMockReschedule"), false);
 
-    // Save a secret then verify uninstall later clears it
     await pm.savePluginConfig(
       "edu.gbu.campus-mail",
       { email: "student@gbu.edu.cn" },
@@ -295,14 +287,12 @@ test("Campus Mail real-IMAP package starts disconnected without mock seeding, ho
       true
     );
 
-    // 2. Hot upgrade to v2.0.0 -> observable v2 difference
     const upg = await pm.updatePluginFromPath("edu.gbu.campus-mail", v2Pkg);
     assert.equal(upg.ok, true);
     assert.equal(upg.plugin?.version, "2.0.0");
     assert.equal(upg.plugin?.status, "active");
     assert.equal(upg.plugin?.cardStates?.["campus-mail-status"]?.title, "校园邮箱 v2");
 
-    // 3. Upgrade to broken v2.0.1 -> fails startup and auto-rolls back to v2.0.0
     const failedUpg = await pm.updatePluginFromPath("edu.gbu.campus-mail", brokenPkg);
     assert.equal(failedUpg.ok, false);
     assert.equal(failedUpg.rolledBack, true);
@@ -313,7 +303,6 @@ test("Campus Mail real-IMAP package starts disconnected without mock seeding, ho
     assert.equal(afterRollback?.status, "active");
     assert.match(afterRollback?.lastError ?? "", /已自动恢复至上一可用版本 v2\.0\.0/);
 
-    // 4. Uninstall wipes package dir, data dir, and credentials
     assert.equal((await pm.uninstallPlugin("edu.gbu.campus-mail")).ok, true);
     assert.equal(
       existsSync(join(pm.getPluginsRootDir(), "packages", "edu.gbu.campus-mail")),
@@ -383,7 +372,6 @@ exports.activate = async function (hostApi) {
 
     assert.equal((await pm.installPluginFromPath(noticePkg)).ok, true);
 
-    // Trigger slow sync, then disable mid-flight -> zero writes
     const slowPromise = pm.invokePluginAction("edu.gbu.slow-notice-source", "syncSlow", {
       delayMs: 320,
     });
@@ -393,7 +381,6 @@ exports.activate = async function (hostApi) {
     await sleep(360);
     assert.equal(store.getPendingNoticeCandidates().length, 0);
 
-    // Re-enable and run twice -> missed notice appears exactly once
     assert.equal((await pm.enablePlugin("edu.gbu.slow-notice-source")).ok, true);
     assert.equal(
       (await pm.invokePluginAction("edu.gbu.slow-notice-source", "syncSlow", { delayMs: 10 })).ok,
@@ -408,7 +395,6 @@ exports.activate = async function (hostApi) {
       1
     );
 
-    // Confirm exam -> uninstall plugin -> exam & reminders remain intact
     assert.equal((await pm.invokePluginAction("edu.gbu.slow-notice-source", "pushExam")).ok, true);
     const examCandidate = store
       .getPendingNoticeCandidates()
@@ -435,7 +421,6 @@ exports.activate = async function (hostApi) {
       true
     );
 
-    // Developer guide example plugin installs cleanly without host edits
     const { lecturesPkg } = ensureDemoPluginPackages();
     assert.equal((await pm.installPluginFromPath(lecturesPkg)).ok, true);
     assert.equal((await pm.invokePluginAction("edu.gbu.college-lectures", "fetchNow")).ok, true);
@@ -479,7 +464,6 @@ exports.activate = async function () {
 };`
     );
 
-    // 1. Concurrent installs of the same pluginId -> exactly 1 succeeds and 1 rejects as duplicate
     const [inst1, inst2] = await Promise.all([
       pm.installPluginFromPath(pkgPath),
       pm.installPluginFromPath(pkgPath),
@@ -488,7 +472,6 @@ exports.activate = async function () {
     const failedInst = inst1.ok ? inst2 : inst1;
     assert.match(failedInst.error ?? "", /已安装/);
 
-    // 2. Concurrent disable -> enable -> disable on the same pluginId executes strictly in FIFO order
     const order: string[] = [];
     const p1 = pm.disablePlugin("edu.gbu.mutex-demo").then((r) => {
       order.push(`disable1:${r.ok}`);
@@ -510,7 +493,6 @@ exports.activate = async function () {
     assert.deepEqual(order, ["disable1:true", "enable:true", "disable2:true"]);
     assert.equal(pm.getPluginSummary("edu.gbu.mutex-demo")?.status, "disabled");
 
-    // 3. Concurrent enable + uninstall -> uninstall runs strictly after enable finishes, leaving clean state
     const [enRes, uninstRes] = await Promise.all([
       pm.enablePlugin("edu.gbu.mutex-demo"),
       pm.uninstallPlugin("edu.gbu.mutex-demo"),

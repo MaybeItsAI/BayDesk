@@ -232,7 +232,6 @@ export const FilesView: React.FC<FilesViewProps> = ({
       onDrop={handleDrop}
       className="relative mx-auto flex min-h-full max-w-[1180px] flex-col gap-5 px-6 pt-2 pb-8 lg:px-7"
     >
-      {/* Atomic File-Type Filter Pill Bar + Import Button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <M3FilterChip
@@ -277,7 +276,6 @@ export const FilesView: React.FC<FilesViewProps> = ({
         </button>
       </div>
 
-      {/* Watched Inbox Queue */}
       {inboxItems.length > 0 && (
         <section
           style={{
@@ -354,7 +352,6 @@ export const FilesView: React.FC<FilesViewProps> = ({
         </section>
       )}
 
-      {/* Pending Review Queue */}
       {pendingReviews.length > 0 && (
         <section className="native-widget p-5">
           <div className="mb-3.5 flex items-center gap-2.5">
@@ -463,7 +460,6 @@ export const FilesView: React.FC<FilesViewProps> = ({
         </section>
       )}
 
-      {/* Clean Native File List */}
       <section className="flex-1">
         {historyList.length === 0 ? (
           <div className="native-widget flex flex-col items-center justify-center py-20 text-center">
@@ -658,7 +654,6 @@ export const FilesView: React.FC<FilesViewProps> = ({
         )}
       </section>
 
-      {/* Drag Drop Overlay */}
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-slate-950/20 backdrop-blur-[3px]">
           <div className="ui-sheet-dialog flex flex-col items-center rounded-[var(--radius-xl)] px-10 py-8" data-visible="true">

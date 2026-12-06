@@ -67,8 +67,8 @@ function unfoldIcsLines(icsText: string): string[] {
 }
 
 interface ParsedIcsStamp {
-  date: string; // YYYY-MM-DD
-  time: string | null; // HH:mm
+  date: string;
+  time: string | null;
   weekday: 1 | 2 | 3 | 4 | 5 | 6 | 7;
 }
 

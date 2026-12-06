@@ -205,7 +205,6 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
         data-visible={presence.visible ? "true" : "false"}
         className="ui-sheet-dialog flex max-h-[86vh] w-full max-w-[540px] flex-col overflow-hidden rounded-[var(--radius-xl)]"
       >
-        {/* Header */}
         <div className="flex h-[58px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-6 select-none">
           <h2 className="text-[16.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
             {mode === "edit" ? "编辑课程" : "新建课程"}
@@ -220,9 +219,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
           </button>
         </div>
 
-        {/* Scrollable Body */}
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          {/* Live Identity Preview Banner */}
           <div
             style={{ backgroundColor: previewTonal.bg, color: previewTonal.ink }}
             className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] px-4.5 py-3.5"
@@ -248,7 +245,6 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
             </div>
           </div>
 
-          {/* 1. Course Name */}
           <div className="space-y-1.5">
             <label
               htmlFor="course-name-input"
@@ -271,7 +267,6 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
             )}
           </div>
 
-          {/* 2. Course Icon Picker */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[12.5px] font-semibold text-[var(--ink-secondary)]">
@@ -308,7 +303,6 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
             </div>
           </div>
 
-          {/* 3. Course Semester */}
           <div className="space-y-1.5">
             <label
               htmlFor="course-semester-input"
@@ -325,7 +319,6 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
             />
           </div>
 
-          {/* 4. Timetable / Schedule Slots */}
           <div className="space-y-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-subtle)] p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -447,7 +440,6 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
           </div>
         </div>
 
-        {/* Footer */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-6 py-4">
           <div>
             {mode === "edit" && onDelete && initialCourseName && (

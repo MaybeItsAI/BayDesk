@@ -23,21 +23,13 @@ export function detectAiProviderId(baseUrl: string): AiProviderId {
 }
 
 export interface NormalizedAiEndpoint {
-  /** Normalized base URL without trailing slash (e.g. "https://api.example.com/v1"). */
   baseUrl: string;
-  /** Full chat completions URL. */
   chatCompletionsUrl: string;
-  /** Full models listing URL. */
   modelsUrl: string;
-  /** True if `/v1` was automatically appended to a bare domain root. */
   autoAppendedV1: boolean;
-  /** True if a pasted full endpoint suffix (`/chat/completions`, `/models`, etc.) was stripped. */
   strippedSuffix: boolean;
-  /** True if the user appended `#` to force exact base path without auto `/v1`. */
   exactMode: boolean;
-  /** True if the URL parses as a valid http(s) URL. */
   valid: boolean;
-  /** Lowercased host (hostname:port) for origin/host comparisons. */
   host: string;
 }
 
@@ -51,13 +43,6 @@ const NON_CHAT_MODEL_RE =
 const REASONING_MODEL_RE =
   /(?:^|[/:_-])(?:deepseek-reasoner|deepseek-r1|o1|o3|o4-mini|gpt-5)(?:[/:_-]|$)/i;
 
-/**
- * Normalizes an OpenAI-compatible Base URL (official API or One API / New API / custom relay):
- * - Trims whitespace and redundant trailing slashes.
- * - Prepends `http://` for localhost/IP or `https://` for bare domains if scheme is omitted.
- * - Strips accidental full endpoint suffixes (`/chat/completions`, `/models`, `/responses`).
- * - Appends `/v1` automatically when a bare domain root has no path (unless suffixed with `#`).
- */
 export function resolveAiEndpoint(rawUrl: string): NormalizedAiEndpoint {
   const trimmed = (rawUrl ?? "").trim();
   if (!trimmed) {

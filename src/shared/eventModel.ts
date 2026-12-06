@@ -6,11 +6,6 @@ const TASK_TITLE_RE = /(?:作业|实验|lab|报告|论文|问卷|填报|评教|�
 const EVENT_TITLE_RE = /(?:讲座|seminar|上课|补课|调课|考试|测验|答辩|组会|会议|宣讲|分享会|工作坊|活动|比赛)/i;
 const DATE_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?$/;
 
-/**
- * Resolves an item's primary classification into one of the two canonical kinds:
- * - "task": has a deadline and can be completed early (e.g. homework, survey)
- * - "event": happens at a scheduled time and ends automatically (e.g. lecture, class)
- */
 export function resolveEventKind(
   item: Pick<TaskItem, "kind" | "intent" | "tags" | "title" | "startDatetime" | "endDatetime">
 ): EventKind {
@@ -73,10 +68,6 @@ export interface TaskTimeWindow {
   allDay: boolean;
 }
 
-/**
- * Computes concrete timestamps for lifecycle calculations.
- * For scheduled events without an explicit end time, assumes a default 60-minute duration.
- */
 export function getTaskTimeWindow(
   item: Pick<TaskItem, "kind" | "intent" | "tags" | "title" | "dueDatetime" | "startDatetime" | "endDatetime">
 ): TaskTimeWindow {
@@ -124,7 +115,6 @@ export function getTaskTimeWindow(
     };
   }
 
-  // Task type: deadline driven; optional working range if startDatetime/endDatetime present
   const dueMs = due?.ms ?? end?.ms ?? start?.ms ?? null;
   const startMs = start?.hasTime ? start.ms : null;
   const endMs =
@@ -177,11 +167,8 @@ export type LifecycleStage = "todo" | "ongoing" | "completed" | "overdue" | "end
 export interface EventLifecycle {
   kind: EventKind;
   stage: LifecycleStage;
-  /** Compact right-aligned status / remaining time text */
   timeLabel: string;
-  /** 0..100 progress for ongoing scheduled events */
   progressPct?: number;
-  /** True only for task items (events cannot be manually checked off) */
   canComplete: boolean;
 }
 
@@ -229,7 +216,6 @@ export function getEventLifecycle(task: TaskItem, nowMs = Date.now()): EventLife
     };
   }
 
-  // Task lifecycle
   if (task.status === "completed") {
     return {
       kind,

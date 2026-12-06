@@ -11,10 +11,6 @@ export const NON_COURSE_TAGS = new Set(["活动", "讲座", "行政"]);
 const SURVEY_OR_ADMIN_RE = /(?:问卷|评教|填报|报名|申请表|统计表|体检|放假|调休)/i;
 const HOMEWORK_TITLE_RE = /(?:作业|实验|lab|习题|报告|论文|project|大作业|编程题|quiz|预习)/i;
 
-/**
- * Returns true when a task represents a homework / assignment item.
- * Per product design, courses bind ONLY to homework items (not surveys, lectures, activities, or admin notices).
- */
 export function isHomeworkTask(
   task: Pick<TaskItem, "kind" | "intent" | "tags" | "title" | "startDatetime" | "endDatetime">
 ): boolean {
@@ -37,19 +33,12 @@ export function isHomeworkTask(
   return task.intent === "ddl" || HOMEWORK_TITLE_RE.test(title);
 }
 
-/**
- * Returns true when a task represents a non-course campus item
- * (anything other than homework).
- */
 export function isNonCourseTask(
   task: Pick<TaskItem, "kind" | "intent" | "tags" | "title" | "startDatetime" | "endDatetime">
 ): boolean {
   return !isHomeworkTask(task);
 }
 
-/**
- * Returns true only when a task is a homework item AND is bound to a course.
- */
 export function isCourseTask(
   task: Pick<TaskItem, "kind" | "intent" | "tags" | "title" | "courseOrOrg" | "startDatetime" | "endDatetime">
 ): boolean {
@@ -57,9 +46,6 @@ export function isCourseTask(
   return isHomeworkTask(task);
 }
 
-/**
- * Matches a candidate course name against the user's configured courses list.
- */
 export function matchConfiguredCourse(
   rawCourse: string | null | undefined,
   configuredCourses: readonly string[]
@@ -73,13 +59,6 @@ export function matchConfiguredCourse(
   return null;
 }
 
-/**
- * Enforces the course-binding policy on a parsed or newly created draft:
- * 1. Only homework tasks can bind to a course.
- * 2. If the detected course is not in `configuredCourses`, the homework defaults to
- *    NO course (`courseOrOrg: null`) and preserves `suggestedCourse` so the UI prompts
- *    the user with a pre-filled course confirmation.
- */
 export function applyCourseBindingPolicy<
   T extends Pick<
     TaskItem,
@@ -120,10 +99,6 @@ export function applyCourseBindingPolicy<
   };
 }
 
-/**
- * Derives the display list of courses from configured courses, timetable,
- * and archived course files. Unconfigured task names are never silently promoted.
- */
 export function deriveCourseNames(
   configuredCourses: readonly string[],
   tasks: readonly Pick<TaskItem, "kind" | "intent" | "tags" | "title" | "courseOrOrg" | "startDatetime" | "endDatetime">[],

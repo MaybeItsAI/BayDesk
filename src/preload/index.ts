@@ -50,7 +50,6 @@ export interface BayDeskApi {
   openExternalUrl: (url: string) => Promise<{ ok: boolean; error?: string }>;
   getPathForFile: (file: File) => string;
 
-  // Chain A (Text + Image OCR + PDF/Doc + Manual + Batch)
   analyzeNotice: (
     text: string,
     image?: NoticeImageInput,
@@ -79,7 +78,6 @@ export interface BayDeskApi {
     taskId?: string
   ) => Promise<{ ok: boolean; filePath?: string; count?: number; canceled?: boolean; error?: string }>;
 
-  // Chain B (Files + Inbox Watcher)
   ingestFiles: (filePaths: string[]) => Promise<FileIngestResult[]>;
   pickAndIngestFiles: () => Promise<FileIngestResult[]>;
   confirmArchive: (payload: {
@@ -101,16 +99,13 @@ export interface BayDeskApi {
   dismissInboxItem: (id: string) => Promise<{ ok: boolean }>;
   clearInboxItems: () => Promise<{ ok: boolean }>;
 
-  // Chain C (100% local)
   saveProfileFields: (fields: ProfileField[]) => Promise<{ ok: boolean }>;
   saveTemplates: (templates: LocalTemplate[]) => Promise<{ ok: boolean }>;
   loadPresetTemplates: () => Promise<{ ok: boolean; added: number }>;
 
-  // Scratchpad Notes
   upsertNote: (payload: UpsertNotePayload) => Promise<ScratchpadNote>;
   deleteNote: (id: string) => Promise<{ ok: boolean }>;
 
-  // Schedule & Data Sovereignty
   importIcsSchedule: (options?: { importTasks?: boolean }) => Promise<ScheduleImportResult>;
   importTextSchedule: (rawText: string) => Promise<ScheduleImportResult>;
   saveTimetable: (items: CourseScheduleItem[]) => Promise<{ ok: boolean }>;
@@ -118,7 +113,6 @@ export interface BayDeskApi {
   importBackup: () => Promise<BackupResult>;
   checkUpdate: () => Promise<UpdateCheckResult>;
 
-  // Settings
   updateAiSettings: (patch: AiSettingsUpdatePatch) => Promise<AppSettings>;
   testAiConnection: (draft?: AiConfigDraft) => Promise<ConnectionTestResult>;
   fetchAiModels: (draft?: AiConfigDraft) => Promise<FetchAiModelsResult>;
@@ -139,7 +133,6 @@ export interface BayDeskApi {
   clearAllData: () => Promise<AppStateSnapshot>;
   syncTheme: (theme: ThemeMode) => Promise<{ ok: boolean }>;
 
-  // Plugin Manager & Scoped Plugin Panel
   listPlugins: () => Promise<PluginSummary[]>;
   installPluginFromPath: (sourcePath: string) => Promise<PluginOperationResult>;
   pickAndInstallPlugin: () => Promise<PluginOperationResult>;
@@ -164,7 +157,6 @@ export interface BayDeskApi {
     payload?: Record<string, unknown>
   ) => Promise<PluginActionInvokeResult>;
 
-  // Window control
   openMainWindow: (focusTaskId?: string) => Promise<{ ok: boolean }>;
   toggleLauncher: () => Promise<{ ok: boolean }>;
   hideLauncher: () => Promise<{ ok: boolean }>;
