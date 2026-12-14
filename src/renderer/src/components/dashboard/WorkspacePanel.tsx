@@ -648,6 +648,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 {visibleModules.map((mod, idx) => {
                   const tonal = WORKSPACE_TONAL_TOKENS[mod.tonal];
                   const metric = mod.getMetric(moduleCtx);
+                  const quiet = Boolean(mod.card.quietWhenEmpty) && !metric;
                   return (
                     <button
                       key={mod.id}
@@ -655,8 +656,8 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                       onClick={() => navigateModule(mod.id)}
                       style={
                         {
-                          backgroundColor: tonal.bg,
-                          color: tonal.ink,
+                          backgroundColor: quiet ? "var(--surface-tonal)" : tonal.bg,
+                          color: quiet ? "var(--ink-muted)" : tonal.ink,
                           "--stagger-i": Math.min(idx, 6),
                         } as React.CSSProperties
                       }

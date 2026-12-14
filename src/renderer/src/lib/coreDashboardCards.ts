@@ -187,6 +187,7 @@ export const CORE_GRID_CARDS: readonly RegisteredDashboardCard[] = [
         (ctx.pendingNoticeCandidates?.length ?? 0);
       return count > 0 ? { badge: `${count} 待核对`, tone: "urgent" } : null;
     },
+    quietWhenEmpty: true,
   },
   {
     id: "hero",

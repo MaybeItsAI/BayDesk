@@ -64,6 +64,8 @@ export interface RegisteredDashboardCard {
   actions: readonly string[];
   viewModel?: PluginCardViewModel;
   getWorkspaceMetric?: (ctx: WorkspaceMetricContext) => WorkspaceModuleMetric | null;
+  /** 无待处理数据时，工作区磁贴降级为中性色（避免 0 条也高饱和） */
+  quietWhenEmpty?: boolean;
 }
 
 export const BUILTIN_WORKLOAD_PLUGIN_ID = "baydesk.workload";
