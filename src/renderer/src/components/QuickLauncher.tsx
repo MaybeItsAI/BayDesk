@@ -109,6 +109,7 @@ export const QuickLauncher: React.FC = () => {
 
   async function handleDrop(e: React.DragEvent) {
     e.preventDefault();
+    window.baydesk.setLauncherDragState(false);
     setDragging(false);
     setMode("capture");
     const files = Array.from(e.dataTransfer.files);
@@ -150,6 +151,7 @@ export const QuickLauncher: React.FC = () => {
         data-visible={visible ? "true" : "false"}
         onDragOver={(e) => {
           e.preventDefault();
+          window.baydesk.setLauncherDragState(true);
           setDragging(true);
         }}
         onDragLeave={(e) => {

@@ -17,6 +17,11 @@ export function parseSafeExternalUrl(rawUrl: string): string | null {
 export function registerWindowIpcHandlers(
   ctx: Pick<IpcContext, "store" | "windows">
 ): void {
+  // BUG-001：拖拽进入/离开时告知主进程，避免拖拽被「失焦隐藏」打断
+  ipcMain.on("launcher:dragState", (_event, active: boolean) => {
+    ctx.windows.setLauncherDragState(Boolean(active));
+  });
+
   ipcMain.handle("state:get", () => ctx.store.getSnapshot());
 
   ipcMain.handle("clipboard:read", async () => {

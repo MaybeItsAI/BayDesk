@@ -49,6 +49,8 @@ export interface BayDeskApi {
   writeClipboard: (text: string) => Promise<{ ok: boolean }>;
   openExternalUrl: (url: string) => Promise<{ ok: boolean; error?: string }>;
   getPathForFile: (file: File) => string;
+  /** BUG-001：告知主进程当前是否有文件正被拖到悬浮窗上 */
+  setLauncherDragState: (active: boolean) => void;
 
   analyzeNotice: (
     text: string,
@@ -214,6 +216,9 @@ const api: BayDeskApi = {
   writeClipboard: (text) => ipcRenderer.invoke("clipboard:write", text),
   openExternalUrl: (url) => ipcRenderer.invoke("shell:openExternal", url),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
+  setLauncherDragState: (active) => {
+    ipcRenderer.send("launcher:dragState", active);
+  },
 
   analyzeNotice: (text, image, sourceLabel) =>
     ipcRenderer.invoke("notice:analyze", text, image, sourceLabel),

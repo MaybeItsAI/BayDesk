@@ -99,6 +99,8 @@ export interface WindowManager {
     sender: WebContents,
     fn: () => Promise<T>
   ) => Promise<T>;
+  /** BUG-001：渲染层告知当前是否有文件被拖到悬浮窗上 */
+  setLauncherDragState: (active: boolean) => void;
 }
 
 export function createWindowManager(store: BayDeskStore): WindowManager {
@@ -110,6 +112,11 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
   let boundsSaveTimer: ReturnType<typeof setTimeout> | null = null;
   let launcherVisibleIntent = false;
   let isPickingLauncherFile = false;
+  // BUG-001：从其他应用拖文件时，鼠标按下的瞬间就会失焦；
+  // 若立即隐藏，文件根本拖不进来。改为延迟隐藏 + 拖拽期间取消。
+  let launcherDragActive = false;
+  let launcherBlurTimer: ReturnType<typeof setTimeout> | null = null;
+  const LAUNCHER_BLUR_HIDE_MS = 1200;
   let lastNormalBounds: WindowBounds | null = null;
 
   function persistMainBounds(win: BrowserWindow): void {
@@ -262,9 +269,18 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
 
     win.on("blur", () => {
       if (isPickingLauncherFile) return;
-      if (!win.isDestroyed() && launcherVisibleIntent) {
-        hideLauncherSmooth();
+      if (win.isDestroyed() || !launcherVisibleIntent) return;
+      if (launcherBlurTimer) {
+        clearTimeout(launcherBlurTimer);
+        launcherBlurTimer = null;
       }
+      launcherBlurTimer = setTimeout(() => {
+        launcherBlurTimer = null;
+        if (launcherDragActive) return;
+        if (launcherVisibleIntent && launcherWindow && !launcherWindow.isDestroyed()) {
+          hideLauncherSmooth();
+        }
+      }, LAUNCHER_BLUR_HIDE_MS);
     });
 
     win.on("closed", () => {
@@ -312,6 +328,11 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
       clearTimeout(launcherHideTimer);
       launcherHideTimer = null;
     }
+    if (launcherBlurTimer) {
+      clearTimeout(launcherBlurTimer);
+      launcherBlurTimer = null;
+    }
+    launcherDragActive = false;
     launcherVisibleIntent = true;
     positionLauncherOnActiveDisplay(launcherWindow);
     if (!launcherWindow.isVisible()) launcherWindow.show();
@@ -322,6 +343,11 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
   function hideLauncherSmooth(): void {
     if (!launcherWindow || launcherWindow.isDestroyed()) return;
     if (!launcherVisibleIntent && !launcherWindow.isVisible()) return;
+    if (launcherBlurTimer) {
+      clearTimeout(launcherBlurTimer);
+      launcherBlurTimer = null;
+    }
+    launcherDragActive = false;
     launcherVisibleIntent = false;
     if (launcherHideTimer) {
       clearTimeout(launcherHideTimer);
@@ -360,6 +386,13 @@ export function createWindowManager(store: BayDeskStore): WindowManager {
   }
 
   return {
+    setLauncherDragState: (active: boolean) => {
+      launcherDragActive = Boolean(active);
+      if (launcherDragActive && launcherBlurTimer) {
+        clearTimeout(launcherBlurTimer);
+        launcherBlurTimer = null;
+      }
+    },
     initWindows: () => {
       mainWindow = createMainWindow();
       launcherWindow = createLauncherWindow();
