@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="./assets/app-icon-BGPqgm5p.png" />
+    <title>BayDesk</title>
+    <script type="module" crossorigin src="./assets/index-Cdur9-oU.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C20g2HNo.css">
+  </head>
+  <body class="antialiased">
+    <script>
+/* 离线预览用的 window.baydesk 桩：只为截图，不参与真实运行 */
+(function () {
+  var now = new Date();
+  var D = function (n) {
+    var d = new Date(now);
+    d.setDate(d.getDate() + n);
+    return d;
+  };
+  var ymd = function (d) { return d.toISOString().slice(0, 10); };
+  var iso = function (d) { return d.toISOString(); };
+
+  function task(o) {
+    return Object.assign({
+      id: "t", intent: "ddl", tags: ["作业"], title: "任务",
+      courseOrOrg: null, dueDatetime: null, locationOrLink: null,
+      confidence: 0.9, status: "active", missingFields: [],
+      validationWarnings: [], reason: "", rawSourceText: "",
+      createdAt: iso(now), updatedAt: iso(now)
+    }, o);
+  }
+
+  var tasks = [
+    task({ id: "t1", title: "实验报告 第三章", courseOrOrg: "大学物理", tags: ["作业"], dueDatetime: ymd(D(2)) + " 23:59" }),
+    task({ id: "t2", title: "线性代数 习题 4.2", courseOrOrg: "线性代数", tags: ["作业"], dueDatetime: ymd(D(4)) + " 12:00" }),
+    task({ id: "t3", title: "学术讲座：大模型与教育", courseOrOrg: "学院", tags: ["讲座"], intent: "event", status: "active", dueDatetime: ymd(D(1)) + " 19:00" }),
+    task({ id: "t4", title: "英语 Unit 5 阅读", courseOrOrg: "英语", tags: ["作业"], status: "completed", dueDatetime: ymd(D(-1)) + " 23:59" }),
+    task({ id: "t5", title: "提交奖学金申请表", courseOrOrg: null, tags: ["行政"], intent: "admin", status: "needs_review", confidence: 0.62, dueDatetime: null, missingFields: ["dueDatetime"], validationWarnings: ["通知未写明截止时间"] })
+  ];
+
+  var archives = [
+    { id: "a1", originalPath: "C:/Users/luze-/Downloads/第一章.pdf", originalName: "第一章.pdf", targetPath: "C:/Users/luze-/Documents/BayDesk_Archive/线性代数/Slides/线性代数_Slides_第一章.pdf", suggestedName: "线性代数_Slides_第一章.pdf", course: "线性代数", fileType: "Slides", topicSlug: "matrix", confidence: 0.91, status: "archived", reason: "标题含线性代数", snippetPreview: "矩阵与线性方程组", validationWarnings: [], createdAt: iso(now) },
+    { id: "a2", originalPath: "C:/Users/luze-/Downloads/hw3.docx", originalName: "hw3.docx", targetPath: "C:/Users/luze-/Documents/BayDesk_Archive/大学物理/Assignment/大学物理_Assignment_hw3.docx", suggestedName: "大学物理_Assignment_hw3.docx", course: "大学物理", fileType: "Assignment", topicSlug: "optics", confidence: 0.88, status: "archived", reason: "内容为光学作业", snippetPreview: "光的干涉", validationWarnings: [], createdAt: iso(now) }
+  ];
+
+  var settings = {
+    ai: { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", hasApiKey: true, apiKeyMasked: "sk-2d****aee4", storageEncrypted: true },
+    courses: ["大学物理", "线性代数", "英语"],
+    eventTags: [
+      { id: "tag-1", name: "作业", examples: "课后作业、实验报告", color: "blue" },
+      { id: "tag-2", name: "讲座", examples: "学术讲座、分享会", color: "purple" },
+      { id: "tag-3", name: "行政", examples: "调查问卷、奖学金申请", color: "amber" }
+    ],
+    archiveRoot: "C:/Users/luze-/Documents/BayDesk_Archive",
+    shortcut: "Ctrl+Shift+B",
+    shortcutRegistered: true,
+    platform: "win32",
+    appVersion: "1.0.0",
+    themePreference: "light",
+    remindersEnabled: true,
+    defaultRemindMinutes: [60],
+    openAtLogin: false,
+    autoCheckUpdates: false
+  };
+
+  var snapshot = {
+    tasks: tasks, archives: archives, timetable: [], notes: [],
+    inboxItems: [], pendingNoticeCandidates: [], plugins: [],
+    settings: settings,
+    canUndoArchive: true,
+    latestUndoableArchive: archives[0]
+  };
+
+  var noop = function () { return function () {}; };
+  var none = function () { return Promise.resolve(undefined); };
+
+  var base = {
+    platform: "win32",
+    getState: function () { return Promise.resolve(snapshot); },
+    isWindowMaximized: function () { return Promise.resolve(false); },
+    onStateChanged: noop,
+    onWindowMaximizedChanged: noop,
+    onUpdateStatus: noop,
+    onFocusTask: noop,
+    onFocusNav: noop,
+    onLauncherOpened: noop,
+    onLauncherClosing: noop,
+    syncTheme: function () {},
+    checkUpdate: function () { return Promise.resolve({ hasUpdate: false }); },
+    getVersion: function () { return Promise.resolve("1.0.0"); }
+  };
+
+  var stub = new Proxy(base, {
+    get: function (t, k) {
+      if (typeof k !== "string") return undefined;
+      if (k in t) return t[k];
+      return none;
+    }
+  });
+
+  Object.defineProperty(window, "baydesk", { value: stub, configurable: true, writable: true });
+})();
+
+</script>
+    <div id="root"></div>
+  </body>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BayDesk — 你的桌面课代表</title>
+<meta name="description" content="BayDesk：常驻系统托盘的校园效率看板。复制一段群通知，按快捷键即生成带倒计时的任务卡。">
+<style>
+  :root{--accent:#1a6dff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f6f9ff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei UI","Noto Sans SC",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  header{padding:64px 0 24px;text-align:center}
+  .kicker{font-size:12px;letter-spacing:4px;color:#94a3b8;font-weight:700}
+  h1{font-size:64px;letter-spacing:-3px;margin:10px 0 4px;font-weight:800}
+  .sub{font-size:22px;color:var(--accent);font-weight:700}
+  .lead{max-width:640px;margin:18px auto 0;color:var(--muted)}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 10px 24px rgba(26,109,255,.25)}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .frame{margin:44px 0 10px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 30px 70px rgba(15,23,42,.16)}
+  .frame iframe{display:block;width:100%;height:780px;border:0}
+  .note{text-align:center;color:var(--muted);font-size:13px;margin:10px 0 46px}
+  h2{font-size:26px;margin:46px 0 8px;letter-spacing:-1px}
+  .section-lead{color:var(--muted);margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:40px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+  .card h3{font-size:16px;margin-bottom:6px}
+  .card p{color:var(--muted);font-size:14px}
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:46px}
+  .shots img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+  footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--muted);font-size:13px;text-align:center}
+  @media(max-width:720px){h1{font-size:44px}.frame iframe{height:620px}.shots{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">GBU · GEC019F · FINAL SHOWCASE</div>
+    <h1>BayDesk</h1>
+    <div class="sub">你的桌面课代表</div>
+    <p class="lead">复制一段群通知，按一下快捷键，它就变成一张带倒计时的任务卡；课程文件拖进来自动归位，还能一键撤销。</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/MaybeItsAI/BayDesk/releases/latest" target="_blank" rel="noreferrer">下载 Windows 版</a>
+      <a class="btn btn-ghost" href="https://github.com/MaybeItsAI/BayDesk" target="_blank" rel="noreferrer">查看源码</a>
+    </div>
+  </header>
+
+  <div class="frame"><iframe src="./app/index.html" title="BayDesk 界面演示"></iframe></div>
+  <p class="note">↑ 这是用演示数据渲染的真实界面，可直接点侧栏切换页面；完整功能请下载桌面版体验</p>
+
+  <h2>它能做什么</h2>
+  <p class="section-lead">三个每天都会遇到的小事，各交给一次快捷键。</p>
+  <div class="grid">
+    <div class="card"><h3>复制即录入</h3><p>粘贴一段通知 → 按 Ctrl+Shift+B → 结构化解析 → 带倒计时的任务卡，可导出 .ics。</p></div>
+    <div class="card"><h3>文件自动归位</h3><p>拖入课件/作业 → 按「课程/类型」归档；跨分区先校验再移动，重名不覆盖，可一键撤销。</p></div>
+    <div class="card"><h3>敏感信息不出本机</h3><p>调用模型前本地拦截密钥/密码/卡号；API Key 用系统安全存储加密，只显示掩码。</p></div>
+  </div>
+
+  <h2>界面</h2>
+  <p class="section-lead">浅色 / 深色 / 设置，一套 Material You 设计系统。</p>
+  <div class="shots">
+    <img src="./shots/board.png" alt="看板">
+    <img src="./shots/files.png" alt="文件">
+    <img src="./shots/schedule.png" alt="日程">
+    <img src="./shots/dark.png" alt="深色模式">
+  </div>
+
+  <footer>
+    BayDesk · Super Hyper Ultra Trump Intelligence<br>
+    卢泽 · 冯宏远 · 黄宏尚 · 郭德灏 · 黄皓明
+  </footer>
+</div>
+</body>
+</html>
