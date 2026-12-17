@@ -1,6 +1,6 @@
 {
   "name": "baydesk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "BayDesk — 面向 GBUer 的 Agentic 校园看板（通知识别 + DDL 日程 + 文件自动归档）",
   "main": "./out/main/index.js",
   "author": "BayDesk Team (GBU)",
